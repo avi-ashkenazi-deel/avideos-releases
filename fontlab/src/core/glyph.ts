@@ -2,6 +2,7 @@
  * Core data model. All coordinates are font units: 1000 units per em,
  * baseline at y = 0, y grows UPWARD (OpenType convention). UI code converts.
  */
+import type { StyleSettings } from '../fx/blend';
 import type { FxStack } from '../fx/types';
 
 export type Vec = [number, number];
@@ -137,6 +138,8 @@ export interface FontProject {
   color: ColorSettings;
   /** review notes pinned to a spot on a letter */
   notes: ReviewNote[];
+  /** saved looks (effect stacks) and where the style slider stands between them */
+  styles: StyleSettings;
 }
 
 export interface SpacingSettings { tightness: number }
@@ -223,6 +226,7 @@ export function newProject(name = 'Untitled'): FontProject {
     kerning: { ...DEFAULT_KERNING, pairs: {} },
     color: { ...DEFAULT_COLOR, palette: [...DEFAULT_COLOR.palette] },
     notes: [],
+    styles: { stops: [], pos: 0 },
   };
 }
 

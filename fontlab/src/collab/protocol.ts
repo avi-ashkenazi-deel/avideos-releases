@@ -11,7 +11,7 @@ import type { FontProject, Glyph, ReviewNote } from '../core/glyph';
 import { DEFAULT_METRICS, DEFAULT_STATS } from '../core/glyph';
 import { isGlyph, isNote, parseProject } from '../project/schema';
 
-export type SetKey = 'fx' | 'color' | 'spacing' | 'kerning' | 'metrics' | 'name' | 'blocks' | 'customChars' | 'stats' | 'seeds' | 'mutation';
+export type SetKey = 'fx' | 'styles' | 'color' | 'spacing' | 'kerning' | 'metrics' | 'name' | 'blocks' | 'customChars' | 'stats' | 'seeds' | 'mutation';
 export type Op =
   | { k: 'glyph'; ch: string; v: Glyph | null }       // null = letter removed
   | { k: 'alt'; ch: string; v: Glyph[] | null }       // stylistic alternates of a letter
@@ -19,7 +19,7 @@ export type Op =
   | { k: 'set'; key: SetKey; v: unknown };
 
 /** `previewText` is deliberately absent: each person types their own test text. */
-export const SET_KEYS: readonly SetKey[] = ['name', 'metrics', 'stats', 'fx', 'mutation', 'blocks', 'customChars', 'spacing', 'kerning', 'color', 'seeds'];
+export const SET_KEYS: readonly SetKey[] = ['name', 'metrics', 'stats', 'fx', 'mutation', 'blocks', 'customChars', 'spacing', 'kerning', 'color', 'seeds', 'styles'];
 
 const MAX_CH = 32;
 const MAX_ID = 120;
@@ -273,6 +273,9 @@ function checkSet(key: SetKey, v: unknown): { v: unknown } | null {
     case 'kerning':
       if (!isObj(v) || !fin(v.strength)) return null;
       if (v.pairs !== undefined && (!isObj(v.pairs) || Object.keys(v.pairs).length > 50000)) return null;
+      break;
+    case 'styles':
+      if (!isObj(v) || !Array.isArray(v.stops) || v.stops.length > 8 || !fin(v.pos)) return null;
       break;
     case 'color':
       if (!isObj(v) || !Array.isArray(v.palette) || !fin(v.amount) || typeof v.mode !== 'string') return null;

@@ -121,7 +121,9 @@ export function mountMobile(root: HTMLElement, parts: MobileParts, draw: DrawUi)
     if (id === 'letter' || id === 'add') parts.seeds.dataset.view = id;
     open = { id, undock: dock(s.el, sheetBody) };
     sheetTitle.textContent = s.title();
-    sheet.dataset.sheet = id;
+    // effects are judged by eye: that sheet stays below the preview line and leaves it undimmed
+    document.documentElement.style.setProperty('--m-clear', `${Math.round(previewLine.getBoundingClientRect().bottom)}px`);
+    sheet.dataset.sheet = backdrop.dataset.sheet = id;
     sheet.classList.add('open'); backdrop.classList.add('open');
     sheetBody.scrollTop = 0;
   };

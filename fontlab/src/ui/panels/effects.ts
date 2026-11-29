@@ -6,6 +6,7 @@ import { FX, FX_ORDER } from '../../fx/registry';
 import { newGroup, newLayer, mutateStack, newStack, randomStack } from '../../fx/stack';
 import type { FxStack } from '../../fx/types';
 import { xyPad } from './pad';
+import { styleSlider } from './styleSlider';
 import { PRESETS } from '../../fx/presets';
 import type { FxGroup, FxLayer, GroupOp } from '../../fx/types';
 
@@ -187,6 +188,7 @@ export function effectsPanel(): HTMLElement {
     h('h2', {}, 'Effects', help('Effects run top to bottom on every letter. Reorder by dragging. Crisp effects keep corners sharp; textures go through a bitmap.')),
     h('div', { class: 'row' }, presetSel, padBtn, h('label', { class: 'toggle', for: 'bypassfx' }, bypass, ' Show original', help('Preview and export the letters exactly as drawn or imported, ignoring every effect. Turns on by itself after a font import.'))),
     pad,
+    styleSlider(),
     list,
     h('div', { class: 'row' },
       h('label', {}, 'Seed ', seedInput),

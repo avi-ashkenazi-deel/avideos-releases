@@ -90,6 +90,31 @@ layout switches by itself when the window gets wider. On desktop the canvas
 zooms with Ctrl/Cmd + scroll or a trackpad pinch; a **Fit** button appears
 next to the tools while zoomed.
 
+## Style slider
+
+One slider that morphs the whole font from one look to the next (after
+Katagami's Mono → Round → Sans → Text → Serif ruler).
+
+1. In **Effects**, set up a look and press **Save look** (name it).
+2. Change the effects (other values, other effects, a preset) and save again.
+   With two looks a ruler appears, with a stop for each look. Up to 8.
+3. Drag anywhere on the ruler, or use the arrow keys. Between two stops the
+   settings are blended: shared effects mix their values, an effect only one
+   look has fades in or out, and what cannot fade (textures, on/off switches)
+   changes halfway. **Play** runs the slider back and forth.
+4. Wherever the slider stands is the font's current effects, so the preview,
+   the tester and every export use that position. **Save look** at an
+   in-between position keeps it as a new stop.
+
+Click a stop's name to jump to it; there you can **Rename**, **Delete** or,
+after changing the effects by hand, **Update** it. The looks are saved with
+the font (and its .json file) and are shared in a live session. On a phone
+the Effects sheet leaves the preview line visible so you can watch the font
+change while you drag.
+
+The looks are effect settings, not separate drawings: the slider changes how
+your letters are processed, it does not blend two different sets of outlines.
+
 ## How to use it
 
 The header is just the font's name (a dot marks unsaved changes), a **Test**

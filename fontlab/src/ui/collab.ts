@@ -329,9 +329,9 @@ function applyRemote(ops: Op[], _from: Peer | null): void {
     snap = snapshotOf(store.project);
     if (kinds.has('glyph') || kinds.has('alt')) store.emit('glyph');
     if (kinds.has('note')) { store.emit('notes'); if (!kinds.has('glyph')) store.emit('glyph'); }
-    if (kinds.has('set:fx') || kinds.has('set:color')) store.emit('fx:external');
+    if (kinds.has('set:fx') || kinds.has('set:color') || kinds.has('set:styles')) store.emit('fx:external');
     if (kinds.has('set:blocks') || kinds.has('set:customChars')) store.emit('charset');
-    if ([...kinds].some((k) => k.startsWith('set:') && !['set:fx', 'set:color', 'set:blocks', 'set:customChars'].includes(k))) store.emit('project');
+    if ([...kinds].some((k) => k.startsWith('set:') && !['set:fx', 'set:color', 'set:styles', 'set:blocks', 'set:customChars'].includes(k))) store.emit('project');
     scheduleBuild(80);
   } finally { applying = false; }
 }

@@ -3,6 +3,7 @@ import { newProject, DEFAULT_STATS, DEFAULT_METRICS, DEFAULT_COLOR } from '../co
 import type { ColorMode, ReviewNote } from '../core/glyph';
 import { migrateDna, newStack } from '../fx/stack';
 import { FX, defaultParams } from '../fx/registry';
+import { parseStyles } from '../fx/blend';
 
 /** Validate + normalise an untrusted JSON object into a FontProject. Throws on garbage. */
 export function parseProject(raw: unknown): FontProject {
@@ -38,6 +39,7 @@ export function parseProject(raw: unknown): FontProject {
     amount: num(r.color?.amount, 0, 1, DEFAULT_COLOR.amount),
   };
   p.notes = Array.isArray(r.notes) ? r.notes.filter(isNote).slice(0, 500) : [];
+  p.styles = parseStyles(r.styles, parseStack);
   p.glyphs = {};
   if (r.glyphs && typeof r.glyphs === 'object') {
     for (const [k, v] of Object.entries(r.glyphs)) if (isGlyph(v)) p.glyphs[k] = v as Glyph;
