@@ -63,7 +63,7 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
     es.onmessage = (e) => { const d = JSON.parse(e.data); if (d.type === 'batch') batchTag = `${d.index}/${d.total} `; else if (d.type === 'progress') { const f = d.frame / d.frames; renderPill.querySelector('.rp-bar i').style.width = `${f * 100}%`; setText(`${batchTag}${Math.round(f * 100)}%${eta(d)}`); } else { renderLog += (d.text || '') + '\n'; if (renderLogEl) renderLogEl.textContent = renderLog; } };
     es.addEventListener('done', async (e) => {
       es.close(); followingRenders.delete(jobId); renderPill.classList.add('hidden'); renderPill.querySelector('.rp-bar i').style.width = '0';
-      const d = JSON.parse(e.data); project = await api.project(project.id); if (!Array.isArray(project.chat)) project.chat = []; renderChat(project.chat); renderVariants();
+      const d = JSON.parse(e.data); project = await api.project(project.id); loadNotes(); if (!Array.isArray(project.chat)) project.chat = []; renderChat(project.chat); renderVariants();
       if (d.stopped) { toast(`Render stopped: ${d.stopped}`); return; }
       if (d.ok && d.folder) { toast('PNG sequence ready', 'ok'); if (!quiet) modal('PNG sequence ready', h('div', h('p', 'The frames are in:'), h('pre.log', d.folder))); }
       else if (d.ok) {
@@ -91,6 +91,17 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
   const zoomCtl = h('div.zoomctl', svg('search'), zoomSlider);
   queueMicrotask(() => zoomCtl.append(zoomFitBtn));
   const zoomFitBtn = btn('Fit', { cls: 'ghost sm', title: 'Fit the whole video (0)', onClick: () => setZoom(1) });
+  // Snapping (the magnet): on unless switched off; the drag code further down reads snapOn.
+  let snapOn = localStorage.getItem('videditor.snap') !== '0';
+  const snapBtn = btn('', { icon: 'magnet', cls: 'icon sm ghost', onClick: () => setSnap(!snapOn) });
+  function setSnap(on, quiet) {
+    snapOn = on; localStorage.setItem('videditor.snap', on ? '1' : '0');
+    snapBtn.classList.toggle('active', on); snapBtn.setAttribute('aria-pressed', String(on));
+    snapBtn.title = `Snapping is ${on ? 'on' : 'off'} (N). Dragged clips stick to other clips, the playhead, beats and notes. Hold Option while dragging to switch it for that drag.`;
+    snapBtn.setAttribute('aria-label', `Snapping ${on ? 'on' : 'off'}`);
+    if (!quiet) toast(`Snapping ${on ? 'on' : 'off'}`, 'ok');
+  }
+  setSnap(snapOn, true);
   const transport = h('div.transport', playBtn, btn('', { icon: 'stepBack', cls: 'icon ghost', title: 'Back one frame (←)', onClick: () => step(-1) }), btn('', { icon: 'stepFwd', cls: 'icon ghost', title: 'Forward one frame (→)', onClick: () => step(1) }), timeEl,
     h('span.sep'), runBtn, toolBtn('pen', 'pen', 'Draw on the preview (D)'), btn('', { icon: 'undo', cls: 'icon sm ghost', title: 'Undo stroke (Z)', onClick: () => noteLayer.undo() }), sendNoteBtn, autoSend,
     h('span.spacer'), zoomCtl, btn('Reload', { cls: 'ghost sm', title: 'Reload the composition from disk', onClick: () => reloadComp() }));
@@ -122,7 +133,7 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
     const body = voice?.transcript || (strokes.length ? `Drawing on the frame${selected ? ` around #${selected}` : ''}` : '');
     try {
       const note = await api.postFeedback({ projectId: project.id, versionId: null, author, body, time: t, timeEnd: voice && voice.endTime > voice.startTime + 0.3 ? voice.endTime : null, kind: voice ? 'voice' : 'drawing', drawing: strokes.length ? { color: noteLayer.color, strokes } : null, frames, transcript: voice?.transcript || null, visualReferences: voice?.visualReferences || [], audio: voice?.audio || null, tags: ['studio'] });
-      noteLayer.clear(); N.anchor = null; setNoteTool(null); sendNoteBtn.classList.add('hidden'); liveTranscript.classList.add('hidden');
+      noteLayer.clear(); N.anchor = null; setNoteTool(null); sendNoteBtn.classList.add('hidden'); liveTranscript.classList.add('hidden'); loadNotes();
       if (N.autoSend) { await sendNotesToAgent([note.id], body); } else { project.chat.push({ role: 'user', text: `[note saved] ${body}`, at: new Date().toISOString(), author }); renderChat(project.chat); toast('Note saved. Auto-send is off; send it from the chat.', 'ok'); }
     } catch (e) { toast(e.message, 'err'); liveTranscript.classList.add('hidden'); }
   }
@@ -165,7 +176,7 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
         const note = await api.postFeedback({ projectId: project.id, versionId: null, author, body: it.text || 'Drawing on the frame', time: it.start, timeEnd: it.end > it.start + 0.3 ? it.end : null, kind: it.text ? 'voice' : 'drawing', drawing: it.strokes.length ? { color: noteLayer.color, strokes: it.strokes } : null, frames, transcript: it.text || null, visualReferences: (voice.visualReferences || []).filter((r) => r.time >= it.start - 0.5 && r.time <= it.end + 0.5), audio: i === 0 ? voice.audio : null, tags: ['studio', 'run-through'] });
         ids.push(note.id);
       }
-      noteLayer.clear(); setNoteTool(null); liveTranscript.classList.add('hidden');
+      noteLayer.clear(); setNoteTool(null); liveTranscript.classList.add('hidden'); loadNotes();
       const summary = `Run-through: ${segs.length} remark${segs.length === 1 ? '' : 's'} at ${segs.map((s) => fmtTime(s.start)).join(', ')}`;
       if (N.autoSend) await sendNotesToAgent(ids, summary); else { project.chat.push({ role: 'user', text: `[notes saved] ${summary}`, at: new Date().toISOString(), author }); renderChat(project.chat); toast('Notes saved. Auto-send is off; send them from the chat.', 'ok'); }
     } catch (e) { toast(e.message, 'err'); liveTranscript.classList.add('hidden'); }
@@ -187,7 +198,7 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
   const step = (n) => { stage.pause(); stage.seek(Math.max(0, Math.min(stage.duration, stage.time + n / stage.fps))); };
   function updateTime() { timeEl.innerHTML = `<b>${fmtTime(stage.time, { frames: true, fps: stage.fps })}</b> / ${fmtTime(stage.duration, { frames: true, fps: stage.fps })}`; playBtn.replaceChildren(svg(stage.playing ? 'pause' : 'play')); drawPlayhead(); for (const el of tracksEl.querySelectorAll('.tclip')) el.classList.toggle('on', stage.time >= Number(el.dataset.start) && stage.time < Number(el.dataset.end)); if (sideTab === 'layers') renderLayers(false); }
   stage.on('time', updateTime); stage.on('play', updateTime); stage.on('pause', updateTime);
-  stage.on('ready', () => { hideOverlay(); updateTime(); renderTimeline(); renderLayers(); });
+  stage.on('ready', () => { hideOverlay(); updateTime(); renderTimeline(); renderLayers(); loadVisuals(); });
   stage.on('select', (m) => selectClip(m.id, { fromStage: true }));
   let reloading = null;
   async function reloadComp() {
@@ -215,11 +226,13 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
   const setIO = (k, v) => { IO[k] = v; if (IO.in !== null && IO.out !== null && IO.out <= IO.in) { if (k === 'in') IO.out = null; else IO.in = null; } drawIO(); };
   const clearIO = () => { IO.in = IO.out = null; drawIO(); toast('In/out points cleared', 'ok'); };
   function drawIO() { const dur = stage.duration || composition?.duration || 5; const pps = pxPerSec(); const a = IO.in ?? 0, b = IO.out ?? dur; const on = IO.in !== null || IO.out !== null; ioEl.classList.toggle('hidden', !on); if (on) { ioEl.style.left = `${a * pps}px`; ioEl.style.width = `${Math.max(2, (b - a) * pps)}px`; ioEl.title = `Render range ${fmtTime(a)} – ${fmtTime(b)} (I / O to set, Shift+I to clear)`; } }
-  const tlInner = h('div.tlinner', ruler, tracksEl, phead);
+  const noteLane = h('div.notelane.hidden'); const snapLine = h('div.snapline.hidden');
+  const tlInner = h('div.tlinner', ruler, noteLane, tracksEl, phead, snapLine);
   ruler.append(ioEl);
   const tlScroll = h('div.tlscroll', tlInner);
+  tlScroll.addEventListener('scroll', () => schedulePaint(), { passive: true });
   const tlGrip = h('div.tlgrip', { title: 'Drag to resize the timeline' });
-  const tl = h('div.tl', tlGrip, tlScroll, h('span.hint-tl', 'drag = move · drag edge = trim · ⌘/Ctrl + wheel = zoom'));
+  const tl = h('div.tl', tlGrip, tlScroll, h('div.tlcorner', snapBtn), h('span.hint-tl', 'drag = move · drag edge = trim · ⌥ = no snapping · ⌘/Ctrl + wheel = zoom'));
   tl.style.height = `${Math.min(Math.max(Number(localStorage.getItem('videditor.tlHeight')) || 240, 140), 700)}px`;
   tlGrip.addEventListener('pointerdown', (e) => { e.preventDefault(); const y0 = e.clientY, h0 = tl.offsetHeight; const mv = (ev) => { const hh = Math.min(Math.max(h0 - (ev.clientY - y0), 140), window.innerHeight * 0.75); tl.style.height = `${hh}px`; }; const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); localStorage.setItem('videditor.tlHeight', String(tl.offsetHeight)); renderTimeline(); }; window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); });
   const PAD = 70;
@@ -260,41 +273,167 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
         const area = h('div.tarea');
         for (const c of row.clips) {
           const d = c.duration ?? (dur - c.start);
-          const el = h('div.tclip', { class: `tclip ${c.tag === 'video' || c.tag === 'img' ? 'media' : c.tag === 'audio' ? 'audio' : ''} ${c.id && c.id === selected ? 'sel' : ''}`, 'data-id': c.id || '', 'data-start': c.start, 'data-end': c.start + d, style: { left: `${c.start * pps}px`, width: `${Math.max(14, d * pps)}px` }, title: `${c.id ? '#' + c.id : c.tag} ${fmtTime(c.start)}–${fmtTime(c.start + d)}${c.text ? ` “${c.text}”` : ''}` }, h('span.lh'), c.id ? `#${c.id}` : c.tag, c.text ? ` “${c.text}”` : '', h('span.rh'));
+          const el = h('div.tclip', { class: `tclip ${c.tag === 'video' || c.tag === 'img' ? 'media' : c.tag === 'audio' ? 'audio' : ''} ${c.id && c.id === selected ? 'sel' : ''}`, 'data-id': c.id || '', 'data-start': c.start, 'data-end': c.start + d, style: { left: `${c.start * pps}px`, width: `${Math.max(14, d * pps)}px` }, title: `${c.id ? '#' + c.id : c.tag} ${fmtTime(c.start)}–${fmtTime(c.start + d)}${c.text ? ` “${c.text}”` : ''}` }, h('span.lh'), h('span.lbl', c.id ? `#${c.id}` : c.tag, c.text ? ` “${c.text}”` : ''), h('span.rh'));
+          clipOf.set(el, c);
           attachDrag(el, c, d);
           area.append(el);
         }
-        return h('div.trow', { class: `trow ${ri ? 'sub' : ''}` }, h('div.tname', ri ? `T${k} ·` : `T${k}`), area);
+        // Rows with footage are taller, so the pictures inside the clips can be read.
+        const size = row.clips.some((c) => c.tag === 'video' || c.tag === 'img') ? 'tall' : row.clips.some((c) => c.tag === 'audio') ? 'mid' : '';
+        return h('div.trow', { class: `trow ${ri ? 'sub' : ''} ${size}` }, h('div.tname', ri ? `T${k} ·` : `T${k}`), area);
       });
     }));
-    drawPlayhead();
+    drawNotes(); drawPlayhead(); schedulePaint();
   }
+
+  // ---------- pictures in clips: a filmstrip for video, loudness for sound (made by the server in the background)
+  const clipOf = new WeakMap(); // timeline element -> clip
+  let visuals = {}; let visTimer = null; const sprites = new Map(); const waves = new Map();
+  async function loadVisuals() {
+    clearTimeout(visTimer);
+    let data; try { data = await api.visuals(project.id); } catch { return; }
+    visuals = data.files || {};
+    for (const v of Object.values(visuals)) {
+      const pic = v.strip?.url || v.thumb;
+      if (pic && !sprites.has(pic)) { const img = new Image(); img.onload = schedulePaint; img.src = pic; sprites.set(pic, img); }
+      if (v.wave && !waves.has(v.wave)) {
+        waves.set(v.wave, null);
+        fetch(v.wave).then((r) => r.json()).then((j) => { waves.set(v.wave, { rate: j.rate, peaks: Uint8Array.from(atob(j.peaks), (ch) => ch.charCodeAt(0)) }); schedulePaint(); }).catch(() => waves.delete(v.wave));
+      }
+    }
+    schedulePaint();
+    if (Object.values(visuals).some((v) => v.pending)) visTimer = setTimeout(loadVisuals, 2500);
+  }
+  let paintRaf = 0;
+  function schedulePaint() { if (!paintRaf) paintRaf = requestAnimationFrame(() => { paintRaf = 0; paintClips(); }); }
+  function paintClips() { for (const el of tracksEl.querySelectorAll('.tclip.media, .tclip.audio')) paintClip(el); }
+  // Draws only the part of the clip that is on screen (plus a margin), so a long clip at high zoom stays cheap.
+  function paintClip(el, mediaStart) {
+    const c = clipOf.get(el); const v = c && visuals[c.src]; if (!v) return;
+    if (v.kind === 'image') { const img = sprites.get(v.thumb); if (img?.complete && img.naturalWidth && !el.classList.contains('pic')) { el.style.backgroundImage = `url("${v.thumb}")`; el.classList.add('pic', 'still'); } return; }
+    const view = tlScroll.getBoundingClientRect(); const r = el.getBoundingClientRect(); const hh = el.clientHeight; const pps = pxPerSec();
+    const x0 = Math.max(0, Math.floor(view.left - r.left - 300)), x1 = Math.min(Math.ceil(r.width), Math.ceil(view.right - r.left + 300));
+    let cv = el.querySelector('canvas.vis');
+    if (x1 <= x0 || hh < 4) { cv?.remove(); return; }
+    if (!cv) { cv = document.createElement('canvas'); cv.className = 'vis'; el.prepend(cv); }
+    const dpr = Math.min(2, window.devicePixelRatio || 1); const cw = x1 - x0;
+    cv.style.left = `${x0}px`; cv.style.width = `${cw}px`; cv.width = Math.round(cw * dpr); cv.height = Math.round(hh * dpr);
+    const g = cv.getContext('2d'); g.scale(dpr, dpr);
+    const ms = mediaStart ?? c.mediaStart ?? 0;
+    let waveTop = 0, waveH = hh;
+    if (c.tag === 'video') {
+      const strip = v.strip; const img = strip && sprites.get(strip.url);
+      if (img?.complete && img.naturalWidth) {
+        const tileW = Math.max(8, hh * (strip.tw / strip.th)); // each frame keeps its shape; it shows the video at its left edge
+        for (let k = Math.floor(x0 / tileW); k * tileW < x1; k++) {
+          const i = Math.max(0, Math.min(strip.count - 1, Math.round((ms + (k * tileW) / pps) / strip.interval)));
+          g.drawImage(img, (i % strip.cols) * strip.tw, Math.floor(i / strip.cols) * strip.th, strip.tw, strip.th, k * tileW - x0, 0, tileW + 0.5, hh);
+        }
+        el.classList.add('pic');
+      }
+      waveH = Math.max(8, Math.round(hh * 0.3)); waveTop = hh - waveH;
+    }
+    const wv = (c.tag === 'audio' || c.hasAudio) && v.wave ? waves.get(v.wave) : null;
+    if (wv) {
+      if (c.tag === 'video') { g.fillStyle = 'rgba(10,12,16,.6)'; g.fillRect(0, waveTop, cw, waveH); }
+      g.fillStyle = c.tag === 'audio' ? 'rgba(95,211,141,.8)' : 'rgba(255,255,255,.85)';
+      const mid = waveTop + waveH / 2; const amp = (waveH / 2 - 1) * Math.max(0.05, Math.min(1, c.volume ?? 1));
+      for (let x = 0; x < cw; x++) {
+        const a = Math.floor((ms + (x0 + x) / pps) * wv.rate); const b = Math.max(a + 1, Math.floor((ms + (x0 + x + 1) / pps) * wv.rate));
+        let pk = 0; for (let i = a; i < b && i < wv.peaks.length; i++) if (wv.peaks[i] > pk) pk = wv.peaks[i];
+        const bar = Math.max(0.5, (pk / 255) * amp); g.fillRect(x, mid - bar, 1, bar * 2);
+      }
+      el.classList.add(c.tag === 'audio' ? 'wav' : 'pic');
+    }
+  }
+
+  // ---------- notes on the timeline: open notes on the latest render, and notes made here the agent has not handled yet
+  let tlNotes = [];
+  async function loadNotes() {
+    let all; try { all = await api.feedback({ projectId: project.id }); } catch { return; }
+    const latest = project.versions?.[project.versions.length - 1]?.id;
+    tlNotes = all.filter((f) => !f.replyTo && f.status !== 'done' && !f.handledAt && typeof f.time === 'number' && (!f.versionId || f.versionId === latest)).sort((a, b) => a.time - b.time);
+    drawNotes();
+  }
+  function drawNotes() {
+    const pps = pxPerSec();
+    noteLane.classList.toggle('hidden', !tlNotes.length); tl.classList.toggle('has-notes', !!tlNotes.length);
+    // Notes that would overlap become one bubble with a count.
+    const groups = []; for (const n of tlNotes) { const x = n.time * pps; const g = groups[groups.length - 1]; if (g && x - g.x1 < 18) { g.notes.push(n); g.x1 = x; } else groups.push({ x0: x, x1: x, notes: [n] }); }
+    noteLane.replaceChildren(
+      ...tlNotes.filter((n) => n.timeEnd > n.time).map((n) => h('div.nrange', { style: { left: `${n.time * pps}px`, width: `${Math.max(2, (n.timeEnd - n.time) * pps)}px` } })),
+      ...groups.map((g) => { const one = g.notes.length === 1 ? g.notes[0] : null; const label = one ? `Note at ${fmtTime(one.time)}: ${(one.body || 'drawing').slice(0, 80)}` : `${g.notes.length} notes around ${fmtTime(g.notes[0].time)}`;
+        return h('button.nmark', { class: `nmark ${one ? '' : 'many'} ${g.notes.every((n) => n.postedByAgent) ? 'agent' : ''}`, style: { left: `${(g.x0 + g.x1) / 2}px` }, title: label, 'aria-label': label, on: { pointerdown: (e) => e.stopPropagation(), click: (e) => { e.stopPropagation(); openNotes(g.notes, e.currentTarget); } } }, one ? null : String(g.notes.length)); }));
+  }
+  let notePop = null;
+  const closeNotes = () => { if (!notePop) return; notePop.remove(); notePop = null; document.removeEventListener('pointerdown', outsideNotes, true); };
+  const outsideNotes = (e) => { if (notePop && !notePop.contains(e.target) && !e.target.closest?.('.nmark')) closeNotes(); };
+  function openNotes(notes, anchor) {
+    const again = notePop?._for === notes[0].id; closeNotes(); if (again) return;
+    stage.pause(); stage.seek(notes[0].time);
+    const ver = (n) => (n.versionId ? project.versions?.find((x) => x.id === n.versionId) : null);
+    notePop = h('div.notepop', { role: 'dialog', 'aria-label': 'Notes at this moment' }, notes.map((n) => h('div.np',
+      n.frames?.[0]?.url ? h('img', { src: n.frames[0].url, alt: '', on: { click: () => modal(`Note at ${fmtTime(n.time)}`, h('img.zoom', { src: n.frames[0].url }), { wide: true }) } }) : null,
+      h('div.npb',
+        h('button.npt', { title: 'Go to this moment', on: { click: () => { stage.pause(); stage.seek(n.time); } } }, `${fmtTime(n.time)}${n.timeEnd > n.time ? `–${fmtTime(n.timeEnd)}` : ''}`),
+        h('span.npm', [n.postedByAgent ? 'Agent' : n.author, ver(n) ? `on ${ver(n).label}` : 'made here', relTime(n.createdAt)].filter(Boolean).join(' · ')),
+        h('div.npx', n.body || n.transcript || 'Drawing on the frame'),
+        h('div.npa',
+          btn('Send to the agent', { cls: 'sm', icon: 'spark', title: 'Ask the agent to act on this note', onClick: async () => { closeNotes(); await sendNotesToAgent([n.id], n.body || 'Note'); } }),
+          btn('Done', { cls: 'sm ghost', icon: 'check', title: 'Mark as done: it leaves the timeline', onClick: async () => { try { await api.updateFeedback(n.id, { status: 'done' }); closeNotes(); await loadNotes(); } catch (e) { toast(e.message, 'err'); } } }),
+          n.versionId ? h('a.small', { href: `#/p/${project.id}?v=${n.versionId}` }, 'Open in Review ↗') : null)))));
+    notePop._for = notes[0].id; document.body.append(notePop);
+    const r = anchor.getBoundingClientRect(); const w = notePop.offsetWidth;
+    notePop.style.left = `${Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - 28))}px`; notePop.style.bottom = `${window.innerHeight - r.top + 8}px`;
+    document.addEventListener('pointerdown', outsideNotes, true);
+  }
+
+  // ---------- snapping: a dragged edge sticks to other clips, the playhead, beats, notes and the in/out points
+  function snapTargets(moving) {
+    const dur = stage.duration || composition?.duration || 5;
+    const out = [{ t: 0 }, { t: dur }, { t: stage.time }];
+    for (const o of composition?.clips || []) { if (o === moving || o.depth !== 0 || o.start === null) continue; out.push({ t: o.start }, { t: o.start + (o.duration ?? (dur - o.start)) }); }
+    if (beatGrid) for (const t of beatGrid.beats) out.push({ t });
+    for (const n of tlNotes) { out.push({ t: n.time }); if (n.timeEnd > n.time) out.push({ t: n.timeEnd }); }
+    if (IO.in !== null) out.push({ t: IO.in }); if (IO.out !== null) out.push({ t: IO.out });
+    return out;
+  }
+  const showSnap = (t) => { snapLine.classList.toggle('hidden', t === null); if (t !== null) snapLine.style.left = `${PAD + t * pxPerSec()}px`; };
+
   let dragState = null; // while set, renderTimeline() is paused so the dragged element survives
   function attachDrag(el, c, d) {
     el.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return; e.preventDefault(); e.stopPropagation();
       const mode = e.target.classList.contains('rh') ? 'end' : e.target.classList.contains('lh') ? 'start' : 'move';
       const pps = pxPerSec(); const x0 = e.clientX; const s0 = c.start, d0 = d; let moved = false;
-      const snap = (v) => Math.round(v * stage.fps) / stage.fps;
+      const snap = (v) => Math.round(v * stage.fps) / stage.fps; const frame = 1 / stage.fps; const ms3 = (v) => Math.round(v * 1000) / 1000;
+      // Footage trimmed at the front keeps what is left where it was: the clip starts later in the file, not from its beginning again.
+      const footage = c.tag === 'video' || c.tag === 'audio'; const ms0 = c.mediaStart || 0; const minStart = footage ? Math.max(0, s0 - ms0) : 0;
+      const targets = snapTargets(c);
+      // The nearest target within 8 px of any of the given edges (Option flips snapping for this drag).
+      const nearest = (edges, ev) => { if (snapOn === ev.altKey) return null; const tol = 8 / pps; let best = null; for (const edge of edges) for (const tg of targets) { const dt = tg.t - edge; if (Math.abs(dt) <= tol && (!best || Math.abs(dt) < Math.abs(best.dt))) best = { dt, t: tg.t }; } return best; };
       dragState = { id: c.id, s: s0, dd: d0 };
       el.classList.add('dragging');
       let lastSeek = 0;
       const mv = (ev) => {
         const dx = (ev.clientX - x0) / pps; if (Math.abs(ev.clientX - x0) > 2) moved = true;
-        let s = s0, dd = d0;
-        if (mode === 'move') s = Math.max(0, snap(s0 + dx));
-        else if (mode === 'end') dd = Math.max(1 / stage.fps, snap(d0 + dx));
-        else { s = Math.max(0, Math.min(s0 + d0 - 1 / stage.fps, snap(s0 + dx))); dd = s0 + d0 - s; }
+        let s = s0, dd = d0, hit = null;
+        if (mode === 'move') { s = Math.max(0, snap(s0 + dx)); hit = moved ? nearest([s, s + d0], ev) : null; if (hit && s + hit.dt >= 0) s = ms3(s + hit.dt); else hit = null; }
+        else if (mode === 'end') { dd = Math.max(frame, snap(d0 + dx)); hit = moved ? nearest([s0 + dd], ev) : null; if (hit && hit.t - s0 >= frame) dd = ms3(hit.t - s0); else hit = null; }
+        else { s = Math.max(minStart, Math.min(s0 + d0 - frame, snap(s0 + dx))); hit = moved ? nearest([s], ev) : null; if (hit && hit.t >= minStart && hit.t <= s0 + d0 - frame) s = ms3(hit.t); else hit = null; dd = ms3(s0 + d0 - s); }
+        showSnap(hit ? hit.t : null);
         el.style.left = `${s * pps}px`; el.style.width = `${Math.max(14, dd * pps)}px`; dragState.s = s; dragState.dd = dd;
+        dragState.mediaStart = footage && mode === 'start' ? ms3(ms0 + (s - s0)) : null;
+        paintClip(el, dragState.mediaStart ?? undefined);
         const now = performance.now(); if (now - lastSeek > 40) { lastSeek = now; stage.seek(mode === 'end' ? s + dd - 0.001 : s); }
       };
       const up = async () => {
         window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
-        el.classList.remove('dragging');
-        const { s, dd } = dragState; dragState = null;
+        el.classList.remove('dragging'); showSnap(null);
+        const { s, dd, mediaStart } = dragState; dragState = null;
         if (!moved) { renderTimeline(); selectClip(c.id); return; }
         if (!c.id) { toast('Give this element an id to edit it from the timeline', 'err'); renderTimeline(); return; }
-        try { const r = await api.updateClip(project.id, c.id, { start: s, ...(c.duration !== null || mode !== 'move' ? { duration: dd } : {}) }); composition = r.composition; await stage.reload(true); renderTimeline(); renderLayers(); selectClip(c.id); toast(`#${c.id}: ${fmtTime(s)} – ${fmtTime(s + dd)}`, 'ok'); }
+        try { const r = await api.updateClip(project.id, c.id, { start: s, ...(c.duration !== null || mode !== 'move' ? { duration: dd } : {}), ...(mediaStart !== null && mediaStart !== undefined && s !== s0 ? { mediaStart } : {}) }); composition = r.composition; await stage.reload(true); renderTimeline(); renderLayers(); selectClip(c.id); toast(`#${c.id}: ${fmtTime(s)} – ${fmtTime(s + dd)}`, 'ok'); }
         catch (err) { toast(err.message, 'err'); renderTimeline(); }
       };
       window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
@@ -730,7 +869,7 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
       es.addEventListener('done', async (e) => {
         es.close(); agentJob = null; setBusy(false);
         const d = JSON.parse(e.data); live.live = false; if (!live.text && d.result) live.text = d.result;
-        project = await api.project(project.id); if (!Array.isArray(project.chat)) project.chat = []; renderChat(project.chat.length ? project.chat : [...project.chat, live]);
+        project = await api.project(project.id); loadNotes(); if (!Array.isArray(project.chat)) project.chat = []; renderChat(project.chat.length ? project.chat : [...project.chat, live]);
         await renderVariants(); await reloadComp();
         if (d.renderJobId) followRender(d.renderJobId, { quiet: true }); toast(d.ok ? 'Agent finished' : 'Agent stopped with an error', d.ok ? 'ok' : 'err');
         currentLive = null; followNextQueued();
@@ -801,15 +940,16 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
     h('span.title', project.name), modeToggle(project, 'studio', navigate), compPicker,
     h('span.spacer'), renderPill, renderGroup,
   ]);
-  root._cleanupExtra = () => clearInterval(assetsPoll);
+  root._cleanupExtra = () => { clearInterval(assetsPoll); clearTimeout(visTimer); closeNotes(); };
   root.replaceChildren(h('div.studio', chat, h('div.center', stageWrap, transport, tl), side));
   if (!Array.isArray(project.chat)) project.chat = [];
   renderChat(project.chat);
   const key = (e) => { if (e.target.matches('input, textarea, select') || e.metaKey || e.ctrlKey) return; const k = e.key.toLowerCase();
-    if (e.key === '?' || (e.key === '/' && e.shiftKey)) return shortcutsSheet('Studio shortcuts', [['Space', 'Play / pause'], ['← →', 'One frame back / forward'], ['Shift+← →', 'One second'], ['Home', 'Go to start'], ['D', 'Draw on the preview'], ['R', 'Run-through: play, talk and draw as it runs; everything goes to the agent at the end'], ['Z', 'Undo last stroke'], ['Esc', 'Deselect / stop drawing'], ['I / O', 'Set in / out point (render range)'], ['Shift+I', 'Clear in / out'], ['+ −', 'Zoom timeline'], ['0', 'Fit timeline'], ['⌘ wheel', 'Zoom timeline around the cursor'], ['Enter', 'Send to the agent (in the chat box)'], ['Shift+Enter', 'New line in the chat box'], ['Enter', 'Confirm a dialog'], ['?', 'This sheet']]);
-    if (k === 'c') { e.preventDefault(); ta.focus(); return; } if (k === 'd') return setNoteTool(N.tool === 'pen' ? null : 'pen'); if (k === 'r') return toggleRun(); if (k === 'i' && e.shiftKey) return clearIO(); if (k === 'i') { setIO('in', Math.round(stage.time * 100) / 100); return toast(`In point ${fmtTime(IO.in)}`, 'ok'); } if (k === 'o') { setIO('out', Math.round(stage.time * 100) / 100); return toast(`Out point ${fmtTime(IO.out)}`, 'ok'); } if (k === 'z') return noteLayer.undo(); if (k === '+' || k === '=') return setZoom(zoom * 1.5); if (k === '-') return setZoom(zoom / 1.5); if (k === '0') return setZoom(1); if (e.code === 'Space') { e.preventDefault(); stage.toggle(); } else if (e.key === 'ArrowLeft') { e.preventDefault(); e.shiftKey ? stage.seek(Math.max(0, stage.time - 1)) : step(-1); } else if (e.key === 'ArrowRight') { e.preventDefault(); e.shiftKey ? stage.seek(Math.min(stage.duration, stage.time + 1)) : step(1); } else if (e.key === 'Home') stage.seek(0); else if (e.key === 'Escape') selectClip(null); };
+    if (e.key === '?' || (e.key === '/' && e.shiftKey)) return shortcutsSheet('Studio shortcuts', [['Space', 'Play / pause'], ['← →', 'One frame back / forward'], ['Shift+← →', 'One second'], ['Home', 'Go to start'], ['D', 'Draw on the preview'], ['R', 'Run-through: play, talk and draw as it runs; everything goes to the agent at the end'], ['Z', 'Undo last stroke'], ['Esc', 'Deselect / stop drawing'], ['N', 'Snapping on / off (hold Option while dragging to switch it once)'], ['I / O', 'Set in / out point (render range)'], ['Shift+I', 'Clear in / out'], ['+ −', 'Zoom timeline'], ['0', 'Fit timeline'], ['⌘ wheel', 'Zoom timeline around the cursor'], ['Enter', 'Send to the agent (in the chat box)'], ['Shift+Enter', 'New line in the chat box'], ['Enter', 'Confirm a dialog'], ['?', 'This sheet']]);
+    if (k === 'c') { e.preventDefault(); ta.focus(); return; } if (k === 'd') return setNoteTool(N.tool === 'pen' ? null : 'pen'); if (k === 'n') return setSnap(!snapOn); if (k === 'r') return toggleRun(); if (k === 'i' && e.shiftKey) return clearIO(); if (k === 'i') { setIO('in', Math.round(stage.time * 100) / 100); return toast(`In point ${fmtTime(IO.in)}`, 'ok'); } if (k === 'o') { setIO('out', Math.round(stage.time * 100) / 100); return toast(`Out point ${fmtTime(IO.out)}`, 'ok'); } if (k === 'z') return noteLayer.undo(); if (k === '+' || k === '=') return setZoom(zoom * 1.5); if (k === '-') return setZoom(zoom / 1.5); if (k === '0') return setZoom(1); if (e.code === 'Space') { e.preventDefault(); stage.toggle(); } else if (e.key === 'ArrowLeft') { e.preventDefault(); e.shiftKey ? stage.seek(Math.max(0, stage.time - 1)) : step(-1); } else if (e.key === 'ArrowRight') { e.preventDefault(); e.shiftKey ? stage.seek(Math.min(stage.duration, stage.time + 1)) : step(1); } else if (e.key === 'Home') stage.seek(0); else if (e.key === 'Escape') selectClip(null); };
   document.addEventListener('keydown', key);
   new ResizeObserver(() => { renderTimeline(); }).observe(tlScroll);
+  loadNotes();
   await stage.load(src());
   if (!stage.info) showOverlay('The composition did not load. Check index.html in Files, or ask the agent to fix it.', true);
   // Resume a running agent job (page reload mid-run) or start with a prompt from the URL.
@@ -822,7 +962,7 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
     renderChat([...(project.chat || []), live]);
     const es = new EventSource(`/api/jobs/${chatState.running}/events`);
     es.onmessage = (e) => { const ev = JSON.parse(e.data); if (ev.type === 'text') { live.tools.push({ note: ev.text }); live.text = ev.text; } if (ev.type === 'tool') live.tools.push({ name: ev.name, detail: ev.detail }); if (ev.type === 'status') live.status = ev.message; if (ev.type === 'error') live.error = ev.message; renderChat([...(project.chat || []), live]); };
-    const finish = async () => { es.close(); agentJob = null; setBusy(false); project = await api.project(project.id); renderChat(project.chat || []); reloadComp();  followNextQueued();};
+    const finish = async () => { es.close(); agentJob = null; setBusy(false); project = await api.project(project.id); loadNotes(); renderChat(project.chat || []); reloadComp();  followNextQueued();};
     es.addEventListener('done', finish); es.onerror = finish;
   }
   if (prompt && !chatState?.running) { ta.value = prompt; history.replaceState(null, '', `#/studio/${project.id}`); setTimeout(send, 400); }

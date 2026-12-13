@@ -11,13 +11,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Store } from './lib/store.mjs';
 import { detectProject, parseProject, clipsAt, describeClip, listFiles, updateClip, updateRoot, createProject, safePath, resolveSrc, readBrand, writeBrand, insertClipHtml, listVariants, createVariant, renameVariant, snapshot, listHistory, restoreSnapshot } from './lib/composition.mjs';
-import { scanMedia, analyzeFile, writeManifest, loadManifest, analysisDirFor, kindOf, ANALYSIS_VERSION } from './lib/analyze.mjs';
+import { scanMedia, analyzeFile, writeManifest, loadManifest, analysisDirFor, kindOf, probeMedia, ANALYSIS_VERSION } from './lib/analyze.mjs';
 import { hasFfmpeg, probe, poster, frameAt, listEncoders } from './lib/media.mjs';
 import { availableFormats, DEFAULT_FORMAT } from './lib/formats.mjs';
 import { buildPrompt } from './lib/prompt.mjs';
 import { renderProject, loadPlaywright, captureFrame } from './lib/render.mjs';
 import { ensureProxy, proxyReason, isVideoFile, ensureRenderProxy } from './lib/proxy.mjs';
 import { engineInfo, transcribeFile, readCached, writeCached, mapToComposition, fileMarkdown, compositionMarkdown } from './lib/transcribe.mjs';
+import { readVisuals, makeStrip, makeWave } from './lib/visuals.mjs';
 import { revealFile } from './lib/reveal.mjs';
 import { runAgent, AGENTS, systemPrompt, diagnoseClaude } from './lib/agent.mjs';
 
@@ -328,6 +329,46 @@ async function pumpTranscripts() {
     }
   } finally { txBusy = false; }
 }
+// ---- timeline pictures: a filmstrip per video and loudness peaks per sound, made in the background, one file at a time.
+const visQueue = []; let visBusy = false;
+const visErrors = new Map(); // cache key -> { strip?: message, wave?: message }: not retried until the file changes
+const visProbe = new Map();  // cache key -> probeMedia() result
+function clipVisuals(prj) {
+  const out = {}; const comp = prj?.dir ? parseProject(prj.dir, entryOf(prj)) : null; if (!comp || !FFMPEG) return out;
+  let manifest = null;
+  const urlFor = (file) => { const inPrj = path.relative(prj.dir, file); if (!inPrj.startsWith('..') && !path.isAbsolute(inPrj)) return `/project-files/${prj.id}/${inPrj.split(path.sep).map(encodeURIComponent).join('/')}`; if (prj.assetsDir) { const inLib = path.relative(prj.assetsDir, file); if (!inLib.startsWith('..') && !path.isAbsolute(inLib)) return `/project-files/${prj.id}/library/${inLib.split(path.sep).map(encodeURIComponent).join('/')}`; } return null; };
+  for (const c of comp.clips) {
+    if (c.depth !== 0 || !c.src || out[c.src] || !['video', 'audio', 'img'].includes(c.tag)) continue;
+    const file = resolveSrc(prj.dir, prj.assetsDir || null, c.src, c.fileAbs); if (!file || !fs.existsSync(file)) continue;
+    if (c.tag === 'img') {
+      // The small analysis thumbnail when there is one, else the picture itself.
+      manifest ||= loadManifest(prj.dir); const rec = manifest.find((r) => r.path && path.resolve(r.path) === path.resolve(file));
+      const thumb = rec?.sheet && fs.existsSync(path.join(prj.dir, rec.sheet)) ? `/project-files/${prj.id}/${rec.sheet.split(path.sep).map(encodeURIComponent).join('/')}` : urlFor(file);
+      if (thumb) out[c.src] = { kind: 'image', thumb };
+      continue;
+    }
+    const v = readVisuals(DATA, file); if (!v) continue;
+    if (!visProbe.has(v.key)) visProbe.set(v.key, probeMedia(file) || {});
+    const info = visProbe.get(v.key); const errs = visErrors.get(v.key) || {};
+    const needStrip = c.tag === 'video' && info.hasVideo && info.duration > 0 && !v.strip && !errs.strip;
+    const needWave = info.hasAudio && info.duration > 0 && !v.wave && !errs.wave;
+    if ((needStrip || needWave) && !visQueue.some((q) => q.key === v.key)) { visQueue.push({ key: v.key, file, name: path.basename(file), duration: info.duration, strip: needStrip, wave: needWave }); pumpVisuals(); }
+    out[c.src] = { kind: c.tag, duration: info.duration || null, strip: v.strip ? { url: `/media/visuals/${v.key}.jpg`, ...v.strip } : null, wave: v.wave ? `/media/visuals/${v.key}.wave.json` : null, pending: needStrip || needWave };
+  }
+  return out;
+}
+async function pumpVisuals() {
+  if (visBusy) return; visBusy = true;
+  try {
+    while (visQueue.length) {
+      const it = visQueue[0]; const errs = {};
+      if (it.strip) try { await makeStrip(DATA, it.file, { duration: it.duration }); } catch (e) { errs.strip = e.message; console.log(`[timeline] no filmstrip for ${it.name}: ${e.message}`); }
+      if (it.wave) try { await makeWave(DATA, it.file, { duration: it.duration }); } catch (e) { errs.wave = e.message; console.log(`[timeline] no waveform for ${it.name}: ${e.message}`); }
+      if (errs.strip || errs.wave) visErrors.set(it.key, { ...(visErrors.get(it.key) || {}), ...errs });
+      visQueue.shift();
+    }
+  } finally { visBusy = false; }
+}
 function compositionLines(prj, entry = entryOf(prj)) {
   const comp = prj.dir ? parseProject(prj.dir, entry) : null; if (!comp) return [];
   return mapToComposition(comp.clips, (c) => resolveSrc(prj.dir, prj.assetsDir || null, c.src, c.fileAbs), (f) => readCached(DATA, f));
@@ -504,7 +545,7 @@ async function api(req, res, url) {
   if ((x = m(/^\/api\/projects\/([^/]+)\/clips\/([^/]+)$/)) && req.method === 'PATCH') {
     const prj = store.project(x[1]); if (!prj?.dir) return err(res, 404, 'Project not found');
     const b = await readJson(req);
-    const patch = {}; for (const k of ['start', 'duration', 'track']) if (k in b) patch[k] = Number(b[k]);
+    const patch = {}; for (const k of ['start', 'duration', 'track', 'mediaStart']) if (k in b && Number.isFinite(Number(b[k]))) patch[k] = Number(b[k]);
     const entry = entryOf(prj);
     snapshot(prj.dir, entry, `before moving #${decodeURIComponent(x[2])}`, 'you');
     const attrs = updateClip(prj.dir, decodeURIComponent(x[2]), patch, entry);
@@ -516,6 +557,10 @@ async function api(req, res, url) {
     snapshot(prj.dir, entry, `moved #${decodeURIComponent(x[2])}`, 'you');
     store.touch(prj.id); store.save();
     return send(res, 200, { ok: true, attrs, composition: comp });
+  }
+  if ((x = m(/^\/api\/projects\/([^/]+)\/visuals$/)) && req.method === 'GET') {
+    const prj = store.project(x[1]); if (!prj?.dir) return err(res, 404, 'Project not found');
+    return send(res, 200, { files: clipVisuals(prj) });
   }
   if ((x = m(/^\/api\/projects\/([^/]+)\/assets$/)) && req.method === 'GET') {
     const prj = store.project(x[1]); if (!prj?.dir) return err(res, 404, 'Project not found');
@@ -594,12 +639,14 @@ async function api(req, res, url) {
     const kind = AGENTS[prj.agent] ? prj.agent : 'claude';
     if (!findBin(AGENTS[kind].bin())) return err(res, 501, `${AGENTS[kind].label} was not found on PATH (looked for "${AGENTS[kind].bin()}"). Install it with: ${AGENTS[kind].install}`);
     let message = String(b.message || '').trim().slice(0, 20000);
+    let noteIds = [];
     if (b.fromFeedback || b.fromNotes) {
       // Review → Studio: the open notes on a version (or specific live notes from the Studio stage) become the agent's
       // instruction, with annotated frames as local files it can open.
       let version = null, notes = [];
       if (b.fromNotes) { notes = (Array.isArray(b.fromNotes) ? b.fromNotes : [b.fromNotes]).map((id) => store.feedbackItem(id)).filter(Boolean); if (!notes.length) return err(res, 400, 'Notes not found'); }
       else { version = store.version(b.fromFeedback) || store.latestVersion(prj.id); if (!version) return err(res, 400, 'No version to take feedback from'); notes = store.feedback({ versionId: version.id }); if (!notes.some((f) => !f.replyTo && f.status !== 'done')) return err(res, 400, 'No open notes on this version'); }
+      noteIds = notes.filter((f) => !f.replyTo && f.status !== 'done').map((f) => f.id);
       const brief = buildPrompt({ project: prj, version, feedback: notes, composition: parseProject(prj.dir, entryOf(prj)), baseUrl: baseUrl(req), dataDir: DATA });
       message = `Apply the review feedback below to the composition in this folder. Open the annotated frames (Read the image files) to see what each note points at. Change only what the notes ask for, keep everything else as it is, and follow MOTION.md. Do not render. When done, list what you changed per note (clip id, attribute, from → to).${b.message ? `\n\nExtra instruction from the reviewer: ${String(b.message).trim()}` : ''}\n\n${brief}`.slice(0, 60000);
     }
@@ -619,12 +666,12 @@ async function api(req, res, url) {
     if (agents.has(prj.id)) {
       const q = agentQueues.get(prj.id) || []; agentQueues.set(prj.id, q);
       userLine.queued = true; userLine.queueId = store.id('q');
-      q.push({ queueId: userLine.queueId, message, shown, fresh: !!b.fresh, kind });
+      q.push({ queueId: userLine.queueId, message, shown, fresh: !!b.fresh, kind, noteIds });
       prj.chat.push(userLine); store.save();
       return send(res, 202, { queued: true, queueId: userLine.queueId, position: q.length, running: agents.get(prj.id)?.jobId || null, images });
     }
     prj.chat.push(userLine); store.save();
-    const job = startAgentRun(prj, { message, shown, fresh: !!b.fresh, kind });
+    const job = startAgentRun(prj, { message, shown, fresh: !!b.fresh, kind, noteIds });
     return send(res, 202, { jobId: job.id, images });
   }
   if ((x = m(/^\/api\/projects\/([^/]+)\/agent\/queue\/([^/]+)$/)) && req.method === 'DELETE') {
@@ -834,7 +881,7 @@ function saveChatImages(prj, list) {
 const chatImagesNote = (images) => `Images attached to this message (saved in the project folder; open each one with the Read tool before you answer):\n${images.map((p) => `- ${p}`).join('\n')}\nThey may be a reference or feedback (for example a screenshot of what to change), or something to put in the video: the message says which. To put one in the video, use its path as the src.`;
 // ---- agent runs. One at a time per project; messages sent meanwhile wait in agentQueues and start in order.
 const agentQueues = new Map(); // projectId -> [{ queueId, message, shown, fresh, kind }]
-function startAgentRun(prj, { message, shown, fresh = false, kind = 'claude' }) {
+function startAgentRun(prj, { message, shown, fresh = false, kind = 'claude', noteIds = [] }) {
     const b = { fresh };
     const job = newJob('agent');
     const entry = { role: 'agent', text: '', tools: [], at: new Date().toISOString() };
@@ -873,6 +920,8 @@ function startAgentRun(prj, { message, shown, fresh = false, kind = 'claude' }) 
         store.save();
       }
       if (out.error) console.error(`[agent] ${prj.name}: ${out.error}`);
+      // Notes the agent has acted on leave the Studio timeline (they stay open in Review until someone marks them done).
+      else for (const id of noteIds) store.updateFeedback(id, { handledAt: new Date().toISOString() });
       for (const v of listVariants(prj.dir)) snapshot(prj.dir, v.entry, (message.startsWith('Apply the review feedback') ? 'review notes' : message.replace(/^🎙 /, '')).slice(0, 40), 'agent');
       agents.delete(prj.id);
       const rj = out.error ? null : autoRenderIfChanged(prj, hashBefore, versionsBefore, shown);

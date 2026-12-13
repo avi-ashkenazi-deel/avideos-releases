@@ -163,3 +163,10 @@ test('transcripts: words become sentences; source times map to composition time'
   const lines = mapToComposition([{ id: 'a', tag: 'video', src: 'a.mp4', hasAudio: true, start: 10, duration: 18.5, mediaStart: 1.5 }, { id: 'm', tag: 'video', src: 'a.mp4', hasAudio: false, start: 0, duration: 5, mediaStart: 0 }], () => '/a.mp4', () => tr);
   assert.deepEqual(lines.map((l) => [l.text, l.t0, l.partial]), [['is a', 10, true], ['test, ok?', 12.1, false]]);
 });
+
+test('timeline filmstrip plan: short files get a frame every half second, long ones at most 300 frames', async () => {
+  const { stripPlan } = await import('../lib/visuals.mjs');
+  assert.deepEqual(stripPlan(32), { interval: 0.5, count: 64, cols: 20, rows: 4 });
+  const long = stripPlan(1800); assert.equal(long.count, 300); assert.equal(long.interval, 6); assert.equal(long.rows, 15);
+  assert.deepEqual(stripPlan(0.2), { interval: 0.5, count: 1, cols: 1, rows: 1 });
+});

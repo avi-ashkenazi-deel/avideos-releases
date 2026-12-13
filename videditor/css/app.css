@@ -402,6 +402,41 @@ label.field > span { display: block; font-size: 12px; color: var(--fg-1); margin
 .stage-wrap .live-transcript mark { background: rgba(255,209,102,.3); color: var(--fg); border-radius: 3px; padding: 0 2px; }
 .tl .trow.sub { border-top: 1px dashed var(--line); margin-top: -1px; }
 .tl .trow.sub .tname { color: var(--line-2); }
+.tl .trow.tall { height: 56px; }
+.tl .trow.tall .tname { line-height: 56px; }
+.tl .trow.tall .tclip { height: 48px; }
+.tl .trow.mid { height: 42px; }
+.tl .trow.mid .tname { line-height: 42px; }
+.tl .trow.mid .tclip { height: 34px; }
+.tl .tclip canvas.vis { position: absolute; top: 0; height: 100%; pointer-events: none; }
+.tl .tclip .lbl { position: relative; }
+.tl .tclip .lh, .tl .tclip .rh { z-index: 1; }
+.tl .tclip.pic { color: #fff; }
+.tl .tclip.pic .lbl { background: rgba(10,12,16,.72); padding: 1px 5px; border-radius: 3px; }
+.tl .tclip.still { background-size: auto 100%; background-repeat: repeat-x; }
+.tl .notelane { position: sticky; top: 23px; z-index: 4; height: 18px; margin-left: 70px; background: var(--bg-1); border-bottom: 1px solid var(--line); }
+.tl .notelane .nmark { position: absolute; top: 3px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--accent); border: 2px solid var(--bg-1); padding: 0; cursor: pointer; }
+.tl .notelane .nmark.many { width: auto; min-width: 20px; height: 16px; top: 1px; margin-left: -10px; border-radius: 9px; font-size: 10px; font-weight: 700; color: var(--accent-fg); line-height: 12px; padding: 0 4px; font-family: var(--mono); }
+.tl .notelane .nmark.agent { background: var(--agent); }
+.tl .notelane .nmark:hover, .tl .notelane .nmark:focus-visible { outline: 2px solid var(--fg); outline-offset: 0; }
+.tl .notelane .nrange { position: absolute; top: 7px; height: 4px; background: rgba(255,209,102,.35); border-radius: 2px; pointer-events: none; }
+.tl .tlcorner { position: absolute; left: 0; top: 0; width: 70px; height: 23px; z-index: 6; background: var(--bg-1); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); display: flex; align-items: center; padding-left: 6px; }
+.tl .tlcorner .btn { padding: 2px; border-color: transparent; background: none; color: var(--fg-2); }
+.tl .tlcorner .btn .ic { width: 14px; height: 14px; }
+.tl .tlcorner .btn:hover { color: var(--fg); }
+.tl .tlcorner .btn.active { color: var(--accent); background: none; }
+.tl .snapline { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--accent-2); box-shadow: 0 0 0 1px rgba(124,196,255,.3); z-index: 5; pointer-events: none; }
+.notepop { position: fixed; z-index: 45; width: min(340px, calc(100vw - 16px)); max-height: 50vh; overflow: auto; background: var(--bg-2); border: 1px solid var(--line-2); border-radius: 10px; box-shadow: var(--shadow); padding: 4px; }
+.notepop .np { display: flex; gap: 8px; padding: 8px; }
+.notepop .np + .np { border-top: 1px solid var(--line); }
+.notepop .np img { width: 72px; align-self: flex-start; border-radius: 4px; border: 1px solid var(--line-2); cursor: zoom-in; }
+.notepop .npb { min-width: 0; flex: 1; display: grid; gap: 4px; }
+.notepop .npt { font-family: var(--mono); font-size: 11px; color: var(--accent-2); background: none; border: 0; padding: 0; cursor: pointer; justify-self: start; }
+.notepop .npt:hover { text-decoration: underline; }
+.notepop .npm { font-size: 11px; color: var(--fg-2); }
+.notepop .npx { font-size: 12.5px; line-height: 1.4; color: var(--fg); white-space: pre-wrap; word-break: break-word; max-height: 120px; overflow: auto; }
+.notepop .npa { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 2px; }
+.notepop .npa a { color: var(--fg-1); margin-left: auto; }
 .tl .ruler .iorange { position: absolute; top: 2px; height: 18px; background: rgba(124,196,255,.18); border-left: 2px solid var(--accent-2); border-right: 2px solid var(--accent-2); pointer-events: none; }
 
 .transport .renderpill { position: relative; overflow: hidden; gap: 6px; border-color: var(--accent); color: var(--accent); }

@@ -216,6 +216,7 @@ export function updateClip(dir, id, patch, entry = 'index.html') {
   if ('start' in patch) set('data-start', Math.max(0, patch.start));
   if ('duration' in patch) set('data-duration', Math.max(0.04, patch.duration));
   if ('track' in patch) set('data-track-index', patch.track);
+  if ('mediaStart' in patch) set('data-media-start', Math.max(0, patch.mediaStart)); // trimming the front of footage keeps what is left in place
   html = html.slice(0, m.index) + `<${m[1]}${attrs}${m[3]}>` + html.slice(m.index + m[0].length);
   fs.writeFileSync(file, html);
   return parseAttrs(attrs);
