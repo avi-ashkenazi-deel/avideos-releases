@@ -117,6 +117,7 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
   const transport = h('div.transport', playBtn, btn('', { icon: 'stepBack', cls: 'icon ghost', title: 'Back one frame (←)', onClick: () => step(-1) }), btn('', { icon: 'stepFwd', cls: 'icon ghost', title: 'Forward one frame (→)', onClick: () => step(1) }), timeEl,
     h('span.sep'), runBtn, toolBtn('pen', 'pen', 'Draw on the preview (D)'), btn('', { icon: 'undo', cls: 'icon sm ghost', title: 'Undo stroke (Z)', onClick: () => noteLayer.undo() }), sendNoteBtn, autoSend,
     h('span.spacer'), zoomCtl, btn('Reload', { cls: 'ghost sm', title: 'Reload the composition from disk', onClick: () => reloadComp() }));
+  stage.on('time', () => { if (noteLayer.strokes.length) noteLayer.render(); }); // lines fade as the video moves on
   noteLayer.onChange = (strokes) => { if (strokes.length && N.anchor === null) N.anchor = strokes[0].points[0][2]; sendNoteBtn.classList.toggle('hidden', !strokes.length || !!N.recording); };
 
   let recorder = null;
@@ -124,7 +125,7 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
     if (N.recording) return finishNote();
     if (!VoiceRecorder.supported()) return toast('This browser cannot record audio. Use Chrome.', 'err');
     try {
-      recorder = new VoiceRecorder({ getTime: () => stage.time, snapshot: () => snapshotLive(noteLayer.strokes, { maxWidth: 960, quality: 0.8 }) });
+      recorder = new VoiceRecorder({ getTime: () => stage.time, snapshot: () => snapshotLive(noteLayer.shown(), { maxWidth: 960, quality: 0.8 }) });
       await recorder.start((r) => { liveTranscript.classList.remove('hidden'); liveTranscript.innerHTML = (r.transcript ? highlightPointing(r.transcript.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))) : '') + (r.interim ? ` <span class="muted">${r.interim.replace(/[&<>]/g, '')}</span>` : '') || '<span class="muted">Listening… talk, point with “this” / “here”, draw, play or scrub.</span>'; });
       N.recording = recorder; if (N.anchor === null) N.anchor = stage.time;
       recBtn.replaceChildren(svg('stop'), 'Stop'); recBtn.classList.add('danger'); stageWrap.classList.add('rec');

@@ -1,6 +1,14 @@
 // Canvas overlay for drawing on the frame. Strokes are stored in normalized
 // coordinates [x 0..1, y 0..1, videoTime] so they survive any display size.
 export const COLORS = ['#ff4d4d', '#ffd166', '#5fd38d', '#7cc4ff', '#ffffff'];
+// A line belongs to the moment it was drawn on: it stays for HOLD seconds of video after it, fading out over the last FADE.
+export const HOLD = 1, FADE = 0.3;
+/** How visible a stroke is at video time t: 1 while it is drawn and just after, 0 once the video has moved on (or before it). */
+export function strokeAlpha(s, t, hold = HOLD, fade = FADE) {
+  const first = s.points[0][2], last = s.points[s.points.length - 1][2];
+  if (t < first - 0.05) return 0;
+  return Math.max(0, Math.min(1, (last + hold - t) / fade));
+}
 
 export class DrawLayer {
   constructor(canvas, getTime) {
@@ -24,7 +32,15 @@ export class DrawLayer {
   clear() { this.strokes = []; this.live = null; this.render(); this.onChange?.(this.strokes); }
   /** Strokes from saved comments to show (already filtered by time). */
   setGhost(strokes) { this.ghost = strokes || []; this.render(); }
-  render() { const { ctx, canvas } = this; ctx.clearRect(0, 0, canvas.width, canvas.height); for (const s of this.ghost) drawStroke(ctx, s, canvas.width, canvas.height); for (const s of this.strokes) drawStroke(ctx, s, canvas.width, canvas.height); if (this.live) drawStroke(ctx, this.live, canvas.width, canvas.height); }
+  /** The strokes on screen at this moment of the video (the others have faded; they are still part of the note). */
+  shown(t = this.getTime()) { return this.strokes.filter((s) => strokeAlpha(s, t) > 0); }
+  render() {
+    const { ctx, canvas } = this; const t = this.getTime();
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (const s of this.ghost) drawStroke(ctx, s, canvas.width, canvas.height, Infinity, s.alpha ?? 1);
+    for (const s of this.strokes) { const a = strokeAlpha(s, t); if (a > 0) drawStroke(ctx, s, canvas.width, canvas.height, Infinity, a); }
+    if (this.live) drawStroke(ctx, this.live, canvas.width, canvas.height);
+  }
   /** Composite the current video frame with given strokes to a JPEG data URL. */
   static snapshot(video, strokes, { maxWidth = 1280, quality = 0.85 } = {}) {
     const vw = video.videoWidth || video.naturalWidth || video.width || 1280, vh = video.videoHeight || video.naturalHeight || video.height || 720;
@@ -37,10 +53,10 @@ export class DrawLayer {
   }
 }
 
-export function drawStroke(ctx, s, W, H, upTo = Infinity) {
+export function drawStroke(ctx, s, W, H, upTo = Infinity, alpha = 1) {
   const pts = s.points.filter((p) => p[2] <= upTo + 1e-6); if (!pts.length) return;
   const lw = (s.width || 4) * (W / 900);
-  ctx.save(); ctx.strokeStyle = s.color || '#ff4d4d'; ctx.fillStyle = s.color || '#ff4d4d'; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.save(); ctx.globalAlpha = alpha; ctx.strokeStyle = s.color || '#ff4d4d'; ctx.fillStyle = s.color || '#ff4d4d'; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = lw;
   const P = (p) => [p[0] * W, p[1] * H];
   if (s.tool === 'pen' || pts.length < 2) { ctx.beginPath(); pts.forEach((p, i) => { const [x, y] = P(p); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); if (pts.length === 1) { const [x, y] = P(pts[0]); ctx.arc(x, y, lw / 2, 0, Math.PI * 2); ctx.fill(); } ctx.stroke(); }

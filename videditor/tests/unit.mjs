@@ -219,3 +219,17 @@ test('build tracking: tells an update to pull, a server to restart, and local co
   assert.equal(info().update, false, 'a local commit on top is not "behind"');
   fs.rmSync(top, { recursive: true });
 });
+
+test('a drawn line belongs to its moment: full while fresh, gone a second after, back when the video returns', async () => {
+  const { strokeAlpha, HOLD } = await import('../js/draw.js');
+  const pen = { tool: 'pen', points: [[0.1, 0.1, 4.0], [0.2, 0.2, 4.4], [0.3, 0.3, 4.8]] };
+  assert.equal(strokeAlpha(pen, 4.2), 1, 'visible while it is being drawn');
+  assert.equal(strokeAlpha(pen, 4.8), 1, 'visible when the pen lifts');
+  assert.equal(strokeAlpha(pen, 5.3), 1, 'still there half a second later');
+  assert.ok(strokeAlpha(pen, 5.7) > 0 && strokeAlpha(pen, 5.7) < 1, 'fading near the end');
+  assert.equal(strokeAlpha(pen, 4.8 + HOLD), 0, 'gone one second after the pen lifted');
+  assert.equal(strokeAlpha(pen, 30), 0, 'stays gone as the video continues');
+  assert.equal(strokeAlpha(pen, 2), 0, 'not shown before its moment');
+  const paused = { tool: 'rect', points: [[0.1, 0.1, 7], [0.5, 0.5, 7]] };
+  assert.equal(strokeAlpha(paused, 7), 1, 'a line drawn on a paused frame stays while the video is paused there');
+});

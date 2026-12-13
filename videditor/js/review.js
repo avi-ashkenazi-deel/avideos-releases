@@ -1,7 +1,7 @@
 import { api } from './api.js';
 import { h, btn, svg, modal, toast, fmtTime, relTime, avatar, modeToggle, menuButton, getAuthor, ensureAuthor, copyText, fileToDataUrl, confirmDeleteProject, shortcutsSheet } from './ui.js';
 import { Player } from './player.js';
-import { DrawLayer, drawStroke } from './draw.js';
+import { DrawLayer, HOLD, strokeAlpha } from './draw.js';
 import { VoiceRecorder, highlightPointing } from './voice.js';
 
 
@@ -92,7 +92,7 @@ export async function renderReview(root, { projectId, versionId, navigate, topba
     if (recorder?.recording) { return stopRecord(); }
     if (!VoiceRecorder.supported()) return toast('This browser cannot record audio', 'err');
     try {
-      recorder = new VoiceRecorder({ getTime: () => player.time, snapshot: () => snapshotAt(layer.strokes, { maxWidth: 960, quality: 0.8 }) });
+      recorder = new VoiceRecorder({ getTime: () => player.time, snapshot: () => snapshotAt(layer.shown(), { maxWidth: 960, quality: 0.8 }) });
       await recorder.start((r) => { transcriptEl.classList.remove('hidden'); transcriptEl.innerHTML = highlightPointing(esc(r.transcript)) + (r.interim ? ` <span class="muted">${esc(r.interim)}</span>` : '') || '<span class="muted">Listening… say what should change, point with “this” / “here” while the video plays.</span>'; });
       if (S.anchor === null) S.anchor = player.time;
       recBadge.classList.remove('hidden'); composer.classList.add('rec'); recBtn.replaceChildren(svg('stop'), 'Stop'); recBtn.classList.add('danger');
@@ -181,14 +181,23 @@ export async function renderReview(root, { projectId, versionId, navigate, topba
     if (scroll) fbList.querySelector(`[data-id="${id}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     updateGhost();
   }
+  // Saved drawings replay at their moment: each line appears as it was drawn and fades a second later, like it did live.
   function updateGhost() {
     const t = player.time; const ghost = [];
     for (const f of feedback) {
-      if (!f.drawing?.strokes?.length || f.time === null) continue;
-      const end = Math.max(f.timeEnd ?? f.time, f.drawing.strokes.reduce((m, s) => Math.max(m, s.points[s.points.length - 1][2]), f.time)) + 2.5;
-      const show = f.id === selectedId ? (t >= f.time - 0.2 && t <= end) : (!player.paused || Math.abs(t - f.time) < 0.05) && t >= f.time - 0.02 && t <= end;
-      if (!show) continue;
-      for (const s of f.drawing.strokes) if (player.paused && f.id === selectedId) ghost.push(s); else { const pts = s.points.filter((p) => p[2] <= t + 0.02); if (pts.length) ghost.push({ ...s, points: pts.length === 1 && s.tool !== 'pen' ? [pts[0], pts[0]] : pts }); }
+      const strokes = f.drawing?.strokes; if (!strokes?.length || f.time === null) continue;
+      if (player.paused && f.id === selectedId) {
+        // Paused on the selected note: the whole drawing stays, so it can be read.
+        const end = strokes.reduce((m, s) => Math.max(m, s.points[s.points.length - 1][2]), f.timeEnd ?? f.time) + HOLD;
+        if (t >= f.time - 0.2 && t <= end) ghost.push(...strokes);
+        continue;
+      }
+      if (player.paused && Math.abs(t - f.time) >= 0.05) continue;
+      for (const s of strokes) {
+        const alpha = strokeAlpha(s, t); if (!alpha) continue;
+        const pts = s.points.filter((p) => p[2] <= t + 0.02); if (!pts.length) continue;
+        ghost.push({ ...s, alpha, points: pts.length === 1 && s.tool !== 'pen' ? [pts[0], pts[0]] : pts });
+      }
     }
     layer.setGhost(ghost);
   }
