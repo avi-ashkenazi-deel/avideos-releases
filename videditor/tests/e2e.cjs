@@ -169,6 +169,8 @@ async function cleanup() {
     console.log('studio chat ok');
   } else console.log('studio chat skipped (no claude on PATH)');
 
+  // Leave Studio first: its preview reloads when the agent finishes, and cleanup deletes the project it is showing.
+  await page.goto(BASE + '/#/'); await page.waitForSelector('.card.new');
   await cleanup();
 
   assert.deepEqual(errors.filter((e) => !/favicon|ERR_|net::/.test(e)), [], 'no page errors');
