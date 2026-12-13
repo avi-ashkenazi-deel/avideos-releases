@@ -192,3 +192,30 @@ test('connectors: a Jam server in Claude Code opens read-only tools and a prompt
   assert.doesNotMatch(systemPrompt(base), /## Jam/, 'agents without Claude Code connectors get no Jam section');
   fs.rmSync(home, { recursive: true });
 });
+
+test('build tracking: tells an update to pull, a server to restart, and local commits apart', async () => {
+  const { buildState, trackBuild } = await import('../lib/build.mjs');
+  assert.deepEqual(buildState({ loaded: 'a', disk: 'a', remote: 'a', hasRemote: true }), { restart: false, update: false });
+  assert.deepEqual(buildState({ loaded: 'a', disk: 'b', remote: 'b', hasRemote: true }), { restart: true, update: false }, 'pulled, not restarted');
+  assert.deepEqual(buildState({ loaded: 'a', disk: 'a', remote: 'b', hasRemote: false }), { restart: false, update: true }, 'remote is ahead');
+  assert.deepEqual(buildState({ loaded: 'a', disk: 'a', remote: '', hasRemote: false }), { restart: false, update: false }, 'offline: no claim');
+  assert.deepEqual(trackBuild(os.tmpdir())(), {}, 'not a git checkout: nothing to report');
+
+  const { execFileSync } = await import('node:child_process');
+  const top = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-build-')); const origin = path.join(top, 'origin'); const copy = path.join(top, 'copy');
+  const git = (dir, ...a) => execFileSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@example.test', '-c', 'commit.gpgsign=false', ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  const commit = (dir, name) => { fs.writeFileSync(path.join(dir, name), name); git(dir, 'add', '.'); git(dir, 'commit', '-qm', name); };
+  fs.mkdirSync(origin); git(origin, 'init', '-q', '-b', 'main'); commit(origin, 'one');
+  execFileSync('git', ['clone', '-q', origin, copy]);
+  const info = trackBuild(copy, { everyMs: 150 }); const settle = () => new Promise((r) => setTimeout(r, 700));
+  await settle();
+  assert.deepEqual([info().restart, info().update], [false, false], 'fresh clone is current');
+  assert.match(info().commit, /^[0-9a-f]{7}$/);
+  commit(origin, 'two'); await settle();
+  assert.deepEqual([info().restart, info().update], [false, true], 'the remote moved on: update available');
+  git(copy, 'pull', '-q', '--ff-only'); await settle();
+  assert.deepEqual([info().restart, info().update], [true, false], 'pulled while running: restart to finish');
+  commit(copy, 'local'); await settle();
+  assert.equal(info().update, false, 'a local commit on top is not "behind"');
+  fs.rmSync(top, { recursive: true });
+});

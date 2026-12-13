@@ -21,6 +21,7 @@ import { engineInfo, transcribeFile, readCached, writeCached, mapToComposition, 
 import { readVisuals, makeStrip, makeWave } from './lib/visuals.mjs';
 import { revealFile } from './lib/reveal.mjs';
 import { runAgent, AGENTS, systemPrompt, diagnoseClaude, connectors } from './lib/agent.mjs';
+import { trackBuild } from './lib/build.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 // A failed background job must never take the whole app down: log it and keep serving.
@@ -802,6 +803,7 @@ async function api(req, res, url) {
     try { return send(res, 200, await transcribe(b.audio)); } catch (e) { return err(res, 500, e.message); }
   }
   if (p === '/api/capabilities') return send(res, 200, { transcribe: canTranscribe(), ffmpeg: FFMPEG, playwright: !!loadPlaywright(), claude: findBin(CLAUDE_BIN), encoders: ENCODERS, formats: availableFormats(ENCODERS), defaultFormat: DEFAULT_FORMAT, agents: Object.fromEntries(Object.entries(AGENTS).map(([k, v]) => [k, { label: v.label, available: findBin(v.bin()), install: v.install }])) });
+  if (p === '/api/build') return send(res, 200, { version: appVersion(), ...buildInfo() });
   if (p === '/api/guide') return send(res, 200, GUIDE, { 'Content-Type': 'text/markdown; charset=utf-8' });
   return err(res, 404, `No route ${req.method} ${p}`);
 }
@@ -878,6 +880,8 @@ function saveChatImages(prj, list) {
     return `assets/chat/${name}`;
   });
 }
+// The Mac app has its own updater; a git checkout is watched so the page can say when it is out of date.
+const buildInfo = PACKAGED ? () => ({}) : trackBuild(ROOT);
 const chatImagesNote = (images) => `Images attached to this message (saved in the project folder; open each one with the Read tool before you answer):\n${images.map((p) => `- ${p}`).join('\n')}\nThey may be a reference or feedback (for example a screenshot of what to change), or something to put in the video: the message says which. To put one in the video, use its path as the src.`;
 // ---- agent runs. One at a time per project; messages sent meanwhile wait in agentQueues and start in order.
 const agentQueues = new Map(); // projectId -> [{ queueId, message, shown, fresh, kind }]

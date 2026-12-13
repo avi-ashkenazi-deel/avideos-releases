@@ -29,8 +29,32 @@ if (desk) {
   desk.update.onState(paintUpdate);
 } else fetch('/api/state').then((r) => r.json()).then((s) => { appInfo = { version: s.version, packaged: false }; }).catch(() => {});
 
+// ---- a copy run from a git checkout: say when it is out of date, instead of quietly showing old screens.
+// restart = the folder was updated but the server still runs the old files; reload = this page is older than
+// the folder; update = there is a newer ChopChop to pull.
+let build = null; let pageCommit = null;
+const BUILD_TEXT = { restart: 'Restart ChopChop to finish updating', reload: 'Reload to see the new version', update: 'Update available' };
+async function checkBuild() {
+  const b = await fetch('/api/build').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  if (!b?.commit) return;
+  pageCommit ??= b.disk;
+  build = { ...b, state: b.restart ? 'restart' : b.disk !== pageCommit ? 'reload' : b.update ? 'update' : null };
+  updateBtn.classList.toggle('hidden', !build.state);
+  if (build.state) updateBtn.querySelector('.up-text').textContent = BUILD_TEXT[build.state];
+}
+if (!desk) { checkBuild(); setInterval(checkBuild, 60000); window.addEventListener('focus', checkBuild); }
+const steps = (...items) => h('ol.update-steps', ...items.map((it) => h('li', ...[it].flat())));
+async function showBuild() {
+  await checkBuild();
+  if (!build) return toast('This copy cannot check for updates', 'err');
+  if (build.state === 'reload') return location.reload();
+  if (build.state === 'restart') return void modal('Restart ChopChop to finish updating', h('div', h('p', 'The files on this computer were updated, but ChopChop is still running the old ones.'), steps(['In the terminal where ChopChop runs, press ', h('span.kbd', 'Ctrl'), ' + ', h('span.kbd', 'C'), '.'], ['Start it again: ', h('code', 'node server.mjs'), ' (or ', h('code', 'chopchop'), ').'], 'Reload this page.')), { actions: [{ label: 'OK', cls: 'primary' }] });
+  if (build.state === 'update') return void modal('A newer ChopChop is ready', h('div', steps(['In the terminal where ChopChop runs, press ', h('span.kbd', 'Ctrl'), ' + ', h('span.kbd', 'C'), '.'], ['Run ', h('code', 'git pull'), ' in ', h('code', build.dir), '.'], ['Start it again: ', h('code', 'node server.mjs'), '.'], 'Reload this page.'), h('p.small.muted', 'If you start it with the ', h('code', 'chopchop'), ' command, ', h('code', 'chopchop update'), ' does all of this. Your videos are not touched.')), { actions: [{ label: 'OK', cls: 'primary' }] });
+  toast(`ChopChop is up to date (${build.commit}, ${build.date})`, 'ok');
+}
+
 async function showUpdate() {
-  if (!desk) return;
+  if (!desk) return showBuild();
   const s = upd || await desk.update.get();
   if (s.status === 'downloading') return toast(`Downloading ${s.version}… it will be ready in a moment`, 'ok');
   const notes = s.notes ? h('div.update-notes', md(String(s.notes).replace(/^•\s*/gm, '- '))) : null;
@@ -57,7 +81,7 @@ function accountMenu(who) {
     h('div.menu-sep'),
     h('button.menu-item', { on: { click: changeName } }, svg('pen'), h('span.mi-text', h('span', who ? 'Change name' : 'Set your name'))),
     h('div.menu-sep'),
-    h('button.menu-item', { on: { click: () => { close(); desk ? showUpdate() : null; } } }, svg('download'), h('span.mi-text', h('span', !desk ? 'Updates' : upd?.status === 'ready' ? `Restart to update to ${upd.ready?.version}` : 'Check for updates'), h('span.mi-hint', `ChopChop ${appInfo?.version ? 'v' + appInfo.version : ''}${desk ? '' : ' · developer copy (git pull to update)'}`))),
+    h('button.menu-item', { on: { click: () => { close(); showUpdate(); } } }, svg('download'), h('span.mi-text', h('span', !desk ? (BUILD_TEXT[build?.state] || 'Check for updates') : upd?.status === 'ready' ? `Restart to update to ${upd.ready?.version}` : 'Check for updates'), h('span.mi-hint', `ChopChop ${appInfo?.version ? 'v' + appInfo.version : ''}${desk ? '' : build?.commit ? ` · ${build.commit} · ${build.date}` : ' · developer copy (git pull to update)'}`))),
     desk ? h('label.menu-item.check', h('input', { type: 'checkbox', checked: upd?.auto !== false, on: { change: async (e) => { try { paintUpdate(await desk.update.setAuto(e.target.checked)); toast(e.target.checked ? 'Updates download by themselves and install when you restart' : 'Auto-update off: you will see a notice instead', 'ok'); } catch (err) { toast(err.message, 'err'); } } } }), h('span.mi-text', h('span', 'Update automatically'), h('span.mi-hint', 'Downloads in the background'))) : null,
     desk ? h('button.menu-item', { on: { click: () => { close(); desk.openHome(); } } }, svg('folder'), h('span.mi-text', h('span', 'Open videos folder'), h('span.mi-hint', appInfo?.home || '~/ChopChop'))) : null,
   ].flat().filter(Boolean));
