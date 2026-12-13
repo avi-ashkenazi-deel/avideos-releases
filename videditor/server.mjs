@@ -603,24 +603,29 @@ async function api(req, res, url) {
       const brief = buildPrompt({ project: prj, version, feedback: notes, composition: parseProject(prj.dir, entryOf(prj)), baseUrl: baseUrl(req), dataDir: DATA });
       message = `Apply the review feedback below to the composition in this folder. Open the annotated frames (Read the image files) to see what each note points at. Change only what the notes ask for, keep everything else as it is, and follow MOTION.md. Do not render. When done, list what you changed per note (clip id, attribute, from → to).${b.message ? `\n\nExtra instruction from the reviewer: ${String(b.message).trim()}` : ''}\n\n${brief}`.slice(0, 60000);
     }
+    // Images pasted, dropped or picked in the chat: saved into the project so the agent can open them and use them.
+    let images = [];
+    try { images = saveChatImages(prj, b.images); } catch (e) { return err(res, 400, e.message); }
+    const typed = message;
+    if (images.length) message = `${message || `Look at the attached image${images.length > 1 ? 's' : ''}.`}\n\n${chatImagesNote(images)}`;
     if (!message) return err(res, 400, 'message is required');
     // The chat shows a short line for note handoffs; the full brief goes only to the agent.
-    let shown = message;
+    let shown = images.length ? typed : message;
     if (b.fromNotes) { const ns = (Array.isArray(b.fromNotes) ? b.fromNotes : [b.fromNotes]).map((id) => store.feedbackItem(id)).filter(Boolean); shown = `🎙 ${ns.map((n) => n.body || n.transcript || 'drawing').join(' · ').slice(0, 400)}${b.message ? ` — ${String(b.message).trim()}` : ''}`; }
     else if (b.fromFeedback) { const v = store.version(b.fromFeedback); const k = store.feedback({ versionId: v?.id }).filter((f) => !f.replyTo && f.status !== 'done').length; shown = `📝 Review notes on ${v?.label || 'the latest version'} (${k} open)${b.message ? ` — ${String(b.message).trim()}` : ''}`; }
     prj.chat = prj.chat || [];
-    const userLine = { role: 'user', text: shown, at: new Date().toISOString(), author: b.author || null };
+    const userLine = { role: 'user', text: shown, at: new Date().toISOString(), author: b.author || null, ...(images.length ? { images } : {}) };
     // Busy? Queue it: it shows in the chat as queued and starts by itself when the current run finishes.
     if (agents.has(prj.id)) {
       const q = agentQueues.get(prj.id) || []; agentQueues.set(prj.id, q);
       userLine.queued = true; userLine.queueId = store.id('q');
       q.push({ queueId: userLine.queueId, message, shown, fresh: !!b.fresh, kind });
       prj.chat.push(userLine); store.save();
-      return send(res, 202, { queued: true, queueId: userLine.queueId, position: q.length, running: agents.get(prj.id)?.jobId || null });
+      return send(res, 202, { queued: true, queueId: userLine.queueId, position: q.length, running: agents.get(prj.id)?.jobId || null, images });
     }
     prj.chat.push(userLine); store.save();
     const job = startAgentRun(prj, { message, shown, fresh: !!b.fresh, kind });
-    return send(res, 202, { jobId: job.id });
+    return send(res, 202, { jobId: job.id, images });
   }
   if ((x = m(/^\/api\/projects\/([^/]+)\/agent\/queue\/([^/]+)$/)) && req.method === 'DELETE') {
     const prj = store.project(x[1]); if (!prj) return err(res, 404, 'Project not found');
@@ -803,6 +808,30 @@ const server = http.createServer(async (req, res) => {
 
 seedDemo();
 for (const p of store.db.projects) if (p.dir && fs.existsSync(p.dir)) { watchAssets(p); if (FFMPEG) startAnalyze(p); }
+// ---- images in the chat. Saved under assets/chat/ (they show in Assets and can go into the video); the agent gets their paths.
+const CHAT_IMAGE_TYPES = { 'image/png': '.png', 'image/jpeg': '.jpg', 'image/webp': '.webp', 'image/gif': '.gif' };
+const CHAT_IMAGE_MAX = 20 * 1024 * 1024;
+function saveChatImages(prj, list) {
+  if (list == null) return [];
+  if (!Array.isArray(list)) throw new Error('images must be a list');
+  if (list.length > 8) throw new Error('Up to 8 images per message');
+  // Check every image before writing any, so a bad one leaves nothing behind.
+  const parsed = list.map((it) => {
+    const d = parseDataUrl(typeof it === 'string' ? it : it?.data); const ext = d && CHAT_IMAGE_TYPES[d.mime];
+    if (!ext) throw new Error('Only PNG, JPEG, WebP or GIF images can go in the chat');
+    if (d.buffer.length > CHAT_IMAGE_MAX) throw new Error('Each image must be under 20 MB');
+    return { d, ext, base: safeName(String(it?.name || '').replace(/\.[^.]*$/, '')).slice(0, 60) || 'image' };
+  });
+  if (!parsed.length) return [];
+  const dir = path.join(prj.dir, 'assets', 'chat'); fs.mkdirSync(dir, { recursive: true });
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 13);
+  return parsed.map(({ d, ext, base }) => {
+    let name = `${stamp}-${base}${ext}`; for (let n = 2; fs.existsSync(path.join(dir, name)); n++) name = `${stamp}-${base}-${n}${ext}`;
+    fs.writeFileSync(path.join(dir, name), d.buffer);
+    return `assets/chat/${name}`;
+  });
+}
+const chatImagesNote = (images) => `Images attached to this message (saved in the project folder; open each one with the Read tool before you answer):\n${images.map((p) => `- ${p}`).join('\n')}\nThey may be a reference or feedback (for example a screenshot of what to change), or something to put in the video: the message says which. To put one in the video, use its path as the src.`;
 // ---- agent runs. One at a time per project; messages sent meanwhile wait in agentQueues and start in order.
 const agentQueues = new Map(); // projectId -> [{ queueId, message, shown, fresh, kind }]
 function startAgentRun(prj, { message, shown, fresh = false, kind = 'claude' }) {

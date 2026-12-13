@@ -289,6 +289,15 @@ label.field > span { display: block; font-size: 12px; color: var(--fg-1); margin
 .compose .box:focus-within { border-color: var(--fg-2); box-shadow: 0 0 0 3px rgba(255,255,255,.04); }
 .compose .box textarea { border: 0; background: transparent; outline: none; resize: none; min-height: 24px; max-height: 220px; padding: 4px 4px; font-size: 13px; line-height: 1.45; width: 100%; font-family: var(--sans); }
 .compose .box textarea::placeholder { color: var(--fg-2); }
+.compose.dropping .box { border-color: var(--accent, var(--fg-1)); border-style: dashed; box-shadow: 0 0 0 3px rgba(255,255,255,.06); }
+.compose .tray { display: flex; gap: 6px; flex-wrap: wrap; padding: 2px 2px 4px; }
+.compose .tray .thumb { position: relative; }
+.compose .tray img { display: block; height: 52px; max-width: 96px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line-2); }
+.compose .tray .x { position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--line-2); background: var(--bg-3); color: var(--fg); display: grid; place-items: center; padding: 0; cursor: pointer; }
+.compose .tray .x .ic { width: 10px; height: 10px; }
+.msg.user .card .pics { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; white-space: normal; }
+.msg.user .card .pics:only-child { margin-bottom: 0; }
+.msg.user .card .pics img { height: 72px; max-width: 160px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line-2); cursor: zoom-in; }
 .compose .row { display: flex; align-items: center; gap: 2px; }
 .compose .row .spacer { flex: 1; }
 .compose .pick { field-sizing: content; border: 0; background: transparent; color: var(--fg-1); font-size: 12px; padding: 3px 6px; border-radius: 6px; cursor: pointer; -webkit-appearance: none; appearance: none; max-width: 150px; }

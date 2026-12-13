@@ -581,8 +581,41 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
   const fitPick = () => { const cv = fitPick.cv || (fitPick.cv = document.createElement('canvas').getContext('2d')); cv.font = getComputedStyle(agentSel).font || '12px sans-serif'; agentSel.style.width = `${Math.ceil(cv.measureText(agentSel.selectedOptions[0]?.textContent || '').width) + 30}px`; };
   agentSel.addEventListener('change', fitPick); requestAnimationFrame(fitPick);
   const newChatBtn = h('button.pick.iconpick', { title: 'New conversation (the agent forgets this chat; files are kept)', 'aria-label': 'New conversation', on: { click: async () => { if (await modal('Start a new conversation?', h('p.muted', 'The agent forgets this chat. The composition files are kept.'), { actions: [{ label: 'New conversation', cls: 'primary', value: true }] })) { await api.agentReset(project.id); project.chat = []; renderChat([]); } } } }, svg('plus'));
-  const compose = h('div.compose', h('div.box', ctx, ta, h('div.row', agentSel, newChatBtn, h('span.spacer'), h('span.hint', 'Enter ↵'), stopBtn, sendBtn)));
+  // Images pasted, dropped or picked wait here and go with the next message (the server saves them to assets/chat/).
+  const pending = []; const tray = h('div.tray.hidden');
+  const IMG_TYPES = /^image\/(png|jpeg|webp|gif)$/;
+  const fileIn = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/gif', multiple: true, hidden: true, on: { change: () => { addImages(fileIn.files); fileIn.value = ''; } } });
+  const attachBtn = h('button.pick.iconpick', { title: 'Add images: feedback, references or pictures for the video (you can also paste or drop them)', 'aria-label': 'Add images', on: { click: () => fileIn.click() } }, svg('image'));
+  function addImages(files) {
+    const list = [...(files || [])]; const imgs = list.filter((f) => IMG_TYPES.test(f.type));
+    if (list.length > imgs.length) toast('Only PNG, JPEG, WebP or GIF images can go in the chat. Add videos and audio in the Assets tab.', 'err');
+    for (const f of imgs) {
+      if (pending.length >= 8) { toast('Up to 8 images per message', 'err'); break; }
+      if (f.size > 20 * 1024 * 1024) { toast(`${f.name} is over 20 MB`, 'err'); continue; }
+      pending.push({ file: f, url: URL.createObjectURL(f) });
+    }
+    renderTray(); if (imgs.length) ta.focus();
+  }
+  function renderTray() {
+    tray.classList.toggle('hidden', !pending.length);
+    tray.replaceChildren(...pending.map((p, i) => h('div.thumb', { title: p.file.name }, h('img', { src: p.url, alt: p.file.name }),
+      h('button.x', { title: 'Remove', 'aria-label': `Remove ${p.file.name}`, on: { click: () => { URL.revokeObjectURL(p.url); pending.splice(i, 1); renderTray(); } } }, svg('close')))));
+  }
+  const asDataUrl = (f) => new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = () => reject(new Error(`Could not read ${f.name}`)); r.readAsDataURL(f); });
+  ta.addEventListener('paste', (e) => {
+    const imgs = [...(e.clipboardData?.files || [])].filter((f) => IMG_TYPES.test(f.type)); if (!imgs.length) return;
+    if (!e.clipboardData.getData('text/plain')) e.preventDefault();
+    addImages(imgs);
+  });
+  const compose = h('div.compose', h('div.box', ctx, tray, ta, h('div.row', agentSel, attachBtn, newChatBtn, h('span.spacer'), h('span.hint', 'Enter ↵'), stopBtn, sendBtn)), fileIn);
   const chat = h('div.chat', msgs, compose);
+  // Drop images anywhere on the chat panel.
+  const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
+  let dragDepth = 0;
+  chat.addEventListener('dragenter', (e) => { if (!hasFiles(e)) return; e.preventDefault(); dragDepth++; compose.classList.add('dropping'); });
+  chat.addEventListener('dragover', (e) => { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+  chat.addEventListener('dragleave', (e) => { if (!hasFiles(e)) return; if (--dragDepth <= 0) { dragDepth = 0; compose.classList.remove('dropping'); } });
+  chat.addEventListener('drop', (e) => { if (!hasFiles(e)) return; e.preventDefault(); e.stopPropagation(); dragDepth = 0; compose.classList.remove('dropping'); addImages(e.dataTransfer.files); });
   // Enter sends, Shift+Enter makes a new line, ⌘/Ctrl+Enter also sends; Esc leaves the box.
   ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } else if (e.key === 'Escape') ta.blur(); e.stopPropagation(); });
   function ctxChip(id) { ctx.classList.remove('hidden'); ctx.replaceChildren('About ', h('code', `#${id}`), btn('', { icon: 'close', cls: 'ghost icon sm', title: 'Clear', onClick: () => { ctx.classList.add('hidden'); ctx._id = null; } })); ctx._id = id; }
@@ -617,8 +650,10 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
     const el = h('div.msg', { class: `msg ${m.role}` });
     if (m.system) { el.classList.add('sys'); el.append(h('div.sysline', h('span', m.text), m.versionId ? h('a', { href: `#/p/${project.id}?v=${m.versionId}` }, 'Review ↗') : null)); return el; }
     if (m.role === 'user') {
-      if (m.queued) { el.classList.add('queued'); el.append(h('div.card', m.text, h('div.qbar', h('span.qtag', 'Queued · runs when the agent finishes'), h('button.qremove', { title: 'Remove from the queue', on: { click: async () => { try { await api.unqueue(project.id, m.queueId); await syncChat(); } catch (e) { toast(e.message, 'err'); await syncChat(); } } } }, 'Remove')))); return el; }
-      el.append(h('div.card', m.text), h('div.meta', [m.author || getAuthor() || 'You', relTime(m.at)].filter(Boolean).join(' · '))); return el;
+      const pics = (m.images || []).map((p) => `/project-files/${project.id}/${p}`).concat(m.images ? [] : m.localImages || []);
+      const picsEl = pics.length ? h('div.pics', pics.map((src, i) => h('img', { src, alt: m.images?.[i] || 'image', title: m.images?.[i] || '', on: { click: () => modal(m.images?.[i] || 'Image', h('img.zoom', { src }), { wide: true }) } }))) : null;
+      if (m.queued) { el.classList.add('queued'); el.append(h('div.card', picsEl, m.text, h('div.qbar', h('span.qtag', 'Queued · runs when the agent finishes'), h('button.qremove', { title: 'Remove from the queue', on: { click: async () => { try { await api.unqueue(project.id, m.queueId); await syncChat(); } catch (e) { toast(e.message, 'err'); await syncChat(); } } } }, 'Remove')))); return el; }
+      el.append(h('div.card', picsEl, m.text || null), h('div.meta', [m.author || getAuthor() || 'You', relTime(m.at)].filter(Boolean).join(' · '))); return el;
     }
     if (m.tools?.length && (m.tools.some((t) => !t.note) || m.live)) el.append(stepsEl(m));
     if (m.text) {
@@ -644,24 +679,27 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
     return close;
   }
   async function send() {
-    const text = ta.value.trim(); if (!text) return;
+    const text = ta.value.trim(); if (!text && !pending.length) return;
     const kind = agentSel.value || project.agent || 'claude'; const cap = caps.agents?.[kind] || { label: 'Claude Code', available: caps.claude, install: 'npm install -g @anthropic-ai/claude-code' };
     if (!cap.available) { toast(`${cap.label} was not found on this computer`, 'err'); return msgs.append(h('div.msg.agent', h('div.errcard', `${cap.label} is not installed or not on PATH. Install it with: ${cap.install}   sign in once, then restart the ChopChop server.`))); }
     const author = await ensureAuthor();
     const message = ctx._id ? `About the clip #${ctx._id}: ${text}` : text;
-    ta.value = ''; grow(); ctx.classList.add('hidden'); ctx._id = null;
+    const sent = pending.splice(0); let images;
+    try { images = sent.length ? await Promise.all(sent.map(async (p) => ({ name: p.file.name, data: await asDataUrl(p.file) }))) : undefined; } catch (e) { pending.unshift(...sent); toast(e.message, 'err'); return; }
+    const putBack = () => { pending.unshift(...sent); renderTray(); };
+    ta.value = ''; grow(); renderTray(); ctx.classList.add('hidden'); ctx._id = null;
     if (agentJob) { // busy: queue it on the server; it shows in the chat and runs next
-      try { await api.agent(project.id, message, { author, agent: kind }); await syncChat(); toast('Queued: runs when the agent finishes', 'ok'); } catch (e) { toast(e.message, 'err'); ta.value = text; grow(); }
+      try { await api.agent(project.id, message, { author, agent: kind, images }); await syncChat(); toast('Queued: runs when the agent finishes', 'ok'); } catch (e) { toast(e.message, 'err'); ta.value = text; grow(); putBack(); }
       return;
     }
-    project.chat = project.chat || []; project.chat.push({ role: 'user', text: message, at: new Date().toISOString(), author });
+    project.chat = project.chat || []; project.chat.push({ role: 'user', text: message, at: new Date().toISOString(), author, ...(sent.length ? { localImages: sent.map((p) => p.url) } : {}) });
     const live = { role: 'agent', text: '', tools: [], at: new Date().toISOString(), live: true, status: 'starting the agent' };
     renderChat([...project.chat, live]);
     setBusy(true);
     try {
-      const { jobId } = await api.agent(project.id, message, { author, agent: kind });
+      const { jobId } = await api.agent(project.id, message, { author, agent: kind, images });
       followJob(jobId, live);
-    } catch (e) { agentJob = null; setBusy(false); live.live = false; live.error = e.message; renderChat([...project.chat, live]); }
+    } catch (e) { agentJob = null; setBusy(false); live.live = false; live.error = e.message; renderChat([...project.chat, live]); if (sent.length) putBack(); }
   }
   let currentLive = null;
   // Refresh the chat from the server, keeping the in-progress reply on screen.
