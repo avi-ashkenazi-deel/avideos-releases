@@ -9,6 +9,9 @@ import { downloadGlyphSvg } from './exportMore';
 import { keepAlternate, useAlternate, clearAlternates } from '../alternates';
 import { peersOn } from '../collab';
 import { scheduleBuild } from '../buildClient';
+import { LETTER_FILTERS, matchesSearch, passesFilter, type LetterFilter, type LetterFacts } from '../letterFilter';
+import { openNoteCount } from '../../inputs/draw/notes';
+import { currentIssues } from './checkPanel';
 
 const SOURCE_COLOR: Record<string, string> = { drawn: '#ffd166', traced: '#06d6a0', imported: '#8ecae6', generated: '#e0e0e0' };
 
@@ -98,13 +101,61 @@ export function gridPanel(onSelect: (ch: string) => void): HTMLElement {
     cells.set(ch, c);
     return c;
   };
+  // ---- search and filter: which tiles are shown
+  let query = '';
+  let filter: LetterFilter = 'all';
+  const search = h('input', { type: 'search', class: 'gridsearch', placeholder: 'Search: abc, U+00E9, lowercase…', 'aria-label': 'Search letters', 'data-testid': 'grid-search', title: 'Type letters (aeo), a code (U+00E9), or a word: lowercase, caps, digits, punctuation, accents, cyrillic…' });
+  const filterSel = h('select', { class: 'gridfilter', 'aria-label': 'Show which letters', 'data-testid': 'grid-filter' });
+  const shown = h('span', { class: 'gridshown muted', 'data-testid': 'grid-shown', 'aria-live': 'polite' });
+  const clearBtn = h('button', { type: 'button', class: 'chip gridclear', 'data-testid': 'grid-clear', onClick: () => { query = ''; filter = 'all'; search.value = ''; applyFilter(); } }, 'Show all');
+  const nothing = h('div', { class: 'fxempty gridnothing', style: { display: 'none' } }, 'No letters match. ');
+  search.addEventListener('input', () => { query = search.value; applyFilter(); });
+  filterSel.addEventListener('change', () => { filter = filterSel.value as LetterFilter; applyFilter(); });
+  const groups: { head: HTMLElement; block: string; chars: string[] }[] = [];
+  const factsOf = (ch: string, problems: Map<string, number>): LetterFacts => {
+    const g = store.project.glyphs[ch];
+    return { glyph: g, hasInk: hasInk(g), openNotes: openNoteCount(store.project, ch), problems: problems.get(ch) ?? 0 };
+  };
+  const applyFilter = () => {
+    const problems = new Map<string, number>();
+    for (const i of currentIssues()) for (const c of i.chars) for (const ch of [...c]) problems.set(ch, (problems.get(ch) ?? 0) + 1);
+    const facts = new Map(current.map((ch) => [ch, factsOf(ch, problems)] as const));
+    // the menu shows how many letters each filter holds
+    const keep = filter;
+    filterSel.replaceChildren(...LETTER_FILTERS.map((f) => {
+      const n = f.id === 'all' ? current.length : current.filter((ch) => passesFilter(f.id, facts.get(ch)!)).length;
+      return h('option', { value: f.id, selected: f.id === keep, disabled: n === 0 && f.id !== keep }, `${f.label} (${n})`);
+    }));
+    let total = 0;
+    for (const grp of groups) {
+      const name = BLOCK_BY_ID[grp.block]?.name ?? 'Custom';
+      let n = 0;
+      for (const ch of grp.chars) {
+        const on = passesFilter(filter, facts.get(ch)!) && matchesSearch(ch, query, name);
+        cells.get(ch)!.root.hidden = !on;
+        if (on) n++;
+      }
+      grp.head.hidden = n === 0;
+      grp.head.textContent = n === grp.chars.length ? `${name} · ${n}` : `${name} · ${n} of ${grp.chars.length}`;
+      total += n;
+    }
+    const active = filter !== 'all' || query.trim() !== '';
+    shown.textContent = active ? `${total} of ${current.length}` : '';
+    clearBtn.style.display = active ? '' : 'none';
+    nothing.style.display = total === 0 && current.length ? '' : 'none';
+  };
+
   const layout = () => {
     current = projectCharset(store.project);
     grid.replaceChildren();
+    groups.length = 0;
     for (const [block, chars] of groupCharset(current)) {
-      grid.append(h('div', { class: 'grid-group' }, `${BLOCK_BY_ID[block]?.name ?? 'Custom'} · ${chars.length}`));
+      const head = h('div', { class: 'grid-group' });
+      groups.push({ head, block, chars });
+      grid.append(head);
       for (const ch of chars) grid.append(cellFor(ch, !!BLOCK_BY_ID[block]?.rtl).root);
     }
+    applyFilter();
   };
   layout();
   const refresh = () => {
@@ -126,6 +177,7 @@ export function gridPanel(onSelect: (ch: string) => void): HTMLElement {
       c.root.dataset.source = g ? g.source : '';
       renderThumb(c.canvas, b?.contours ?? [], store.project.metrics, b?.advance ?? g?.advance ?? 500, g ? SOURCE_COLOR[g.source] : '#444', b?.layers?.length ? { layers: b.layers, palette: store.project.color.palette } : undefined);
     }
+    applyFilter();
   };
   const peerDots = () => {
     for (const ch of current) {
@@ -137,7 +189,9 @@ export function gridPanel(onSelect: (ch: string) => void): HTMLElement {
     }
   };
   store.subscribe((ev) => { if (ev === 'collab' || ev === 'charset' || ev === 'project:loaded') peerDots(); });
+  store.subscribe((ev) => { if (ev === 'checks' || ev === 'notes') applyFilter(); });
   store.subscribe((ev) => { if (ev === 'charset' || ev === 'project:loaded') layout(); if (ev === 'built' || ev === 'select' || ev === 'project' || ev === 'project:loaded' || ev === 'glyph' || ev === 'charset') refresh(); });
   requestAnimationFrame(refresh);
-  return h('section', { class: 'panel gridpanel' }, h('h2', {}, 'Letters ', help('Click a tile to edit it. Shift-click or Cmd/Ctrl-click to select several. Delete removes the selection. Right-click a tile for Lock, Re-roll and "remove all lowercase / uppercase / digits".'), ' ', h('small', { class: 'legend' }, icon('pen', 11), ' drawn ', icon('image', 11), ' traced ', icon('upload', 11), ' from font ', icon('sparkle', 11), ' generated ', icon('lock', 11), ' locked')), grid);
+  return h('section', { class: 'panel gridpanel' }, h('h2', {}, 'Letters ', help('Click a tile to edit it. Shift-click or Cmd/Ctrl-click to select several. Delete removes the selection. Right-click a tile for Lock, Re-roll and "remove all lowercase / uppercase / digits".'), ' ', h('small', { class: 'legend' }, icon('pen', 11), ' drawn ', icon('image', 11), ' traced ', icon('upload', 11), ' from font ', icon('sparkle', 11), ' generated ', icon('lock', 11), ' locked')),
+    h('div', { class: 'gridtools' }, search, filterSel, shown, clearBtn), nothing, grid);
 }

@@ -90,6 +90,41 @@ layout switches by itself when the window gets wider. On desktop the canvas
 zooms with Ctrl/Cmd + scroll or a trackpad pinch; a **Fit** button appears
 next to the tools while zoomed.
 
+## Start screen
+
+On a first visit, and whenever the font is empty while saved fonts exist,
+FontLab opens on a start screen: **New font**, **Open sample font** (a ready
+alphabet with a look, to play with), **Open a file** (a font file to import,
+a FontLab .json, or a photo of letters), a drop target for the same files,
+and your **recent fonts** with a preview each. A font in progress opens
+straight away; the screen is also under **Font → Start screen** and the
+Intro button. Opening a .json file never replaces a font saved in My fonts:
+it opens as a new unsaved font.
+
+## Finding letters
+
+Above the Letters grid, a search box and a filter:
+
+- **Search**: letters (`aeo` shows a, e, o in both cases, with their accented
+  forms), a code point (`U+00E9`, or a prefix such as `U+04`), or a word:
+  `lowercase`, `caps`, `digits`, `punctuation`, `symbols`, `accents`, or the
+  name of a script (`cyrillic`).
+- **Filter**: empty, drawn or traced, generated, from a font file, locked,
+  with open review notes, with check problems. Each shows its count.
+
+The two combine; **Show all** clears both.
+
+## Install it as an app
+
+The built site is installable (Font → **Install FontLab…**, or the install
+icon in the address bar of Chrome and Edge; Share → Add to Home Screen on
+iPhone and iPad). Installed or not, once it has been opened from its web
+address it **works offline**, and it **updates itself**: opening it online
+always loads the newest version, and an app left open notices a new version
+and offers a Reload. Variable-font export needs a connection the first time
+(it downloads Python); live sessions always need one. None of this applies
+to `npm start` on your own machine: the dev server has no service worker.
+
 ## Style slider
 
 One slider that morphs the whole font from one look to the next (after

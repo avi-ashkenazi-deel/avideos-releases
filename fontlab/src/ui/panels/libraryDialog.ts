@@ -1,3 +1,4 @@
+import { previewSvg } from '../versions';
 import type { FontProject } from '../../core/glyph';
 import { h, button, toast, fileInput } from '../dom';
 import { store, type Store } from '../state';
@@ -21,7 +22,9 @@ export interface LibraryOptions {
  */
 export async function saveCurrent(s: Store, opts: { asNew?: boolean; thumb?: string } = {}): Promise<FontMeta> {
   const id = opts.asNew ? undefined : (getCurrentId() ?? undefined);
-  const meta = await saveFont(s.project, id, { thumb: opts.thumb });
+  // a small preview of the font for the start screen (kept from the last save when nothing is built yet)
+  const svg = opts.thumb ?? previewSvg(s.project, s.built);
+  const meta = await saveFont(s.project, id, { thumb: svg && svg.length < 60_000 ? svg : undefined });
   setCurrentId(meta.id);
   return meta;
 }

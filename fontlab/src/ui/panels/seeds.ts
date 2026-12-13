@@ -11,6 +11,7 @@ import { TouchGestures } from '../../inputs/draw/gestures';
 import { Loupe } from '../../inputs/draw/loupe';
 import { notesFor, openNoteCount, addNote, updateNote, removeNote, hitNote, drawNotePins, drawNoteLabel, buildNotePopover, placeNotePopover, NOTE_HIT_PX, type NotePopover } from '../../inputs/draw/notes';
 import { history } from '../history';
+import { fontActions } from '../actions';
 import { autoVersion } from '../versions';
 import { others, peersOn, holderOf, canEditLetter, setCursor, inSession, me as collabMe } from '../collab';
 import { avatar } from './shareDialog';
@@ -483,7 +484,7 @@ export function seedsPanel(): HTMLElement {
     if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
     const t = e.target as HTMLElement | null;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
-    if (drawTab.style.display === 'none' || document.querySelector('dialog[open], .welcome')) return;
+    if (drawTab.style.display === 'none' || document.querySelector('dialog[open], .start')) return;
     if (pen.enabled && pen.inProgress) return; // the pen owns the keyboard while a path is open (Escape cancels the path)
     if (e.key === 'Escape') {
       if (notePop) { closeNotePop(); return; }
@@ -567,14 +568,15 @@ export function seedsPanel(): HTMLElement {
   }, { cls: 'primary big', testid: 'btn-generate' });
 
   // ---------- photo tab
-  const imgFile = fileInput('image/*,video/*', (f) => openImageDialog(f, () => { refreshStatsFromSeeds(); scheduleBuild(0); }));
+  const importImage = (f: File) => openImageDialog(f, () => { refreshStatsFromSeeds(); scheduleBuild(0); });
+  const imgFile = fileInput('image/*,video/*', importImage);
   const photoTab = h('div', { class: 'tab-body' },
     h('p', {}, 'Photograph handwriting, a type specimen, or pick a frame from a video. Light-on-dark is detected, frames and halos are removed and glued letters are split. You label each tile with its letter.'),
     iconButton('image', 'Choose photo or video', () => imgFile.click(), { cls: 'primary', testid: 'btn-photo' }), imgFile);
 
   // ---------- font file tab
   const convertOnImport = h('input', { type: 'checkbox', checked: false, 'data-testid': 'chk-strokes' });
-  const fontFile = fileInput('.ttf,.otf,.woff,.woff2', async (f) => {
+  const importFont = async (f: File) => {
     try {
       const imp = await importFontFile(await f.arrayBuffer(), projectCharset(store.project));
       await autoVersion('Before font import');
@@ -590,7 +592,9 @@ export function seedsPanel(): HTMLElement {
       scheduleBuild(0);
       toast(`Imported ${imp.glyphs.length} letters from ${imp.familyName}${hadFx ? '. Showing the original; untick “Show original” in Effects when ready.' : ''}`);
     } catch (e) { toast('Could not read that font: ' + (e as Error).message); }
-  });
+  };
+  const fontFile = fileInput('.ttf,.otf,.woff,.woff2', (f) => void importFont(f));
+  Object.assign(fontActions, { importFontFile: importFont, importImage });
   const fontTab = h('div', { class: 'tab-body' },
     h('p', {}, 'Open a .ttf, .otf, .woff or .woff2. The letters come in exactly as they are, ready for crisp effects or point editing.'),
     iconButton('upload', 'Choose font file', () => fontFile.click(), { cls: 'primary', testid: 'btn-font' }), fontFile,

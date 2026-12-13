@@ -191,18 +191,18 @@ test('arrow keys move between letters; the intro shows once on a fresh profile',
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('ArrowLeft');
   await expect(page.locator('.chbtn.selected')).toHaveAttribute('data-ch', 'a');
-  // fresh profile → intro overlay, click closes it and it stays closed after reload
+  // fresh profile → the start screen with the intro; closed, it stays closed after reload
   await page.evaluate(() => localStorage.removeItem('fontlab:welcomed'));
   await page.reload();
-  await expect(page.locator('[data-testid=welcome]')).toBeVisible();
-  await expect(page.locator('[data-testid=welcome]')).toContainText('Add letters');
-  await page.locator('[data-testid=welcome]').click();
-  await expect(page.locator('[data-testid=welcome]')).toHaveCount(0);
+  await expect(page.locator('[data-testid=start]')).toBeVisible();
+  await expect(page.locator('[data-testid=start]')).toContainText('Add letters');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[data-testid=start]')).toHaveCount(0);
   await page.reload();
   await page.waitForTimeout(800);
-  await expect(page.locator('[data-testid=welcome]')).toHaveCount(0);
+  await expect(page.locator('[data-testid=start]')).toHaveCount(0);
   await page.locator('[data-testid=btn-intro]').click();
-  await expect(page.locator('[data-testid=welcome]')).toBeVisible();
+  await expect(page.locator('[data-testid=start]')).toBeVisible();
 });
 
 test('pen: click points, close the path on the first point, undo removes it', async ({ page }) => {

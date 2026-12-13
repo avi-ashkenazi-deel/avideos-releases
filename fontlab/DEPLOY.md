@@ -144,3 +144,31 @@ Tabs of one browser can also share a session without any network by adding
   through the public broker on the built site, including a host reload.
 - Not covered: connections across real firewalls and NATs, and TURN relays.
   That is what the first test on a real deployment is for.
+
+## Installable app, offline use and updates
+
+`npm run build` also writes `dist/sw.js` (from `scripts/sw-template.js`),
+`manifest.webmanifest` and `icons/`. Together they make the site installable
+and usable offline. Nothing needs configuring, but two things matter on the
+host:
+
+- **HTTPS** (every host in the table above provides it). Browsers only run
+  service workers on https or on localhost.
+- **Do not cache `sw.js` and `index.html` for long.** Most static hosts
+  already revalidate them. If you set cache headers yourself, give these two
+  `Cache-Control: no-cache`; the files under `assets/` have hashed names and
+  can be cached forever.
+
+How an update reaches people: every build gets a new version inside `sw.js`.
+A browser that opens the site while online loads the new `index.html` at
+once; the new worker installs in the background and replaces the cache. A
+window that was already open shows "A new version of FontLab is ready" with
+a Reload button. The cache of the version before is kept for one more
+deploy, for windows that are still open on it.
+
+`fontlab.config.json` is never part of the offline cache list: it is fetched
+fresh each time and only falls back to the last copy when offline.
+
+`npm run test:dist` covers this: the manifest and icons, the worker's scope
+in a sub-folder, a full offline run, and a simulated new deploy.
+

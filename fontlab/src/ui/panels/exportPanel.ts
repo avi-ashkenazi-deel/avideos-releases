@@ -2,7 +2,9 @@ import { h, toast, menu, iconButton, fileInput } from '../dom';
 import { store } from '../state';
 import { downloadProject, readProjectFile, saveLocal } from '../../project/storage';
 import { newProject } from '../../core/glyph';
-import { showWelcome } from './welcome';
+import { openStart } from './start';
+import { fontActions } from '../actions';
+import { installApp } from '../pwa';
 import { openCombineDialog } from './combineDialog';
 import { scheduleBuild } from '../buildClient';
 import { downloadOtf, downloadSvgSpecimen, downloadSpecimenSite, openTester, openAnimateDialog, openVariableDialog, downloadTtf, downloadSvgGlyphs, downloadUfo } from './exportMore';
@@ -61,19 +63,41 @@ export function headerBar(): HTMLElement {
     store.project = p; store.built = {}; store.otf = null; store.bypassFx = false;
     store.emit('project:loaded'); store.emit('bypass'); name.value = p.name; markSaved(); scheduleBuild(0);
   };
+  /**
+   * Show a font that is not in My fonts (blank, the sample, one from a file).
+   * It also takes over the slot for unsaved work, so a reload shows this font
+   * and not whatever unsaved font was there before.
+   */
+  const openUnsaved = (p: typeof store.project) => { setCurrentId(null); openProject(p); saveLocal(p); };
   const reset = async () => {
     if (isDirty()) {
       const choice = confirm('Save the current font before resetting? Press OK to save, Cancel to discard.');
       if (choice) { const m = await save(); if (!m) return; }
     }
     await autoVersion('Before reset');
-    setCurrentId(null);
-    openProject(newProject('Untitled'));
+    openUnsaved(newProject('Untitled'));
     toast('Reset. Your saved fonts are in Font → My fonts.');
   };
-  const importJson = fileInput('.json,application/json', async (f) => {
-    try { openProject(await readProjectFile(f)); toast('Font imported'); } catch (e) { toast('Not a FontLab file: ' + (e as Error).message); }
-  });
+  /** before the open font is replaced: unsaved work can be saved, and a version is kept either way */
+  const leaveCurrent = async (why: string) => {
+    if (isDirty() && Object.keys(store.project.glyphs).length) {
+      if (confirm('Save the current font first? Press OK to save, Cancel to discard its changes.')) { const m = await save(); if (!m) return false; }
+    }
+    await autoVersion(why);
+    return true;
+  };
+  /** a .json file becomes the open font, as a new unsaved one: the font that was open keeps its place in My fonts */
+  const openJsonFile = async (f: File) => {
+    let p: typeof store.project;
+    try { p = await readProjectFile(f); } catch (e) { toast('Not a FontLab file: ' + (e as Error).message); return false; }
+    if (!(await leaveCurrent('Before opening a file'))) return false;
+    openUnsaved(p);
+    toast(`Opened “${p.name}”. Font → Save keeps it in My fonts.`);
+    return true;
+  };
+  const importJson = fileInput('.json,application/json', (f) => void openJsonFile(f));
+  const showLibrary = () => openLibrary({ onOpen: (p) => openProject(p), onSaveCurrent: () => save(true) });
+  Object.assign(fontActions, { openProject, openUnsaved, leaveCurrent, openJsonFile, openLibrary: showLibrary });
 
   // a reviewer sends back their copy of the .json: take only their notes, leave the letters alone
   const importNotes = fileInput('.json,application/json', async (f) => {
@@ -92,7 +116,8 @@ export function headerBar(): HTMLElement {
   const fontMenu = menu('Font', [
     { label: 'Save', icon: 'save', onClick: () => void save(false), hint: 'Save to this browser (Ctrl/Cmd+S)', testid: 'menu-save' },
     { label: 'Save as new…', icon: 'copy', onClick: () => void save(true) },
-    { label: 'My fonts…', icon: 'folder', onClick: () => openLibrary({ onOpen: (p) => openProject(p), onSaveCurrent: () => save(true) }), testid: 'menu-library' },
+    { label: 'Start screen…', icon: 'grid', onClick: () => openStart(), hint: 'New font, sample font, open a file, recent fonts', testid: 'menu-start' },
+    { label: 'My fonts…', icon: 'folder', onClick: showLibrary, testid: 'menu-library' },
     { label: 'Versions…', icon: 'layers', onClick: () => openVersions({
       onRestore: async (p) => { openProject(p); if (getCurrentId()) { await saveCurrent(store); markSaved(); } else saveLocal(store.project); },
       onBranch: async (p) => { const meta = await saveFont(p); setCurrentId(meta.id); openProject(p); toast(`Opened as new font “${meta.name}”`); },
@@ -100,6 +125,7 @@ export function headerBar(): HTMLElement {
     { label: 'Export .json file', icon: 'download', onClick: () => downloadProject(store.project), hint: 'Move the font to another machine', separatorBefore: true, testid: 'menu-export-json' },
     { label: 'Import .json file', icon: 'upload', onClick: () => importJson.click(), testid: 'menu-import-json' },
     { label: 'Import review notes…', icon: 'upload', onClick: () => importNotes.click(), hint: 'Take only the pinned notes from a reviewer’s copy of this font', testid: 'menu-import-notes' },
+    { label: 'Install FontLab…', icon: 'download', onClick: () => void installApp(), hint: 'Its own window and icon, works offline, updates itself', separatorBefore: true, testid: 'menu-install' },
     { label: 'Reset', icon: 'reset', onClick: () => void reset(), hint: 'Start a blank font (asks to save first)', danger: true, separatorBefore: true, testid: 'menu-reset' },
   ], { icon: 'type', testid: 'menu-font' });
 
@@ -121,7 +147,7 @@ export function headerBar(): HTMLElement {
       shareButton(),
       iconButton('text', 'Spacing', () => openSpacingDialog(), { title: 'Letter spacing and kerning: auto space, auto kern, edit pairs', testid: 'btn-spacing' }),
       checkButton(),
-      iconButton('info', 'Intro', () => showWelcome(true), { iconOnly: true, title: 'Show the four-step intro again', testid: 'btn-intro' }),
+      iconButton('info', 'Intro', () => openStart(), { iconOnly: true, title: 'Start screen: how FontLab works, new font, recent fonts', testid: 'btn-intro' }),
       iconButton('flask', 'Test', openTester, { title: 'Type with your font, waterfall, dark mode', testid: 'btn-test' }),
       exportMenu, fontMenu, importJson, importNotes),
   );

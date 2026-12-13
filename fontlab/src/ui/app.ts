@@ -9,12 +9,11 @@ import { previewPanel } from './panels/preview';
 import { scheduleBuild } from './buildClient';
 import { h } from './dom';
 import { migrateLegacyAutosave, getCurrentId, setCurrentId } from '../project/library';
-import { showWelcome } from './panels/welcome';
+import { maybeShowStart } from './panels/start';
 import { moveVersions, SCRATCH } from '../project/versions';
 import { openJoinDialog } from './panels/shareDialog';
 import { loadConfig } from './config';
 import { resumeSession } from './collab';
-import { hasInk } from './panels/seeds';
 
 export async function mountApp(root: HTMLElement): Promise<void> {
   void loadConfig(); // optional fontlab.config.json next to index.html
@@ -35,12 +34,12 @@ export async function mountApp(root: HTMLElement): Promise<void> {
   store.emit('project:loaded');
   markSaved();
   scheduleBuild(0);
-  // first run: a four-step intro when there is nothing in the font yet (the header may still be reopening the last font)
+  // nothing on the canvas yet: the start screen (new, sample, open a file, recent fonts)
   const params = new URLSearchParams(location.search);
   const room = params.get('join');
   if (room && /^[A-Za-z0-9_-]{4,40}$/.test(room)) { setTimeout(() => openJoinDialog(room, params.get('via') === 'local' ? 'local' : 'peer'), 500); return; }
   // a reload keeps the session of this tab going (the host keeps the same link)
   const resumed = await loadConfig().then(() => resumeSession()).catch(() => null);
   if (resumed) return;
-  setTimeout(() => { if (!Object.values(store.project.glyphs).some(hasInk)) showWelcome(); }, 400);
+  setTimeout(() => void maybeShowStart(), 400);
 }
