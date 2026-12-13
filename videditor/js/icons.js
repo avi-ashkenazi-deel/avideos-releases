@@ -5,6 +5,7 @@ export const icons = {
   pause: w('<rect x="6" y="5" width="4" height="14" fill="currentColor" stroke="none"/><rect x="14" y="5" width="4" height="14" fill="currentColor" stroke="none"/>'),
   prev: w('<path d="M11 19V5l-8 7zM21 19V5l-8 7z" fill="currentColor" stroke="none"/>'),
   next: w('<path d="M13 5v14l8-7zM3 5v14l8-7z" fill="currentColor" stroke="none"/>'),
+  rows: w('<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>'),
   magnet: w('<path d="m6 15-4-4 6.75-6.77a7.79 7.79 0 0 1 11 11L13 22l-4-4 6.39-6.36a2.14 2.14 0 0 0-3-3L6 15"/><path d="m5 8 4 4"/><path d="m12 15 4 4"/>'),
   stepBack: w('<path d="M6 5v14M18 5l-9 7 9 7z"/>'),
   stepFwd: w('<path d="M18 5v14M6 5l9 7-9 7z"/>'),

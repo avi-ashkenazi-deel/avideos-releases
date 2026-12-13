@@ -7,6 +7,8 @@
 - Timeline: open notes sit above the clips as dots, with a count where several are close. Click one to jump there, read it, send it to the agent or mark it done
 - Timeline: dragged clips snap to other clips, the playhead, beats and notes. The magnet (N) turns it off; hold Option to switch it for one drag
 - Trimming the front of footage keeps the rest in place instead of starting the file over
+- Timeline rows are grouped by kind (graphics packed into the fewest rows, then video, then sound), so a video with many layers no longer fills the timeline with T rows. The button next to the magnet switches back to one row per layer
+- The agent groups the pieces of a title card or badge into one clip and reuses tracks, so new videos come out with fewer rows
 - Hover the ChopChop name to see which copy is running: version, build with its date and time, since when it has been running, and whether it is up to date
 - A copy run from a git checkout says when it is out of date: Update available, Restart to finish updating, or Reload to see the new version. The account menu shows which build is running
 - Jam: when Jam is connected to Claude Code, the agent can read your boards and save their images and videos into assets/. Paste a board link in the chat and say what you need

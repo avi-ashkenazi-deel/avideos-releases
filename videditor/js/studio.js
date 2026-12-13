@@ -102,6 +102,18 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
     if (!quiet) toast(`Snapping ${on ? 'on' : 'off'}`, 'ok');
   }
   setSnap(snapOn, true);
+  // Timeline rows: grouped by kind (graphics packed into the fewest rows, then video, then sound), which stays short
+  // however many layers the composition has; or one row per layer (T0, T1 …), front layer on top.
+  let rowMode = localStorage.getItem('videditor.rows') === 'layers' ? 'layers' : 'kind';
+  const rowsBtn = btn('', { icon: 'rows', cls: 'icon sm ghost', onClick: () => setRowMode(rowMode === 'kind' ? 'layers' : 'kind') });
+  function setRowMode(mode, quiet) {
+    rowMode = mode; localStorage.setItem('videditor.rows', mode);
+    rowsBtn.classList.toggle('active', mode === 'layers'); rowsBtn.setAttribute('aria-pressed', String(mode === 'layers'));
+    rowsBtn.title = mode === 'kind' ? 'Rows are grouped by kind: graphics, video, sound. Click to see one row per layer (T0, T1 …).' : 'One row per layer, front layer on top. Click to group rows by kind, which takes less room.';
+    rowsBtn.setAttribute('aria-label', mode === 'kind' ? 'Rows grouped by kind' : 'One row per layer');
+    if (!quiet) { renderTimeline(); toast(mode === 'kind' ? 'Rows grouped by kind' : 'One row per layer', 'ok'); }
+  }
+  setRowMode(rowMode, true);
   const transport = h('div.transport', playBtn, btn('', { icon: 'stepBack', cls: 'icon ghost', title: 'Back one frame (←)', onClick: () => step(-1) }), btn('', { icon: 'stepFwd', cls: 'icon ghost', title: 'Forward one frame (→)', onClick: () => step(1) }), timeEl,
     h('span.sep'), runBtn, toolBtn('pen', 'pen', 'Draw on the preview (D)'), btn('', { icon: 'undo', cls: 'icon sm ghost', title: 'Undo stroke (Z)', onClick: () => noteLayer.undo() }), sendNoteBtn, autoSend,
     h('span.spacer'), zoomCtl, btn('Reload', { cls: 'ghost sm', title: 'Reload the composition from disk', onClick: () => reloadComp() }));
@@ -232,7 +244,7 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
   const tlScroll = h('div.tlscroll', tlInner);
   tlScroll.addEventListener('scroll', () => schedulePaint(), { passive: true });
   const tlGrip = h('div.tlgrip', { title: 'Drag to resize the timeline' });
-  const tl = h('div.tl', tlGrip, tlScroll, h('div.tlcorner', snapBtn), h('span.hint-tl', 'drag = move · drag edge = trim · ⌥ = no snapping · ⌘/Ctrl + wheel = zoom'));
+  const tl = h('div.tl', tlGrip, tlScroll, h('div.tlcorner', snapBtn, rowsBtn), h('span.hint-tl', 'drag = move · drag edge = trim · ⌥ = no snapping · ⌘/Ctrl + wheel = zoom'));
   tl.style.height = `${Math.min(Math.max(Number(localStorage.getItem('videditor.tlHeight')) || 240, 140), 700)}px`;
   tlGrip.addEventListener('pointerdown', (e) => { e.preventDefault(); const y0 = e.clientY, h0 = tl.offsetHeight; const mv = (ev) => { const hh = Math.min(Math.max(h0 - (ev.clientY - y0), 140), window.innerHeight * 0.75); tl.style.height = `${hh}px`; }; const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); localStorage.setItem('videditor.tlHeight', String(tl.offsetHeight)); renderTimeline(); }; window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); });
   const PAD = 70;
@@ -263,25 +275,33 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
     const clips = (composition?.clips || []).filter((c) => c.start !== null && c.depth === 0);
     const tracks = new Map(); for (const c of clips) { const k = c.track ?? 0; if (!tracks.has(k)) tracks.set(k, []); tracks.get(k).push(c); }
     const keys = [...tracks.keys()].sort((a, b) => b - a); if (!keys.length) keys.push(0);
-    // Clips on one track that overlap in time get their own sub-row so none is hidden behind another.
-    tracksEl.replaceChildren(...keys.flatMap((k) => {
-      // Overlapping clips go to sub-rows, at most 3 per track; beyond that they share the last row (tooltips still name them).
-      const rows = []; const MAX_ROWS = 3;
-      for (const c of [...(tracks.get(k) || [])].sort((a, b) => a.start - b.start)) { const end = c.start + (c.duration ?? (dur - c.start)); let row = rows.find((r) => r.end <= c.start + 1e-6); if (!row) { if (rows.length < MAX_ROWS) { row = { end: 0, clips: [] }; rows.push(row); } else row = rows.reduce((a, b) => (a.end <= b.end ? a : b)); } row.end = Math.max(row.end, end); row.clips.push(c); }
-      if (!rows.length) rows.push({ end: 0, clips: [] });
-      return rows.map((row, ri) => {
-        const area = h('div.tarea');
-        for (const c of row.clips) {
-          const d = c.duration ?? (dur - c.start);
-          const el = h('div.tclip', { class: `tclip ${c.tag === 'video' || c.tag === 'img' ? 'media' : c.tag === 'audio' ? 'audio' : ''} ${c.id && c.id === selected ? 'sel' : ''}`, 'data-id': c.id || '', 'data-start': c.start, 'data-end': c.start + d, style: { left: `${c.start * pps}px`, width: `${Math.max(14, d * pps)}px` }, title: `${c.id ? '#' + c.id : c.tag} ${fmtTime(c.start)}–${fmtTime(c.start + d)}${c.text ? ` “${c.text}”` : ''}` }, h('span.lh'), h('span.lbl', c.id ? `#${c.id}` : c.tag, c.text ? ` “${c.text}”` : ''), h('span.rh'));
-          clipOf.set(el, c);
-          attachDrag(el, c, d);
-          area.append(el);
-        }
-        // Rows with footage are taller, so the pictures inside the clips can be read.
-        const size = row.clips.some((c) => c.tag === 'video' || c.tag === 'img') ? 'tall' : row.clips.some((c) => c.tag === 'audio') ? 'mid' : '';
-        return h('div.trow', { class: `trow ${ri ? 'sub' : ''} ${size}` }, h('div.tname', ri ? `T${k} ·` : `T${k}`), area);
-      });
+    // Clips that overlap in time cannot share a row: each goes to the first row that is free. Past `max` rows they
+    // share the row that frees up first (tooltips still name them).
+    const endOf = (c) => c.start + (c.duration ?? (dur - c.start));
+    const pack = (list, max) => { const rows = []; for (const c of [...list].sort((x, y) => x.start - y.start || (y.track ?? 0) - (x.track ?? 0))) { let row = rows.find((r) => r.end <= c.start + 1e-6); if (!row) { if (rows.length < max) { row = { end: 0, clips: [] }; rows.push(row); } else row = rows.reduce((x, y) => (x.end <= y.end ? x : y)); } row.end = Math.max(row.end, endOf(c)); row.clips.push(c); } return rows; };
+    const isPic = (c) => c.tag === 'video' || c.tag === 'img'; const isSound = (c) => c.tag === 'audio';
+    let layout;
+    if (rowMode === 'layers') {
+      layout = keys.flatMap((k) => { const rows = pack(tracks.get(k) || [], 3); if (!rows.length) rows.push({ clips: [] }); return rows.map((row, ri) => ({ ...row, name: ri ? `T${k} ·` : `T${k}`, sub: ri > 0 })); });
+    } else {
+      // Within a kind, rows holding front layers come first, so the order still reads front to back.
+      const front = (row) => Math.max(...row.clips.map((c) => c.track ?? 0));
+      const group = (list, name, max) => pack(list, max).sort((x, y) => front(y) - front(x)).map((row, i) => ({ ...row, name: i ? '' : name, sub: i > 0, slim: true }));
+      layout = [...group(clips.filter((c) => !isPic(c) && !isSound(c)), 'Graphics', 10), ...group(clips.filter(isPic), 'Video', 4), ...group(clips.filter(isSound), 'Sound', 4)];
+      if (!layout.length) layout.push({ clips: [], name: '' });
+    }
+    tracksEl.replaceChildren(...layout.map((row) => {
+      const area = h('div.tarea');
+      for (const c of row.clips) {
+        const d = c.duration ?? (dur - c.start);
+        const el = h('div.tclip', { class: `tclip ${c.tag === 'video' || c.tag === 'img' ? 'media' : c.tag === 'audio' ? 'audio' : ''} ${c.id && c.id === selected ? 'sel' : ''}`, 'data-id': c.id || '', 'data-start': c.start, 'data-end': c.start + d, style: { left: `${c.start * pps}px`, width: `${Math.max(14, d * pps)}px` }, title: `${c.id ? '#' + c.id : c.tag} ${fmtTime(c.start)}–${fmtTime(c.start + d)} · layer ${c.track ?? 0}${c.text ? ` “${c.text}”` : ''}` }, h('span.lh'), h('span.lbl', c.id ? `#${c.id}` : c.tag, c.text ? ` “${c.text}”` : ''), h('span.rh'));
+        clipOf.set(el, c);
+        attachDrag(el, c, d);
+        area.append(el);
+      }
+      // Rows with footage are taller, so the pictures inside the clips can be read.
+      const size = row.clips.some((c) => c.tag === 'video' || c.tag === 'img') ? 'tall' : row.clips.some((c) => c.tag === 'audio') ? 'mid' : '';
+      return h('div.trow', { class: `trow ${row.sub ? 'sub' : ''} ${size || (row.slim ? 'slim' : '')}` }, h('div.tname', row.name), area);
     }));
     drawNotes(); drawPlayhead(); schedulePaint();
   }

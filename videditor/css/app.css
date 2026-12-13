@@ -407,6 +407,9 @@ label.field > span { display: block; font-size: 12px; color: var(--fg-1); margin
 .stage-wrap .live-transcript mark { background: rgba(255,209,102,.3); color: var(--fg); border-radius: 3px; padding: 0 2px; }
 .tl .trow.sub { border-top: 1px dashed var(--line); margin-top: -1px; }
 .tl .trow.sub .tname { color: var(--line-2); }
+.tl .trow.slim { height: 24px; }
+.tl .trow.slim .tname { line-height: 24px; }
+.tl .trow.slim .tclip { top: 3px; height: 18px; line-height: 16px; }
 .tl .trow.tall { height: 56px; }
 .tl .trow.tall .tname { line-height: 56px; }
 .tl .trow.tall .tclip { height: 48px; }
