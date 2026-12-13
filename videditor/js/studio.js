@@ -762,7 +762,7 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
   const TOOL_VIEW = { Read: ['file', 'Read'], Edit: ['pen', 'Edited'], MultiEdit: ['pen', 'Edited'], Write: ['pen', 'Wrote'], NotebookEdit: ['pen', 'Edited'], Grep: ['search', 'Searched'], Glob: ['search', 'Listed'], LS: ['folder', 'Listed'], Bash: ['terminal', 'Ran'], WebFetch: ['link', 'Fetched'], WebSearch: ['search', 'Searched the web'], Task: ['sparkle', 'Delegated'], TodoWrite: ['check', 'Planned'] };
   function stepRow(t) {
     if (t.note) return h('div.step.note', t.note.replace(/\s+/g, ' ').trim());
-    const name = String(t.name || ''); const mcp = name.match(/^mcp__\w+?__(.+)$/);
+    const name = String(t.name || ''); const mcp = name.match(/^mcp__.+?__(.+)$/);
     const [ic, verb] = TOOL_VIEW[name] || (mcp ? ['sparkle', mcp[1].replace(/_/g, ' ')] : ['sparkle', name]);
     const what = (t.detail || '').replace(/\s+/g, ' ').trim();
     return h('div.step', { title: `${name} ${t.detail || ''}`.trim() }, svg(ic), h('span.verb', verb), what ? h('span.what', what) : null);

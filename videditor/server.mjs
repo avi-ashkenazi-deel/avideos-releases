@@ -20,7 +20,7 @@ import { ensureProxy, proxyReason, isVideoFile, ensureRenderProxy } from './lib/
 import { engineInfo, transcribeFile, readCached, writeCached, mapToComposition, fileMarkdown, compositionMarkdown } from './lib/transcribe.mjs';
 import { readVisuals, makeStrip, makeWave } from './lib/visuals.mjs';
 import { revealFile } from './lib/reveal.mjs';
-import { runAgent, AGENTS, systemPrompt, diagnoseClaude } from './lib/agent.mjs';
+import { runAgent, AGENTS, systemPrompt, diagnoseClaude, connectors } from './lib/agent.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 // A failed background job must never take the whole app down: log it and keep serving.
@@ -889,7 +889,7 @@ function startAgentRun(prj, { message, shown, fresh = false, kind = 'claude', no
     const hashBefore = compositionsHash(prj.dir); const versionsBefore = store.versions(prj.id).length;
     snapshot(prj.dir, activeEntry, 'before agent run', 'you');
     writeTranscriptFiles(prj); // the composition may have changed since the last run
-    const system = systemPrompt({ dir: prj.dir, composition: parseProject(prj.dir, activeEntry), files: listFiles(prj.dir), assetsDir: prj.assetsDir || null, entry: activeEntry, variants: listVariants(prj.dir).map((v) => v.entry) });
+    const system = systemPrompt({ dir: prj.dir, composition: parseProject(prj.dir, activeEntry), files: listFiles(prj.dir), assetsDir: prj.assetsDir || null, entry: activeEntry, variants: listVariants(prj.dir).map((v) => v.entry), connected: kind === 'codex' ? null : connectors() });
     const handle = { jobId: job.id, kill: null };
     agents.set(prj.id, handle);
     const onEvent = (ev) => {

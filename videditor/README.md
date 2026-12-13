@@ -179,6 +179,18 @@ Optional, so the agent can also work from the Review side (answer notes, render)
 claude mcp add videditor -- node /absolute/path/to/videditor/mcp.mjs
 ```
 
+Optional, so the agent can bring files in from Jam (boards, decks and design files):
+
+1. In Jam, open **Connect AI** and copy the Claude Code command it shows.
+2. Run that command in a terminal. It adds Jam to Claude Code for your user, under the name `dugma-jam`.
+3. In Studio, paste a board link in the chat and say what you need, for example "use the hero image from
+   this board as the opening shot". The agent lists the board's images and videos, saves the ones you asked
+   for into `assets/`, and uses them.
+
+ChopChop finds the connection by itself on the next message; there is nothing to set in ChopChop. The agent
+can only read from Jam (boards, files, comments): it cannot change a board. If Jam is not connected, the
+agent says so and repeats these steps.
+
 ## The loop
 
 1. **New video** → name + brief + format. A blank composition is created under `videditor/projects/`

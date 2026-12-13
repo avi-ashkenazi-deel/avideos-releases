@@ -170,3 +170,25 @@ test('timeline filmstrip plan: short files get a frame every half second, long o
   const long = stripPlan(1800); assert.equal(long.count, 300); assert.equal(long.interval, 6); assert.equal(long.rows, 15);
   assert.deepEqual(stripPlan(0.2), { interval: 0.5, count: 1, cols: 1, rows: 1 });
 });
+
+test('connectors: a Jam server in Claude Code opens read-only tools and a prompt section; nothing else does', async () => {
+  const { connectors, systemPrompt } = await import('../lib/agent.mjs');
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-home-'));
+  assert.deepEqual(connectors([home]), [], 'no Claude Code config, no connectors');
+  fs.writeFileSync(path.join(home, '.claude.json'), JSON.stringify({ mcpServers: {
+    'dugma-jam': { type: 'http', url: 'https://jam.example.test/api/mcp', headers: { Authorization: 'Bearer secret-value' } },
+    jam: { type: 'http', url: 'https://mcp.other.test/mcp' }, // another product that happens to be called Jam
+    files: { command: 'node', args: ['server.js'] },
+  } }));
+  const found = connectors([undefined, home]);
+  assert.equal(found.length, 1); assert.equal(found[0].server, 'dugma-jam');
+  assert.ok(found[0].tools.includes('mcp__dugma-jam__get_board_files'));
+  assert.ok(found[0].tools.every((t) => /^mcp__dugma-jam__(list_|get_|canvas_get_)/.test(t)), 'read-only tools only');
+  assert.ok(!JSON.stringify(found).includes('secret-value'), 'credentials are never carried along');
+  const base = { dir: home, composition: null, files: [] };
+  const on = systemPrompt({ ...base, connected: found });
+  assert.match(on, /## Jam\nJam is connected/); assert.match(on, /mcp__dugma-jam__…/); assert.match(on, /curl -fL -o "assets\//);
+  assert.match(systemPrompt({ ...base, connected: [] }), /## Jam\nNo Jam connector is set up/);
+  assert.doesNotMatch(systemPrompt(base), /## Jam/, 'agents without Claude Code connectors get no Jam section');
+  fs.rmSync(home, { recursive: true });
+});
