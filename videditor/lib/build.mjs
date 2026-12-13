@@ -13,6 +13,7 @@ export function trackBuild(root, { everyMs = 30 * 60 * 1000 } = {}) {
   const git = (...args) => { try { const r = spawnSync('git', ['-C', root, ...args], { encoding: 'utf8', timeout: 15000 }); return r.status === 0 ? r.stdout.trim() : ''; } catch { return ''; } };
   const loaded = git('rev-parse', 'HEAD'); if (!loaded) return () => ({});
   const date = git('log', '-1', '--format=%cs');
+  const time = git('log', '-1', '--format=%cI'); // when this build was made, to the minute
   let remote = '';
   const checkRemote = () => {
     const upstream = git('rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}'); const cut = upstream.indexOf('/'); // e.g. origin/Videditor
@@ -25,6 +26,6 @@ export function trackBuild(root, { everyMs = 30 * 60 * 1000 } = {}) {
     const disk = git('rev-parse', 'HEAD');
     // Local commits on top of the remote tip do not count as being behind.
     const hasRemote = !!(disk && remote) && (remote === disk || spawnSync('git', ['-C', root, 'merge-base', '--is-ancestor', remote, disk], { timeout: 15000 }).status === 0);
-    return { commit: loaded.slice(0, 7), date, disk: disk.slice(0, 7), dir: root, ...buildState({ loaded, disk, remote, hasRemote }) };
+    return { commit: loaded.slice(0, 7), date, time, disk: disk.slice(0, 7), dir: root, checked: !!remote, ...buildState({ loaded, disk, remote, hasRemote }) };
   };
 }

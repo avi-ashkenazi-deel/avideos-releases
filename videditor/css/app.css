@@ -55,6 +55,11 @@ label.field > span { display: block; font-size: 12px; color: var(--fg-1); margin
 .topbar { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-bottom: 1px solid var(--line); background: var(--bg-1); min-height: 50px; flex: none; }
 .topbar .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; letter-spacing: -.01em; color: var(--fg); }
 .topbar .brand svg { width: 22px; height: 22px; }
+.topbar .brand { position: relative; }
+.brand-tip { display: none; position: absolute; top: calc(100% + 10px); left: 0; z-index: 80; flex-direction: column; gap: 3px; padding: 9px 12px; border-radius: 9px; border: 1px solid var(--line-2); background: var(--bg-2); box-shadow: var(--shadow); font-size: 12px; font-weight: 500; letter-spacing: 0; white-space: nowrap; color: var(--fg-1); pointer-events: none; }
+.brand-tip b { color: var(--fg); font-weight: 650; }
+.brand-tip .ok { color: var(--ok); } .brand-tip .warn { color: var(--warn); }
+.topbar .brand:hover .brand-tip, .topbar .brand:focus-visible .brand-tip { display: flex; }
 .topbar .crumb { color: var(--fg-2); }
 .topbar .title { font-weight: 600; max-width: 32vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .topbar .spacer { flex: 1; }

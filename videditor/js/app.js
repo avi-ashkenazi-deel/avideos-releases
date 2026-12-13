@@ -29,6 +29,19 @@ if (desk) {
   desk.update.onState(paintUpdate);
 } else fetch('/api/state').then((r) => r.json()).then((s) => { appInfo = { version: s.version, packaged: false }; }).catch(() => {});
 
+// ---- hovering the name shows which copy this is: version, the build and when it was made, since when it has
+// been running, and whether it is current.
+const brandTip = h('span.brand-tip', { role: 'tooltip' });
+const when = (iso) => { const d = new Date(iso); return iso && !isNaN(d) ? d.toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''; };
+function paintBrandTip() {
+  const version = build?.version || appInfo?.version;
+  brandTip.replaceChildren(...[
+    h('b', `ChopChop${version ? ' ' + version : ''}`),
+    build?.commit ? h('span', `Build ${build.commit} · ${when(build.time)}`) : null,
+    build?.started ? h('span', `Running since ${when(build.started)}`) : null,
+    build?.state ? h('span.warn', BUILD_TEXT[build.state]) : build?.checked ? h('span.ok', 'Up to date') : null,
+  ].filter(Boolean));
+}
 // ---- a copy run from a git checkout: say when it is out of date, instead of quietly showing old screens.
 // restart = the folder was updated but the server still runs the old files; reload = this page is older than
 // the folder; update = there is a newer ChopChop to pull.
@@ -36,17 +49,20 @@ let build = null; let pageCommit = null;
 const BUILD_TEXT = { restart: 'Restart ChopChop to finish updating', reload: 'Reload to see the new version', update: 'Update available' };
 async function checkBuild() {
   const b = await fetch('/api/build').then((r) => (r.ok ? r.json() : null)).catch(() => null);
-  if (!b?.commit) return;
+  if (!b) return;
+  if (!b.commit || desk) { build = b; return paintBrandTip(); } // the Mac app has its own updater: version and times only
   pageCommit ??= b.disk;
   build = { ...b, state: b.restart ? 'restart' : b.disk !== pageCommit ? 'reload' : b.update ? 'update' : null };
   updateBtn.classList.toggle('hidden', !build.state);
   if (build.state) updateBtn.querySelector('.up-text').textContent = BUILD_TEXT[build.state];
+  paintBrandTip();
 }
-if (!desk) { checkBuild(); setInterval(checkBuild, 60000); window.addEventListener('focus', checkBuild); }
+checkBuild();
+if (!desk) { setInterval(checkBuild, 60000); window.addEventListener('focus', checkBuild); }
 const steps = (...items) => h('ol.update-steps', ...items.map((it) => h('li', ...[it].flat())));
 async function showBuild() {
   await checkBuild();
-  if (!build) return toast('This copy cannot check for updates', 'err');
+  if (!build?.commit) return toast('This copy cannot check for updates', 'err');
   if (build.state === 'reload') return location.reload();
   if (build.state === 'restart') return void modal('Restart ChopChop to finish updating', h('div', h('p', 'The files on this computer were updated, but ChopChop is still running the old ones.'), steps(['In the terminal where ChopChop runs, press ', h('span.kbd', 'Ctrl'), ' + ', h('span.kbd', 'C'), '.'], ['Start it again: ', h('code', 'node server.mjs'), ' (or ', h('code', 'chopchop'), ').'], 'Reload this page.')), { actions: [{ label: 'OK', cls: 'primary' }] });
   if (build.state === 'update') return void modal('A newer ChopChop is ready', h('div', steps(['In the terminal where ChopChop runs, press ', h('span.kbd', 'Ctrl'), ' + ', h('span.kbd', 'C'), '.'], ['Run ', h('code', 'git pull'), ' in ', h('code', build.dir), '.'], ['Start it again: ', h('code', 'node server.mjs'), '.'], 'Reload this page.'), h('p.small.muted', 'If you start it with the ', h('code', 'chopchop'), ' command, ', h('code', 'chopchop update'), ' does all of this. Your videos are not touched.')), { actions: [{ label: 'OK', cls: 'primary' }] });
@@ -95,7 +111,7 @@ function accountMenu(who) {
 function topbar(items = []) {
   const who = getAuthor();
   bar.replaceChildren(...[
-    h('a.brand', { href: '#/', title: 'ChopChop' }, svg('logo'), 'ChopChop'),
+    h('a.brand', { href: '#/', 'aria-label': 'ChopChop, all videos' }, svg('logo'), 'ChopChop', brandTip),
     items.length ? h('span.crumb', '/') : null,
     ...items,
     items.length ? null : h('span.spacer'),
