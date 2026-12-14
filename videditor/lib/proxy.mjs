@@ -21,9 +21,13 @@ export const isVideoFile = (file) => VIDEO_EXT.test(file || '');
 export function videoInfo(file) {
   const key = keyOf(file); if (!key) return null;
   if (infoCache.has(key)) return infoCache.get(key);
-  const r = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=codec_name,pix_fmt,width,height', '-of', 'json', file], { encoding: 'utf8' });
+  const r = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=codec_name,pix_fmt,width,height:stream_side_data=rotation:stream_tags=rotate', '-of', 'json', file], { encoding: 'utf8' });
   let info = null;
-  try { const s = JSON.parse(r.stdout).streams?.[0]; if (s) info = { codec: s.codec_name, pix: s.pix_fmt, width: s.width, height: s.height }; } catch {}
+  try {
+    const s = JSON.parse(r.stdout).streams?.[0];
+    // A phone video filmed upright is stored lying down with a note to turn it: sideways says the picture is height × width.
+    if (s) { const turn = Math.abs(Number((s.side_data_list || []).find((d) => d.rotation !== undefined)?.rotation ?? s.tags?.rotate ?? 0)) % 180; info = { codec: s.codec_name, pix: s.pix_fmt, width: s.width, height: s.height, sideways: turn === 90 }; }
+  } catch {}
   infoCache.set(key, info);
   return info;
 }
@@ -66,9 +70,24 @@ export function ensureProxy(cacheDir, file, { onLog } = {}) {
   return p;
 }
 
-// Render copies: every frame a keyframe, at the composition's frame rate and no larger than its size.
+// Render copies: every frame a keyframe, at the composition's frame rate, and no larger than a render can show.
 // Chrome seeks these in ~30 ms instead of up to half a second per frame for long-GOP camera or screen
 // recordings. Used only while rendering; cached, so later renders of the same footage start at once.
+/**
+ * The size of a file's render copy. The picture is only ever made smaller, and never smaller than the render draws it:
+ * - w, h: the exported frame in pixels (composition size × export scale). The copy still covers it, because a clip
+ *   that fills the frame with object-fit: cover is drawn larger than "fits inside".
+ * - zoom: how many times larger than the frame the page draws the clip (a crop of the footage, a scale()). 1 to 4.
+ * - keep: the page lays the video out at the file's own pixel size, so the copy must have exactly that size.
+ * full: the copy has the file's own size, whatever the frame.
+ */
+export function renderCopySize(info, { w = 1920, h = 1080, zoom = 1, keep = false } = {}) {
+  const sw = info.sideways ? info.height : info.width, sh = info.sideways ? info.width : info.height;
+  const z = Math.max(1, Math.min(4, Number(zoom) || 1));
+  const k = keep ? 1 : Math.max((w * z) / sw, (h * z) / sh);
+  const even = (n) => Math.max(2, n - (n % 2)); // 4:2:0 video cannot be an odd size: the odd last column or row is left out
+  return k >= 1 ? { w: even(sw), h: even(sh), full: true } : { w: even(Math.round(sw * k)), h: even(Math.round(sh * k)), full: false };
+}
 const renderInflight = new Map();
 // A cached copy that is cut short or empty (a full disk, a crash) would be black in every later render: look at
 // each one once per run. "Could not look" (ffprobe did not start) counts as fine, so good copies are never thrown away.
@@ -80,22 +99,42 @@ function copyIsWhole(out) {
   if (fine) wholeCopies.add(key);
   return fine;
 }
-export function renderProxyPathFor(cacheDir, file, { fps = 30, w = 1920, h = 1080 } = {}) {
-  const key = keyOf(file); if (!key) return null;
-  return path.join(cacheDir, 'render', crypto.createHash('sha1').update(`${key}|${fps}|${w}x${h}|v1`).digest('hex').slice(0, 20) + '.mp4');
+export function renderProxyPathFor(cacheDir, file, { fps = 30, w = 1920, h = 1080, zoom = 1, keep = false } = {}) {
+  const key = keyOf(file); const info = videoInfo(file); if (!key || !info) return null;
+  const size = renderCopySize(info, { w, h, zoom, keep }); // a copy at the file's own size serves every composition and export size
+  return path.join(cacheDir, 'render', crypto.createHash('sha1').update(`${key}|${fps}|${size.full ? 'full' : `${size.w}x${size.h}`}|v2`).digest('hex').slice(0, 20) + '.mp4');
+}
+// Copies nothing has used for a month are deleted, once per run: a changed file, frame rate or size leaves its old copy behind.
+let swept = false;
+function sweepRenderCopies(cacheDir) {
+  if (swept) return; swept = true;
+  try { const dir = path.join(cacheDir, 'render'); const old = Date.now() - 30 * 864e5; for (const f of fs.readdirSync(dir)) { if (!/^[0-9a-f]{20}(\.part-\d+)?\.mp4$/.test(f)) continue; const p = path.join(dir, f); try { if (fs.statSync(p).mtimeMs < old) fs.unlinkSync(p); } catch {} } } catch {}
+}
+// A copy from before sizes were worked out this way was named after the frame, not after its own size. It is taken
+// over when it already has the size wanted now (footage with the frame's proportions, or smaller than the frame),
+// so that updating ChopChop does not make every copy again.
+function adoptOlderCopy(cacheDir, file, { fps, w, h }, size, out) {
+  try {
+    const was = path.join(cacheDir, 'render', crypto.createHash('sha1').update(`${keyOf(file)}|${fps}|${w}x${h}|v1`).digest('hex').slice(0, 20) + '.mp4');
+    if (!fs.existsSync(was)) return; const i = videoInfo(was);
+    if (i && i.width === size.w && i.height === size.h) fs.renameSync(was, out);
+  } catch {}
 }
 export function ensureRenderProxy(cacheDir, file, opts = {}, { onLog } = {}) {
-  if (!isVideoFile(file) || !videoInfo(file)) return Promise.resolve(null);
-  const fps = Math.max(1, Math.min(120, Number(opts.fps) || 30)); const w = Math.max(16, Number(opts.w) || 1920); const h = Math.max(16, Number(opts.h) || 1080);
-  const out = renderProxyPathFor(cacheDir, file, { fps, w, h }); if (!out) return Promise.resolve(null);
-  if (fs.existsSync(out)) { if (copyIsWhole(out)) return Promise.resolve(out); try { fs.unlinkSync(out); } catch {} onLog?.(`the render copy of ${path.basename(file)} was damaged; making it again`); }
+  const info = isVideoFile(file) ? videoInfo(file) : null; if (!info) return Promise.resolve(null);
+  const fps = Math.max(1, Math.min(120, Number(opts.fps) || 30)); const w = Math.max(16, Number(opts.w) || 1920); const h = Math.max(16, Number(opts.h) || 1080); const keep = !!opts.keep; const zoom = opts.zoom;
+  const out = renderProxyPathFor(cacheDir, file, { fps, w, h, zoom, keep }); if (!out) return Promise.resolve(null);
+  const size = renderCopySize(info, { w, h, zoom, keep });
+  sweepRenderCopies(cacheDir);
+  if (!fs.existsSync(out)) adoptOlderCopy(cacheDir, file, { fps, w, h }, size, out);
+  if (fs.existsSync(out)) { if (copyIsWhole(out)) { try { const now = new Date(); fs.utimesSync(out, now, now); } catch {} return Promise.resolve(out); } try { fs.unlinkSync(out); } catch {} onLog?.(`the render copy of ${path.basename(file)} was damaged; making it again`); }
   if (renderInflight.has(out)) return renderInflight.get(out);
   fs.mkdirSync(path.dirname(out), { recursive: true });
   const tmp = out.replace(/\.mp4$/, `.part-${process.pid}.mp4`);
   const t0 = Date.now();
   const p = new Promise((resolve) => {
-    // Scale down to fit the composition (never up), keep even sizes, constant frame rate, all-intra.
-    const vf = `fps=${fps},scale='min(iw,${w})':'min(ih,${h})':force_original_aspect_ratio=decrease,scale=trunc(iw/2)*2:trunc(ih/2)*2`;
+    // Constant frame rate, all-intra; smaller only when the file is larger than the render draws it (renderCopySize).
+    const vf = `fps=${fps}${size.full ? '' : `,scale=${size.w}:${size.h}`},crop=trunc(iw/2)*2:trunc(ih/2)*2:0:0`;
     let ff; try { ff = spawn('ffmpeg', ['-y', '-v', 'error', '-i', file, '-map', '0:v:0', '-an', '-vf', vf, '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '12', '-g', '1', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', tmp]); } catch (e) { onLog?.(`could not make a render copy of ${path.basename(file)}: ${e.message}`); return resolve(null); }
     let errText = ''; ff.stderr.on('data', (d) => { errText = (errText + d).slice(-2000); });
     ff.on('error', () => resolve(null));

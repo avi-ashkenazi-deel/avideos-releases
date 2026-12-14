@@ -15,7 +15,7 @@ import { scanMedia, analyzeFile, writeManifest, loadManifest, analysisDirFor, ki
 import { hasFfmpeg, probe, hasSound, poster, frameAt, listEncoders } from './lib/media.mjs';
 import { availableFormats, DEFAULT_FORMAT } from './lib/formats.mjs';
 import { buildPrompt } from './lib/prompt.mjs';
-import { renderProject, loadPlaywright, captureFrame, soundPlan, silentReason } from './lib/render.mjs';
+import { renderProject, loadPlaywright, captureFrame, soundPlan, silentReason, footageAsks } from './lib/render.mjs';
 import { ensureProxy, proxyReason, isVideoFile, ensureRenderProxy } from './lib/proxy.mjs';
 import { engineInfo, transcribeFile, readCached, writeCached, mapToComposition, fileMarkdown, compositionMarkdown } from './lib/transcribe.mjs';
 import { readVisuals, makeStrip, makeWave } from './lib/visuals.mjs';
@@ -36,7 +36,7 @@ const PROXIES = path.join(DATA, 'proxies'); // browser-safe copies of footage Ch
 // Serve a media file, swapping in its browser-safe proxy when the original's codec does not play in Chrome.
 async function serveMedia(req, res, file, url = null) {
   if (FFMPEG && url?.searchParams.get('vdrender') === '1' && isVideoFile(file) && fs.existsSync(file)) {
-    const q = url.searchParams; const px = await ensureRenderProxy(PROXIES, file, { fps: q.get('fps'), w: q.get('w'), h: q.get('h') }, { onLog: (t) => console.log(`[proxy] ${t}`) });
+    const q = url.searchParams; const px = await ensureRenderProxy(PROXIES, file, { fps: q.get('fps'), w: q.get('w'), h: q.get('h'), zoom: q.get('zoom'), keep: q.get('keep') === '1' }, { onLog: (t) => console.log(`[proxy] ${t}`) });
     if (px) return serveFile(req, res, px);
   }
   if (FFMPEG && isVideoFile(file) && fs.existsSync(file) && proxyReason(file)) { const px = await ensureProxy(PROXIES, file, { onLog: (t) => console.log(`[proxy] ${t}`) }); if (px) return serveFile(req, res, px); }
@@ -151,6 +151,12 @@ function newJob(kind) {
   return job;
 }
 const entryOf = (prj) => (prj?.composition && safePath(prj.dir, prj.composition) && fs.existsSync(safePath(prj.dir, prj.composition)) ? prj.composition : 'index.html');
+// The file behind a /project-files/<id>/… address (the project folder, or its linked footage folder under library/).
+function projectFileFor(pathname) {
+  const m = /^\/project-files\/([^/]+)\/(.+)$/.exec(pathname); const prj = m && store.project(m[1]); if (!prj?.dir) return null;
+  let rel; try { rel = decodeURIComponent(m[2]); } catch { return null; }
+  return /^library\//.test(rel) ? (prj.assetsDir ? safePath(prj.assetsDir, rel.slice('library/'.length)) : null) : safePath(prj.dir, rel);
+}
 const pageUrlFor = (projectId, entry = 'index.html') => `http://127.0.0.1:${PORT}/project-files/${projectId}/${entry}?runtime=1&render=1`;
 const ENCODERS = FFMPEG ? listEncoders() : [];
 // Fingerprint of every composition file, to know whether an agent run changed anything worth rendering.
@@ -217,9 +223,19 @@ async function renderItem(prj, job, { quality = 'looks', fps, notes, scale = 1, 
   if (FFMPEG) {
     const comp = parseProject(prj.dir, useEntry);
     const vids = [...new Set((comp?.clips || []).filter((c) => c.tag === 'video' && c.src).map((c) => resolveSrc(prj.dir, prj.assetsDir || null, c.src, c.fileAbs)).filter((f) => f && fs.existsSync(f)))];
-    const dims = { fps: fps ? Number(fps) : comp?.fps || 30, w: comp?.width || 1920, h: comp?.height || 1080 };
+    const sc = Math.max(0.25, Math.min(4, Number(scale) || 1));
+    const dims = { fps: comp?.fps || 30, w: Math.round((comp?.width || 1920) * sc), h: Math.round((comp?.height || 1080) * sc) };
     const onLog = (text) => job.push({ type: 'log', text });
-    for (let i = 0; i < vids.length; i += 2) await Promise.all(vids.slice(i, i + 2).map((f) => ensureRenderProxy(PROXIES, f, dims, { onLog })));
+    // The render copies are made before the render browsers open, two at a time. Which ones: the page itself says
+    // (a clip it enlarges needs a larger copy, a clip at its own size the file's size). A file the page did not
+    // name gets the copy of a clip that fills the frame.
+    const todo = new Map(); const add = (file, o) => todo.set(`${file}|${o.w}|${o.h}|${o.zoom || 1}|${o.keep ? 1 : 0}`, [file, o]);
+    if (vids.length) for (const ask of await footageAsks({ pageUrl: pageUrlFor(prj.id, useEntry), scale: sc })) {
+      try { const u = new URL(ask); const file = projectFileFor(u.pathname); const q = u.searchParams; if (file && fs.existsSync(file) && isVideoFile(file)) add(file, { fps: q.get('fps'), w: q.get('w'), h: q.get('h'), zoom: q.get('zoom'), keep: q.get('keep') === '1' }); } catch {}
+    }
+    const named = new Set([...todo.values()].map(([f]) => f)); for (const f of vids) if (!named.has(f)) add(f, dims);
+    const list = [...todo.values()];
+    for (let i = 0; i < list.length; i += 2) { if (job.abort.signal.aborted) break; await Promise.all(list.slice(i, i + 2).map(([f, o]) => ensureRenderProxy(PROXIES, f, o, { onLog }))); }
   }
   if (job.abort.signal.aborted) throw new Error('stopped');
   const soundOn = audio !== false && audio !== 'false';

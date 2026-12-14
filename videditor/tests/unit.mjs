@@ -531,3 +531,174 @@ test('sound effects: every project gets the set once, each is a short clean WAV,
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
+
+// ---- exports: odd sizes, a failing encoder, the size of render copies
+
+test('a video format with shared colour samples leaves out the odd last column or row; the others keep every pixel', async () => {
+  const { evenCrop } = await import('../lib/render.mjs');
+  assert.equal(evenCrop('yuv420p', 'mp4-h264'), 'crop=trunc(iw/2)*2:trunc(ih/2)*2:0:0');
+  assert.equal(evenCrop('yuva420p', 'webm-vp9'), 'crop=trunc(iw/2)*2:trunc(ih/2)*2:0:0');
+  assert.equal(evenCrop('yuv422p10le', 'mov-prores'), 'crop=trunc(iw/2)*2:ih:0:0', 'only the width is shared');
+  assert.equal(evenCrop('yuva444p10le', 'mov-prores'), null);
+  assert.equal(evenCrop('yuv420p', 'gif'), null, 'a GIF has its own colours');
+  assert.equal(evenCrop(undefined, 'mp4-h264'), null);
+});
+
+test('a render copy is as large as the render draws the clip, never larger than the file, and always an even size', async () => {
+  const { renderCopySize } = await import('../lib/proxy.mjs');
+  const retina = { width: 2880, height: 1800 }, old43 = { width: 1600, height: 1200 }, hd = { width: 1920, height: 1080 };
+  // It covers the frame (a clip that fills a 16:9 frame from 16:10 footage is drawn 1280 × 800, not 1152 × 720).
+  assert.deepEqual(renderCopySize(retina, { w: 1280, h: 720 }), { w: 1280, h: 800, full: false });
+  assert.deepEqual(renderCopySize(old43, { w: 1280, h: 720 }), { w: 1280, h: 960, full: false });
+  // An export at 2× asks for twice the pixels; footage that has no more is used as it is.
+  assert.deepEqual(renderCopySize(retina, { w: 2560, h: 1440 }), { w: 2560, h: 1600, full: false });
+  assert.deepEqual(renderCopySize(hd, { w: 2560, h: 1440 }), { w: 1920, h: 1080, full: true });
+  assert.deepEqual(renderCopySize(hd, { w: 1920, h: 1080 }), { w: 1920, h: 1080, full: true });
+  // A clip the page enlarges (a crop, a scale) gets that many more pixels, up to 4× and up to the file's own.
+  assert.deepEqual(renderCopySize(retina, { w: 1280, h: 720, zoom: 1.5 }), { w: 1920, h: 1200, full: false });
+  assert.deepEqual(renderCopySize(retina, { w: 1280, h: 720, zoom: 3 }), { w: 2880, h: 1800, full: true });
+  assert.deepEqual(renderCopySize({ width: 7680, height: 4320 }, { w: 640, h: 360, zoom: 99 }), { w: 2560, h: 1440, full: false }, 'zoom stops at 4');
+  assert.deepEqual(renderCopySize(retina, { w: 1280, h: 720, zoom: 'x' }), { w: 1280, h: 800, full: false }, 'a zoom that is not a number is 1');
+  // A clip laid out at the file's own size keeps it, whatever the frame.
+  assert.deepEqual(renderCopySize(retina, { w: 1280, h: 720, keep: true }), { w: 2880, h: 1800, full: true });
+  // Odd sizes lose their last column or row; a phone clip stored on its side is measured the way it plays.
+  assert.deepEqual(renderCopySize({ width: 1601, height: 901 }, { w: 3840, h: 2160 }), { w: 1600, h: 900, full: true });
+  assert.deepEqual(renderCopySize({ width: 1000, height: 562 }, { w: 333, h: 187 }), { w: 332, h: 186, full: false });
+  assert.deepEqual(renderCopySize({ width: 1920, height: 1080, sideways: true }, { w: 540, h: 960 }), { w: 540, h: 960, full: false });
+});
+
+test('a render copy made for another size is a different file, and a larger frame than the footage shares one copy', { skip: hasFfmpegTest(), timeout: 60000 }, async () => {
+  const { renderProxyPathFor } = await import('../lib/proxy.mjs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-size-')); const src = path.join(dir, 'clip.mp4');
+  try {
+    assert.equal(spawnSync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc=size=640x360:rate=10', '-t', '0.5', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', src]).status, 0);
+    const at = (o) => renderProxyPathFor(dir, src, { fps: 10, ...o });
+    assert.notEqual(at({ w: 320, h: 180 }), at({ w: 320, h: 180, zoom: 1.5 }));
+    assert.notEqual(at({ w: 320, h: 180 }), at({ w: 320, h: 180, keep: true }));
+    assert.equal(at({ w: 320, h: 180, zoom: 2 }), at({ w: 640, h: 360 }), 'the same pixels are the same copy');
+    assert.equal(at({ w: 1280, h: 720 }), at({ w: 3840, h: 2160 }), 'the file as it is: one copy for every larger frame');
+    assert.equal(at({ w: 1280, h: 720 }), at({ w: 320, h: 180, keep: true }));
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('render copies after an update: one that already has the right size is kept, and copies unused for a month are removed', { skip: hasFfmpegTest(), timeout: 60000 }, async () => {
+  const { ensureRenderProxy } = await import('../lib/proxy.mjs?after-an-update'); // its own instance: the clean-up runs once per run
+  const crypto = await import('node:crypto');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-upd-')); const src = path.join(dir, 'clip.mp4'); const cache = path.join(dir, 'proxies'); const copies = path.join(cache, 'render');
+  try {
+    fs.mkdirSync(copies, { recursive: true });
+    assert.equal(spawnSync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc=size=640x360:rate=10', '-t', '0.5', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', src]).status, 0);
+    const st = fs.statSync(src); const before = (w, h) => path.join(copies, crypto.createHash('sha1').update(`${src}|${st.size}|${Math.round(st.mtimeMs)}|10|${w}x${h}|v1`).digest('hex').slice(0, 20) + '.mp4');
+    const make = (to, w, h) => assert.equal(spawnSync('ffmpeg', ['-y', '-v', 'error', '-i', src, '-vf', `scale=${w}:${h}`, '-c:v', 'libx264', '-g', '1', '-pix_fmt', 'yuv420p', to]).status, 0);
+    make(before(320, 180), 320, 180);   // 16:9 footage in a 16:9 frame: the copy made before is the one wanted now
+    make(before(320, 240), 320, 180);   // in a 4:3 frame it was made to fit inside (320 × 180); now it covers the frame (426 × 240)
+    const aged = (name, days) => { const f = path.join(copies, name); fs.writeFileSync(f, 'x'); const t = new Date(Date.now() - days * 864e5); fs.utimesSync(f, t, t); return f; };
+    const stale = aged('0123456789abcdef0123.mp4', 40), recent = aged('aaaaaaaaaaaaaaaaaaaa.mp4', 5), other = aged('notes.txt', 400);
+    const said = [];
+    const kept = await ensureRenderProxy(cache, src, { fps: 10, w: 320, h: 180 }, { onLog: (t) => said.push(t) });
+    assert.ok(kept && fs.existsSync(kept) && !fs.existsSync(before(320, 180)), 'the older copy was taken over'); assert.deepEqual(said, [], 'nothing was made');
+    const made = await ensureRenderProxy(cache, src, { fps: 10, w: 320, h: 240 }, { onLog: (t) => said.push(t) });
+    assert.match(said.join('\n'), /render copy of clip\.mp4 ready/); assert.ok(made && made !== kept && fs.existsSync(before(320, 240)), 'a copy of another size is made anew, the old one left for the clean-up');
+    assert.equal(spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', made], { encoding: 'utf8' }).stdout.trim(), '426,240');
+    assert.deepEqual([fs.existsSync(stale), fs.existsSync(recent), fs.existsSync(other)], [false, true, true], 'only copies unused for a month go');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+// A composition page served the way ChopChop serves it for a render: the runtime, in render mode.
+const renderPage = async (body, { width, height, duration = 0.5, fps = 10, css = '' }) => {
+  const http = await import('node:http'); const asked = [];
+  const html = `<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0}#stage{position:relative;width:${width}px;height:${height}px;overflow:hidden;background:#246}${css}</style></head><body><div id="stage" data-composition-id="c" data-duration="${duration}" data-width="${width}" data-height="${height}" data-fps="${fps}">${body}</div><script src="/runtime.js"></script></body></html>`;
+  const server = http.createServer((req, res) => {
+    const u = new URL(req.url, 'http://x');
+    if (u.pathname === '/') { res.writeHead(200, { 'Content-Type': 'text/html' }); return res.end(html); }
+    if (u.pathname === '/runtime.js') { res.writeHead(200, { 'Content-Type': 'text/javascript' }); return res.end(fs.readFileSync(path.join(here, '..', 'engine', 'runtime.js'))); }
+    asked.push(req.url); res.writeHead(404, { 'Content-Type': 'application/json' }); res.end('{"error":"Not found"}');
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  return { html, asked, url: `http://127.0.0.1:${server.address().port}/?runtime=1&render=1`, close: () => { server.closeAllConnections?.(); server.close(); } };
+};
+
+test('in a render, each clip asks for a copy the size the page draws it', { skip: canRenderTest(), timeout: 120000 }, async () => {
+  const fill = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover';
+  const site = await renderPage(`
+    <video id="fill" src="a.mp4" data-start="0" muted style="${fill}"></video>
+    <video id="unsized" src="a.mp4" data-start="0" muted style="position:absolute;left:0;top:0"></video>
+    <video id="capped" src="a.mp4" data-start="0" muted style="position:absolute;left:0;top:0;min-width:500px;max-width:1400px"></video>
+    <video id="oneside" src="a.mp4" data-start="0" muted style="position:absolute;left:0;top:0;width:640px"></video>
+    <video id="attrs" src="a.mp4" data-start="0" muted width="640" height="360" style="position:absolute"></video>
+    <video id="byclass" class="thumb" src="a.mp4" data-start="0" muted style="display:block"></video>
+    <video id="none" src="a.mp4" data-start="0" muted style="${fill.replace('cover', 'none')}"></video>
+    <video id="scaled" src="a.mp4?v=2" data-start="0" muted style="${fill};transform:scale(1.8);transform-origin:30% 40%"></video>
+    <video id="wide" src="a.mp4" data-start="0" muted style="position:absolute;left:-50%;top:-50%;width:200%;height:200%;object-fit:cover"></video>
+    <div style="position:absolute;inset:0;scale:1.3"><video id="inside" src="a.mp4" data-start="0" muted style="${fill}"></video></div>
+    <video id="pushed" class="push" src="a.mp4" data-start="0" muted style="${fill}"></video>
+    <video id="huge" src="a.mp4" data-start="0" muted style="${fill};transform:scale(9)"></video>
+    <video id="small" src="a.mp4" data-start="0" muted style="position:absolute;left:0;top:0;width:320px;height:180px;transform:scale(0.5)"></video>`,
+    { width: 1280, height: 720, css: '.thumb{width:320px;height:180px}@keyframes push{from{transform:scale(1)}to{transform:scale(1.2)}}.push{animation:push 0.5s linear both}' });
+  const browser = await launchBrowser(loadPlaywright());
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1.5 }); // an export at 1.5×
+    await page.goto(site.url); await page.waitForFunction(() => window.__videditor);
+    const got = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('video')].map((v) => [v.id, [v.getAttribute('src').replace(/^a\.mp4\?(v=2&)?/, ''), v.style.display]])));
+    const frame = 'vdrender=1&fps=10&w=1920&h=1080';
+    assert.deepEqual(got, {
+      fill: [frame, ''],                       // fills the frame: a copy the size of the exported frame
+      unsized: [frame + '&keep=1', ''],        // no size given: the file's own pixels decide the layout
+      capped: [frame + '&keep=1', ''],         // limits only: still the file's own size, between them
+      oneside: [frame, ''],                    // one side given: only the proportions matter
+      attrs: [frame, ''],
+      byclass: [frame, 'block'],               // sized in the stylesheet; the element's own style is left as it was
+      none: [frame + '&keep=1', ''],           // object-fit: none draws the file pixel for pixel
+      scaled: [frame + '&zoom=2', ''],         // 1.8×, in quarter steps
+      wide: [frame + '&zoom=2', ''],           // a box twice the frame
+      inside: [frame + '&zoom=1.5', ''],       // enlarged by what it sits in
+      pushed: [frame + '&zoom=1.25', ''],      // an animation that ends at 1.2×
+      huge: [frame + '&zoom=4', ''],           // 4× at most
+      small: [frame, ''],                      // drawn smaller than the frame: never less than the frame
+    });
+    for (const ask of [frame, frame + '&keep=1', 'v=2&' + frame + '&zoom=2']) assert.ok(site.asked.includes('/a.mp4?' + ask), `the server is asked for a.mp4?${ask}`);
+    // Before a render, the same page only says what it will ask for, so those copies can be made first: each address once.
+    const { footageAsks } = await import('../lib/render.mjs');
+    const origin = new URL(site.url).origin; site.asked.length = 0;
+    assert.deepEqual((await footageAsks({ pageUrl: site.url, scale: 1.5 })).sort(), [frame, frame + '&keep=1', frame + '&zoom=1.25', frame + '&zoom=1.5', frame + '&zoom=2', frame + '&zoom=4', 'v=2&' + frame + '&zoom=2'].map((a) => `${origin}/a.mp4?${a}`).sort());
+    assert.ok(!site.asked.some((u) => /vdrender/.test(u)), 'measuring asks for no copy');
+    assert.deepEqual(await footageAsks({ pageUrl: origin + '/nothing-here' }), [], 'a page that cannot be measured is an empty answer, not an error');
+  } finally { await browser.close(); site.close(); }
+});
+
+test('a composition with an odd size exports (one row or column short), and an encoder that fails ends the render with its reason', { skip: canRenderTest(), timeout: 180000 }, async () => {
+  const { renderProject } = await import('../lib/render.mjs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-odd-'));
+  const site = await renderPage('<div id="edge" data-start="0" data-duration="0.5" style="position:absolute;inset:0;box-sizing:border-box;border:1px solid #0f0"></div>', { width: 161, height: 91 });
+  fs.writeFileSync(path.join(dir, 'index.html'), site.html);
+  const size = (f) => spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', f], { encoding: 'utf8' }).stdout.trim();
+  try {
+    const said = []; const run = (o) => renderProject({ pageUrl: site.url, dir, workers: 1, audio: false, onLog: (m) => said.push(m), ...o });
+    let r = await run({ out: path.join(dir, 'odd.mp4') });
+    assert.deepEqual([r.width, r.height, size(r.out)], [160, 90, '160,90'], 'the result reports the size of the file itself');
+    assert.ok(said.includes('the video is 160×90, not 161×91: MP4 · H.264 needs an even width and height, so the last column and row of pixels is left out'), said.join('\n'));
+    // Cropped, not resized: the green line at the left edge is still there, and the one at the right edge (the column
+    // left out) is gone whole. Squeezing 161 columns into 160 would leave half of it in the last column.
+    const grey = spawnSync('ffmpeg', ['-v', 'error', '-i', r.out, '-frames:v', '1', '-vf', 'format=gray', '-f', 'rawvideo', '-'], { encoding: 'buffer' }).stdout;
+    const row = [...grey.subarray(45 * 160, 46 * 160)]; assert.equal(grey.length, 160 * 90);
+    assert.ok(row[0] > 120 && row[80] < 90 && row[159] < 90, `brightness along the middle row: left edge ${row[0]}, middle ${row[80]}, right edge ${row[159]}`);
+    said.length = 0; r = await run({ out: path.join(dir, 'scaled.mp4'), scale: 1.5 }); // 241.5 × 136.5
+    assert.equal(size(r.out), `${r.width},${r.height}`); assert.ok(r.width % 2 === 0 && r.height % 2 === 0 && r.width >= 240 && r.height >= 136, `${r.width}×${r.height}`);
+    r = await run({ out: path.join(dir, 'odd.gif'), format: 'gif' });
+    assert.equal(size(r.out), '161,91', 'a GIF keeps every pixel');
+    // ffmpeg cannot write this file type, so it stops before the first frame: one failed render, with ffmpeg's words.
+    await assert.rejects(run({ out: path.join(dir, 'video.nope') }), (e) => /^ffmpeg (closed early|exited \d+): .*(output format|Invalid argument)/.test(e.message), 'the render fails with the reason');
+    // An encoder that gives up after the first frames (it refuses the picture, the disk is full) leaves a closed pipe
+    // behind, and the next frame written to it is an error nobody was listening for: that stopped the whole server.
+    if (process.platform !== 'win32') {
+      const real = spawnSync('sh', ['-c', 'command -v ffmpeg'], { encoding: 'utf8' }).stdout.trim(); const bin = path.join(dir, 'bin'); fs.mkdirSync(bin);
+      fs.writeFileSync(path.join(bin, 'ffmpeg'), `#!/bin/sh\ncase "$*" in *image2pipe*) head -c 200 >/dev/null; echo "the encoder refused the picture" >&2; exit 1;; esac\nexec "${real}" "$@"\n`, { mode: 0o755 });
+      // Frames too large for the pipe to hold (noise, as PNG): one is still on its way when the encoder goes.
+      const longer = await renderPage('<svg id="noise" data-start="0" data-duration="0.5" width="640" height="360" style="position:absolute;inset:0"><filter id="n"><feTurbulence baseFrequency="0.9" numOctaves="2"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>', { width: 640, height: 360 });
+      const PATH = process.env.PATH; process.env.PATH = bin + path.delimiter + PATH;
+      try { await assert.rejects(run({ pageUrl: longer.url, out: path.join(dir, 'gone.mp4'), quality: 'high' }), (e) => /^ffmpeg (closed early|exited 1): the encoder refused the picture$/.test(e.message)); } finally { process.env.PATH = PATH; longer.close(); }
+    }
+    await new Promise((res) => setTimeout(res, 300)); // a late pipe error would arrive here and fail the test run
+    assert.deepEqual(fs.readdirSync(dir).filter((f) => /\.part|parts\.txt/.test(f)), [], 'no half-made pieces are left behind');
+  } finally { site.close(); fs.rmSync(dir, { recursive: true, force: true }); }
+});

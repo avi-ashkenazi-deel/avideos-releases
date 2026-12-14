@@ -24,6 +24,7 @@
   const num = (v, d = null) => (v === undefined || v === null || v === '' || Number.isNaN(Number(v)) ? d : Number(v));
   const root = document.querySelector('[data-composition-id]') || document.body;
   const inRender = /[?&]render=1/.test(location.search);
+  const measuring = inRender && /[?&]measure=1/.test(location.search); // only say which render copies this page would ask for (window.__vdFootage)
   // Transparent renders (WebM/ProRes with alpha): the page background goes away; the stage keeps whatever it declares.
   if (/[?&]alpha=1/.test(location.search)) { document.documentElement.style.background = 'transparent'; if (document.body) document.body.style.background = 'transparent'; else window.addEventListener('DOMContentLoaded', () => { document.body.style.background = 'transparent'; }); }
   const state = { t: 0, playing: false, clock0: 0, t0: 0, raf: null, selected: null, pending: 0 };
@@ -41,7 +42,7 @@
   let nseq = 0;
   function ensureNested(c) {
     const src = c.el.dataset.compositionSrc; if (!src || nested.has(c.el)) return;
-    const url = new URL(src, location.href); url.searchParams.set('runtime', '1'); if (inRender) url.searchParams.set('render', '1');
+    const url = new URL(src, location.href); url.searchParams.set('runtime', '1'); if (inRender) url.searchParams.set('render', '1'); if (measuring) url.searchParams.set('measure', '1');
     const iframe = document.createElement('iframe');
     iframe.src = url.toString(); iframe.setAttribute('allowtransparency', 'true');
     Object.assign(iframe.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', border: '0', background: 'transparent', pointerEvents: inRender ? 'none' : 'auto' });
@@ -49,8 +50,35 @@
   }
   const childSeek = (c, t) => new Promise((resolve) => { const nz = nested.get(c.el); if (!nz?.iframe.contentWindow) return resolve(); const id = 'n' + (++nseq); settleWaits.set(id, resolve); nz.iframe.contentWindow.postMessage({ __videditor: true, type: 'seek', t, id }, '*'); RT.setTimeout(() => { if (settleWaits.has(id)) { settleWaits.delete(id); resolve(); } }, 2000); });
   if (inRender) {
-    const q = `vdrender=1&fps=${num(root.dataset.fps, 30)}&w=${num(root.dataset.width, 1920)}&h=${num(root.dataset.height, 1080)}`;
-    for (const v of document.querySelectorAll('video')) { const s = v.getAttribute('src'); if (!s || /^(data|blob):/.test(s) || /vdrender=1/.test(s)) continue; v.setAttribute('src', s + (s.includes('?') ? '&' : '?') + q); v.preload = 'auto'; try { v.load(); } catch {} }
+    // Footage is swapped for its render copy, which is made no larger than this render can draw it. The server is told:
+    // w, h: the exported frame in pixels (this page's pixel ratio is the export scale);
+    // zoom: how many times larger than the frame the page draws this video, when it does;
+    // keep: the copy must have the file's own size.
+    const fw = num(root.dataset.width, 1920), fh = num(root.dataset.height, 1080), px = window.devicePixelRatio || 1;
+    const q = `vdrender=1&fps=${num(root.dataset.fps, 30)}&w=${Math.round(fw * px)}&h=${Math.round(fh * px)}`;
+    // The largest scale() an element has: in its style now, or in any keyframe of its animations.
+    const scaleIn = (text) => { let p = 1; for (const m of String(text || '').matchAll(/(scale(?:3d|X|Y)?|matrix(?:3d)?)\(([^)]*)\)/g)) { const n = m[2].split(',').map(Number); const v = m[1] === 'matrix' ? Math.max(Math.hypot(n[0], n[1]), Math.hypot(n[2], n[3])) : m[1] === 'matrix3d' ? Math.max(Math.hypot(n[0], n[1], n[2]), Math.hypot(n[4], n[5], n[6])) : Math.max(...n.slice(0, 2).map(Math.abs)); if (Number.isFinite(v) && v > 0) p *= v; } return p; };
+    const scaleProp = (v) => (v && v !== 'none' ? Math.max(1e-6, ...String(v).split(/\s+/).slice(0, 2).map(Number).filter(Number.isFinite)) : 1);
+    const grown = (el) => { const cs = getComputedStyle(el); let s = scaleIn(cs.transform) * scaleProp(cs.scale); try { for (const a of el.getAnimations()) for (const k of a.effect?.getKeyframes?.() || []) s = Math.max(s, scaleIn(k.transform) * scaleProp(k.scale)); } catch {} return s; };
+    // A box wider or taller than the stage, or a scale() on the video or on anything it sits in: one crop of the footage
+    // enlarged to fill the frame. In quarter steps (so a nudge to the layout reuses the same copy), 4 at most.
+    const zoomOf = (v) => { let s = 1; for (let n = v; n && n !== document.documentElement; n = n.parentElement) s *= Math.max(1, grown(n)); const z = Math.max(1, (v.offsetWidth * s) / fw, (v.offsetHeight * s) / fh); return Math.min(4, Math.ceil(z * 4 - 1e-6) / 4); };
+    // A video the page gives no width and no height is laid out at the file's own pixel size, and object-fit: none /
+    // scale-down draw it at that size. A smaller copy would shrink the picture, so those ask for a copy that keeps the
+    // file's size. (With one side set, only the file's proportions matter, and a copy keeps those.)
+    // "auto" can only be read while the element is out of the layout; in it, the browser answers in pixels.
+    const leftToFile = (v) => { const was = [v.style.getPropertyValue('display'), v.style.getPropertyPriority('display')]; v.style.setProperty('display', 'none', 'important'); const cs = getComputedStyle(v); const own = (x) => /^(auto|min-content|max-content|fit-content)/.test(x); const both = own(cs.width) && own(cs.height); if (was[0]) v.style.setProperty('display', was[0], was[1]); else v.style.removeProperty('display'); return both; };
+    const ownSize = (v) => { const fit = getComputedStyle(v).objectFit; return fit === 'none' || fit === 'scale-down' || leftToFile(v); };
+    // Before a render the server asks this page what it will need (measure=1) and makes those copies first, so that
+    // no clip waits on its copy while the render browser is loading it.
+    const footage = [];
+    for (const v of document.querySelectorAll('video')) {
+      const s = v.getAttribute('src'); if (!s || /^(data|blob):/.test(s) || /vdrender=1/.test(s)) continue;
+      let ask = q; try { if (ownSize(v)) ask += '&keep=1'; else { const z = zoomOf(v); if (z > 1) ask += `&zoom=${z}`; } } catch {}
+      if (measuring) { try { footage.push(new URL(s + (s.includes('?') ? '&' : '?') + ask, document.baseURI).href); } catch {} continue; }
+      v.setAttribute('src', s + (s.includes('?') ? '&' : '?') + ask); v.preload = 'auto'; try { v.load(); } catch {}
+    }
+    if (measuring) window.__vdFootage = footage;
   }
   let clips = collectClips();
   for (const c of clips) { if (c.el.dataset.trackIndex !== undefined && !c.el.style.zIndex) c.el.style.zIndex = String(c.track); ensureNested(c); }

@@ -113,6 +113,20 @@ export function soundPlan(clips, resolve, { exists = fs.existsSync, hasSound = h
   return { use, lost, muted, quiet };
 }
 
+/**
+ * The ffmpeg filter that makes frames fit a pixel format, or null when any size will do. pix: the encoder's pixel
+ * format (yuv420p, yuv422p10le, yuva444p10le, …). GIF and PNG frames keep every pixel.
+ */
+export function evenCrop(pix, format) {
+  if (format === 'gif' || !pix) return null;
+  return /4[12]0p/.test(pix) ? 'crop=trunc(iw/2)*2:trunc(ih/2)*2:0:0' : /422p/.test(pix) ? 'crop=trunc(iw/2)*2:ih:0:0' : null;
+}
+/** [width, height] of a video file, or null. */
+function videoSize(file) {
+  const r = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', file], { encoding: 'utf8' });
+  const m = /^(\d+),(\d+)/.exec(r.stdout || ''); return m ? [Number(m[1]), Number(m[2])] : null;
+}
+
 /** What ffmpeg needs to know about a sound file to mix it right: { channels, seconds }, or null when it cannot be read. */
 export function soundShape(file) {
   const r = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=channels:format=duration', '-of', 'json', file], { encoding: 'utf8' });
@@ -190,7 +204,7 @@ export async function checkFootage(page, { wait = 60000, retryWait = 20000 } = {
     }
     const copies = bad.filter((v) => /[?&]vdrender=1/.test(v.getAttribute('src') || ''));
     if (copies.length) { // the render copy does not load: use the file the preview plays (slower to seek, same picture)
-      for (const v of copies) { v.setAttribute('src', v.getAttribute('src').replace(/[?&]vdrender=1(&(fps|w|h)=[^&]*)*/, '')); v.preload = 'auto'; try { v.load(); } catch {} }
+      for (const v of copies) { v.setAttribute('src', v.getAttribute('src').replace(/[?&]vdrender=1(&(fps|w|h|zoom|keep)=[^&]*)*/, '')); v.preload = 'auto'; try { v.load(); } catch {} }
       await Promise.all(copies.map((v) => settle(v, retryWait)));
       for (const v of copies) if (!isBad(v)) plain.push({ name: name(v), first: first.get(v) });
       bad = bad.filter(isBad);
@@ -213,6 +227,26 @@ export function whyNotLoaded(s, h264 = true) {
 export function footageWarnings(bad, { stopped = false } = {}) {
   const by = new Map(); for (const b of bad) by.set(b.why, [...(by.get(b.why) || []), b.name]);
   return [...by].map(([why, names]) => `⚠ ${names.length === 1 ? `video ${names[0]}` : `${names.length} video clips (${names.slice(0, 3).join(', ')}${names.length > 3 ? ` and ${names.length - 3} more` : ''})`} ${stopped ? 'did not load' : 'will render as black'}: ${why}.`);
+}
+
+/**
+ * The render copies a composition will ask for, as the addresses its page requests in a render (…?vdrender=1&fps=&w=&h=
+ * and zoom= or keep= for clips drawn larger than the frame or at their own size). Measured in a real page, opened the
+ * way a render worker opens it, because the answer depends on the layout. [] when it cannot be measured.
+ */
+export async function footageAsks({ pageUrl, scale = 1 }) {
+  const pw = loadPlaywright(); if (!pw) return [];
+  let browser = null;
+  try {
+    browser = await launchBrowser(pw);
+    const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: Math.max(0.25, Math.min(4, Number(scale) || 1)) });
+    const got = await page.goto(pageUrl + (pageUrl.includes('?') ? '&' : '?') + 'measure=1', { waitUntil: 'domcontentloaded', timeout: 20000 }); if (!got?.ok()) return [];
+    await page.waitForFunction(() => Array.isArray(window.__vdFootage), null, { timeout: 15000 });
+    // Compositions inside this one answer for themselves, once their own page is up.
+    await page.waitForFunction(() => [...document.querySelectorAll('iframe[data-vd-nested]')].every((f) => { try { return Array.isArray(f.contentWindow.__vdFootage); } catch { return true; } }), null, { timeout: 5000 }).catch(() => {});
+    const asks = []; for (const f of page.frames()) { try { asks.push(...(await f.evaluate(() => window.__vdFootage || []))); } catch {} }
+    return [...new Set(asks)];
+  } catch { return []; } finally { await browser?.close().catch(() => {}); }
 }
 
 /**
@@ -320,9 +354,13 @@ export async function renderProject({ pageUrl, dir, assetsDir = null, out, fps: 
 
     fs.mkdirSync(path.dirname(out), { recursive: true });
     const ext = path.extname(out) || '.mp4';
-    const vf = scale !== 1 ? 'scale=trunc(iw/2)*2:trunc(ih/2)*2' : null;
+    // Video with shared colour samples (4:2:0, 4:2:2) cannot have an odd width or height: H.264 refuses it outright.
+    // The odd last column or row is left out. Nothing is resized, so the rest of the picture stays pixel for pixel.
+    const vf = evenCrop(enc.pix, format);
     const sliceArgs = (part) => {
-      const a = ['-y', '-v', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-i', 'pipe:0'];
+      // The frame format is named. Left to guess it from the first bytes, ffmpeg finds no video at all when there is
+      // little to read: a few small or plain frames (a 640 × 360 title card, half a second) come to under 10 KB.
+      const a = ['-y', '-v', 'error', '-f', 'image2pipe', '-c:v', type === 'png' ? 'png' : 'mjpeg', '-framerate', String(fps), '-i', 'pipe:0'];
       if (enc.gifFilter) a.push('-filter_complex', `[0:v]${vf ? vf + ',' : ''}${enc.gifFilter}`); else if (vf) a.push('-vf', vf);
       a.push('-an', ...enc.args, part);
       return a;
@@ -333,7 +371,12 @@ export async function renderProject({ pageUrl, dir, assetsDir = null, out, fps: 
       let ffErr = ''; ff.stderr.on('data', (d) => { ffErr = (ffErr + d).slice(-8000); });
       const ffDone = new Promise((resolve, reject) => { ff.on('close', (code) => (code === 0 ? resolve() : reject(new Error(`ffmpeg exited ${code}: ${ffErr.trim().split('\n').slice(-3).join(' | ')}`)))); ff.on('error', reject); });
       ffDone.catch(() => {}); // awaited later; a chunk cut short (stop, page error) must not become an unhandled rejection
-      const write = (buf) => new Promise((resolve, reject) => { if (!ff.stdin.writable) return reject(new Error('ffmpeg closed early: ' + ffErr.trim().split('\n').slice(-2).join(' | '))); if (ff.stdin.write(buf)) resolve(); else ff.stdin.once('drain', resolve); });
+      // When ffmpeg stops before the last frame (it refused the input, the disk is full), writing to it fails. That
+      // must end this render with ffmpeg's own words, not stop the whole server (an unheard 'error' on the pipe did).
+      const early = () => new Error('ffmpeg closed early: ' + (ffErr.trim().split('\n').slice(-2).join(' | ') || 'it gave no reason'));
+      const gone = new Promise((_, reject) => { ff.on('close', () => reject(early())); ff.on('error', () => reject(early())); }); gone.catch(() => {});
+      ff.stdin.on('error', () => {});
+      const write = (buf) => { if (!ff.stdin.writable) return Promise.reject(early()); return ff.stdin.write(buf) ? Promise.resolve() : Promise.race([new Promise((resolve) => ff.stdin.once('drain', resolve)), gone]); };
       await refit(w);
       if (r0 + a / fps > 0) await w.page.evaluate(([tt, f]) => window.__videditor.warmup(tt, f), [r0 + a / fps, fps]);
       let prev = null;
@@ -378,8 +421,11 @@ export async function renderProject({ pageUrl, dir, assetsDir = null, out, fps: 
       const mux = spawnSync('ffmpeg', args, { encoding: 'utf8' });
       if (mux.status !== 0) throw new Error(`joining the chunks failed: ${(mux.stderr || '').trim().split('\n').slice(-3).join(' | ')}`);
     }
+    // The size of the file itself: an odd composition size loses its last column or row (see evenCrop).
+    const asked = [Math.round(width * scale), Math.round(height * scale)]; const made = videoSize(out) || asked;
+    if (made[0] < asked[0] || made[1] < asked[1]) log(`the video is ${made[0]}×${made[1]}, not ${asked[0]}×${asked[1]}: ${enc.format.label} needs an even ${made[0] < asked[0] && made[1] < asked[1] ? 'width and height' : made[0] < asked[0] ? 'width' : 'height'}, so the last ${made[0] < asked[0] && made[1] < asked[1] ? 'column and row' : made[0] < asked[0] ? 'column' : 'row'} of pixels is left out`);
     log(`done in ${((Date.now() - t0) / 1000).toFixed(1)}s (capture ${tCapture.toFixed(1)}s${reused ? `, ${reused} unchanged frames reused` : ''}) → ${out}`);
-    return { out, frames, fps, width: Math.round(width * scale), height: Math.round(height * scale), duration: outDur, range: r0 || r1 !== info.duration ? { start: r0, end: r1 } : null, format, label: enc.format.label, workers: ws.length, silent };
+    return { out, frames, fps, width: made[0], height: made[1], duration: outDur, range: r0 || r1 !== info.duration ? { start: r0, end: r1 } : null, format, label: enc.format.label, workers: ws.length, silent };
   } finally {
     shut = true;
     for (const ff of ffs) { try { ff.stdin?.destroy(); } catch {} try { if (ff.exitCode === null) ff.kill('SIGKILL'); } catch {} }
