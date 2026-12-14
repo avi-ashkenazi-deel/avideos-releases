@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Export: no more black band along the bottom of the video on a Mac. A 1080-high video did not fit Chrome's hidden window on a laptop screen, so the bottom of every frame was missing. Frames are now checked and captured whole, whatever the screen size (the frames attached to notes too)
 - Drawing: a line fades one second after you draw it once the video moves on, in Review and in Studio. It stays while you are paused on its frame, comes back when you return to that moment, and is still sent with the note. Saved drawings replay the same way
 - Transcripts: footage with sound is transcribed on your Mac (Apple speech recognition; nothing is uploaded). The Transcript tab follows the playhead; tick lines and Remove asks the agent to cut them; Audit asks it to check the video for NDA, legal and confidential content
 - Times in the agent's replies are clickable

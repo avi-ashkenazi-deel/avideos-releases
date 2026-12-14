@@ -7,6 +7,7 @@ import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { parseProject, clipsAt, detectProject, describeClip, parseAttrs, updateClip, createProject } from '../lib/composition.mjs';
 import { buildPrompt, describeDrawing } from '../lib/prompt.mjs';
+import { fitCapture, launchBrowser, loadPlaywright } from '../lib/render.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const example = path.join(here, '..', 'examples', 'launch');
@@ -232,4 +233,31 @@ test('a drawn line belongs to its moment: full while fresh, gone a second after,
   assert.equal(strokeAlpha(pen, 2), 0, 'not shown before its moment');
   const paused = { tool: 'rect', points: [[0.1, 0.1, 7], [0.5, 0.5, 7]] };
   assert.equal(strokeAlpha(paused, 7), 1, 'a line drawn on a paused frame stays while the video is paused there');
+});
+
+test('a frame is captured whole when the browser window is shorter than the composition (a Mac screen)', { skip: !loadPlaywright() && 'Playwright is not installed' }, async (t) => {
+  const W = 640, H = 480;
+  const browser = await launchBrowser(loadPlaywright());
+  try {
+    const page = await browser.newPage({ viewport: { width: 320, height: 240 }, deviceScaleFactor: 1 });
+    await page.goto('data:text/html,' + encodeURIComponent(`<!doctype html><html><head><style>html,body{margin:0;background:#000;overflow:hidden}#stage{width:${W}px;height:${H}px;background:#fff}</style></head><body><div id="stage"></div></body></html>`));
+    await page.setViewportSize({ width: W, height: H });
+    const cdp = await page.context().newCDPSession(page);
+    const paint = (c) => page.evaluate((c) => { document.getElementById('stage').style.background = c; }, c);
+    const corner = async (fit) => { const one = async (c) => { await paint(c); return (await cdp.send('Page.captureScreenshot', { format: 'png', clip: { x: W - 4, y: H - 4, width: 4, height: 4, scale: fit.clipScale }, ...(fit.beyond ? { captureBeyondViewport: true } : {}) })).data; }; return (await one('#fff')) !== (await one('#000')); };
+    const plain = { clipScale: 1, beyond: false };
+    assert.equal(await corner(plain), true, 'with a window that fits, the bottom-right corner of the frame is drawn');
+    assert.deepEqual(await fitCapture(page, cdp, { width: W, height: H, scale: 1 }), { clipScale: 1, pinned: false, beyond: false, cut: false }, 'nothing changes when frames are already whole');
+    // Make the real window shorter than the page, as a laptop screen does on a Mac.
+    const { windowId } = await cdp.send('Browser.getWindowForTarget');
+    await cdp.send('Browser.setWindowBounds', { windowId, bounds: { width: W, height: 300 } }); await page.waitForTimeout(500);
+    if (await corner(plain)) return t.skip('this browser draws beyond its window, so the cut cannot be simulated here');
+    const fit = await fitCapture(page, cdp, { width: W, height: H, scale: 1 });
+    assert.equal(fit.cut, false, 'the frame is whole again'); assert.ok(fit.pinned, 'by pinning the page size');
+    assert.equal(await corner(fit), true, 'the bottom-right corner is drawn');
+    const full = Buffer.from((await cdp.send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: W, height: H, scale: fit.clipScale }, ...(fit.beyond ? { captureBeyondViewport: true } : {}) })).data, 'base64');
+    assert.deepEqual([full.readUInt32BE(16), full.readUInt32BE(20)], [W, H], 'at the composition size');
+    assert.deepEqual(await fitCapture(page, cdp, { width: W, height: H, scale: 1 }, fit), fit, 'checking again changes nothing');
+    assert.equal(await page.$('#__vd_fit'), null, 'the probe leaves nothing on the page');
+  } finally { await browser.close(); }
 });

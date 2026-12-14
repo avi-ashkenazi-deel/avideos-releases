@@ -25,6 +25,58 @@ export async function launchBrowser(pw) {
   return pw.chromium.launch();
 }
 
+// A frame is a screenshot of the page, and Chrome draws the page into a real (hidden) window. A window cannot be
+// taller than the screen it is on, and Chrome's own toolbar takes part of it: on a MacBook a 1080-high composition
+// does not fit, and the rows that do not fit come back black (a black band along the bottom of the whole video).
+// fitCapture checks, on this machine, that a capture holds the whole composition. If it does not, it switches to a
+// way that does and checks again: first pin the page size so it no longer follows the window, then also ask Chrome
+// to capture beyond the window. Nothing changes on machines where frames are already whole.
+// Returns how to capture: { clipScale, pinned, beyond, cut }. Pass the previous result to re-check cheaply.
+// If the check itself fails, capturing carries on as before.
+export const fitCapture = (page, cdp, size, prev = null) => checkFit(page, cdp, size, prev).catch(() => prev || { clipScale: size.scale || 1, pinned: false, beyond: false, cut: false });
+async function checkFit(page, cdp, { width, height, scale = 1 }, prev) {
+  const fit = prev ? { ...prev } : { clipScale: scale, pinned: false, beyond: false, cut: false };
+  const shot = (clip) => cdp.send('Page.captureScreenshot', { format: 'png', clip: { ...clip, scale: fit.clipScale }, ...(fit.beyond ? { captureBeyondViewport: true } : {}) }).then((r) => Buffer.from(r.data, 'base64'));
+  const cover = (color) => page.evaluate(([c, w, h]) => {
+    let el = document.getElementById('__vd_fit');
+    if (!c) return void el?.remove();
+    if (!el) { el = document.createElement('div'); el.id = '__vd_fit'; el.style.cssText = `position:absolute;left:0;top:0;width:${w}px;height:${h}px;z-index:2147483647;pointer-events:none`; document.documentElement.append(el); }
+    el.style.background = c;
+  }, [color, width, height]);
+  // Is the bottom-right corner of the frame really drawn? Cover the frame white, then black: a corner Chrome did not draw looks the same both times.
+  const corner = { x: width - 4, y: height - 4, width: 4, height: 4 };
+  const whole = async () => { try { await cover('#fff'); const a = await shot(corner); await cover('#000'); const b = await shot(corner); return !a.equals(b); } finally { await cover(null).catch(() => {}); } };
+  // The image must come out width × scale wide. Depending on how the page size was set, Chrome applies the device scale itself or leaves it to the clip.
+  const calibrate = async () => {
+    for (let i = 0; i < 2; i++) {
+      const got = (await shot({ x: 0, y: 0, width, height: 2 })).readUInt32BE(16), want = Math.round(width * scale);
+      if (!got || Math.abs(got - want) <= 1) return;
+      fit.clipScale = Math.abs(got / want - scale) < 0.01 ? fit.clipScale / scale : fit.clipScale * want / got;
+    }
+  };
+  if (await whole()) return { ...fit, cut: false };
+  if (!fit.pinned) {
+    await cdp.send('Emulation.setDeviceMetricsOverride', { mobile: false, width, height, screenWidth: width, screenHeight: height, deviceScaleFactor: scale, screenOrientation: { angle: 0, type: 'landscapePrimary' }, dontSetVisibleSize: true });
+    fit.pinned = true; await calibrate();
+    if (await whole()) return { ...fit, cut: false };
+  }
+  if (!fit.beyond) {
+    fit.beyond = true; await calibrate();
+    if (await whole()) return { ...fit, cut: false };
+    fit.beyond = false; await calibrate(); // it did not help: do not keep resizing the page for every frame
+  }
+  return { ...fit, cut: true };
+}
+const fitNote = (fit, w, h) => (fit.cut
+  ? `⚠ Chrome could not draw the whole ${w}×${h} frame on this screen: the bottom or right edge of the video will be black. A larger display avoids it.`
+  : fit.pinned ? `this screen is too small for Chrome to show a ${w}×${h} page, so frames are captured ${fit.beyond ? 'beyond the window' : 'at a fixed page size'} (they are complete)` : null);
+// Test hook: VD_MAX_WINDOW_H=700 makes the browser's real window that short, the way a laptop screen does on a Mac.
+async function squeezeWindow(page, cdp) {
+  const max = Number(process.env.VD_MAX_WINDOW_H); if (!max) return;
+  const { windowId, bounds } = await cdp.send('Browser.getWindowForTarget');
+  if (bounds.height > max) { await cdp.send('Browser.setWindowBounds', { windowId, bounds: { width: bounds.width, height: max } }); await page.waitForTimeout(400); }
+}
+
 function hasAudioStream(file) {
   const r = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=codec_type', '-of', 'csv=p=0', file], { encoding: 'utf8' });
   return r.status === 0 && /audio/.test(r.stdout);
@@ -69,10 +121,15 @@ export async function renderProject({ pageUrl, dir, assetsDir = null, out, fps: 
       return vids.filter((v) => v.error || !v.videoWidth).map((v) => ({ id: v.id || null, src: v.getAttribute('src'), error: v.error ? v.error.code : null }));
     });
     if (first) for (const b of bad) log(`⚠ video ${b.id ? '#' + b.id + ' ' : ''}(${String(b.src).replace(/[?&]vdrender=1.*$/, '')}) ${b.error ? `failed to load (error ${b.error})` : 'has no picture'}: it will render as black. Check the file exists and plays in Chrome.`);
-    return { browser, page, cdp, info };
+    await squeezeWindow(page, cdp);
+    const fit = await fitCapture(page, cdp, { width: info.width, height: info.height, scale });
+    if (first && fitNote(fit, info.width, info.height)) log(fitNote(fit, info.width, info.height));
+    return { browser, page, cdp, info, fit };
   };
   // CDP ignores the page's device scale unless the clip says so: pass it explicitly (1.5× → 1080p from 720p, 3× → 4K).
-  const capture = async (w) => { const clip = { x: 0, y: 0, width: w.info.width, height: w.info.height, scale }; const { data } = await w.cdp.send('Page.captureScreenshot', type === 'jpeg' ? { format: 'jpeg', quality: 90, clip } : { format: 'png', clip }); return Buffer.from(data, 'base64'); };
+  const capture = async (w) => { const clip = { x: 0, y: 0, width: w.info.width, height: w.info.height, scale: w.fit.clipScale }; const { data } = await w.cdp.send('Page.captureScreenshot', { ...(type === 'jpeg' ? { format: 'jpeg', quality: 90 } : { format: 'png' }), clip, ...(w.fit.beyond ? { captureBeyondViewport: true } : {}) }); return Buffer.from(data, 'base64'); };
+  // Checked again before each chunk: a window can shrink mid-render (a display unplugged, the lid closed).
+  const refit = async (w) => { const was = w.fit; w.fit = await fitCapture(w.page, w.cdp, { width: w.info.width, height: w.info.height, scale }, was); if ((w.fit.cut && !was.cut) || (w.fit.pinned && !was.pinned)) log(fitNote(w.fit, w.info.width, w.info.height)); };
 
   try {
     // Start the likely number of workers right away (they load in parallel); extras are closed once we know the frame count.
@@ -112,6 +169,7 @@ export async function renderProject({ pageUrl, dir, assetsDir = null, out, fps: 
       fs.mkdirSync(out, { recursive: true });
       await Promise.all(ws.map(async (w) => {
         for (let c = take(); c; c = take()) {
+          await refit(w);
           if (r0 + c.a / fps > 0) await w.page.evaluate(([tt, f]) => window.__videditor.warmup(tt, f), [r0 + c.a / fps, fps]);
           for (let i = c.a; i < c.b; i++) { const t = r0 + i / fps; await w.page.evaluate((tt) => window.__videditor.seekForCapture(tt), t); fs.writeFileSync(path.join(out, `frame-${String(i + 1).padStart(5, '0')}.png`), await capture(w)); tick(t); }
         }
@@ -136,6 +194,7 @@ export async function renderProject({ pageUrl, dir, assetsDir = null, out, fps: 
       const ffDone = new Promise((resolve, reject) => { ff.on('close', (code) => (code === 0 ? resolve() : reject(new Error(`ffmpeg exited ${code}: ${ffErr.trim().split('\n').slice(-3).join(' | ')}`)))); ff.on('error', reject); });
       ffDone.catch(() => {}); // awaited later; a chunk cut short (stop, page error) must not become an unhandled rejection
       const write = (buf) => new Promise((resolve, reject) => { if (!ff.stdin.writable) return reject(new Error('ffmpeg closed early: ' + ffErr.trim().split('\n').slice(-2).join(' | '))); if (ff.stdin.write(buf)) resolve(); else ff.stdin.once('drain', resolve); });
+      await refit(w);
       if (r0 + a / fps > 0) await w.page.evaluate(([tt, f]) => window.__videditor.warmup(tt, f), [r0 + a / fps, fps]);
       let prev = null;
       for (let i = a; i < b; i++) {
@@ -196,11 +255,18 @@ export async function captureFrame({ pageUrl, t, width = 1280 }) {
     await page.waitForFunction(() => !!window.__videditor, null, { timeout: 15000 });
     const info = await page.evaluate(() => window.__videditor.info());
     await page.setViewportSize({ width: info.width, height: info.height });
-    lp = { browser, page, info, timer: null }; livePages.set(pageUrl, lp);
-  } else { await lp.page.reload({ waitUntil: 'load' }).catch(() => {}); await lp.page.waitForFunction(() => !!window.__videditor, null, { timeout: 15000 }); lp.info = await lp.page.evaluate(() => window.__videditor.info()); }
+    const cdp = await page.context().newCDPSession(page); await squeezeWindow(page, cdp);
+    lp = { browser, page, cdp, info, fit: null, timer: null }; livePages.set(pageUrl, lp);
+  } else {
+    await lp.page.reload({ waitUntil: 'load' }).catch(() => {}); await lp.page.waitForFunction(() => !!window.__videditor, null, { timeout: 15000 });
+    const info = await lp.page.evaluate(() => window.__videditor.info());
+    if (info.width !== lp.info.width || info.height !== lp.info.height) { await lp.page.setViewportSize({ width: info.width, height: info.height }); lp.fit = null; }
+    lp.info = info;
+  }
   clearTimeout(lp.timer); lp.timer = setTimeout(async () => { livePages.delete(pageUrl); await lp.browser.close().catch(() => {}); }, 90 * 1000); lp.timer.unref?.();
+  lp.fit = await fitCapture(lp.page, lp.cdp, { width: lp.info.width, height: lp.info.height, scale: 1 }, lp.fit);
   await lp.page.evaluate((tt) => window.__videditor.seekAndSettle(tt), Math.max(0, Math.min(lp.info.duration, t)));
   const scale = Math.min(1, width / lp.info.width);
-  const buf = await lp.page.screenshot({ type: 'jpeg', quality: 90, clip: { x: 0, y: 0, width: lp.info.width, height: lp.info.height }, scale: 'css' });
-  return { buf, info: lp.info, scale };
+  const { data } = await lp.cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 90, clip: { x: 0, y: 0, width: lp.info.width, height: lp.info.height, scale: lp.fit.clipScale }, ...(lp.fit.beyond ? { captureBeyondViewport: true } : {}) });
+  return { buf: Buffer.from(data, 'base64'), info: lp.info, scale };
 }
