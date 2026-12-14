@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- New app icon (the reel, the cleaver and the cut film strip, on cream): in the top bar, on the browser tab and for the Mac app
 - Export: no more black videos when footage does not load in the render. A clip that fails is loaded again; if its render copy will not play, the file the preview plays is used (same picture, a slower render); a damaged render copy is made again. A clip that still fails says why (what the ChopChop server answered, what the browser said), with clips that fail for the same reason on one line instead of one line each. If none of the clips load, the render stops at once and says why, instead of taking minutes to make a black video with sound
 - Export: the render log names the browser that rendered (Google Chrome, Edge, ChopChop's own Chrome), and a page error that repeats for every clip is logged once, with the file it was for
 - Export: a video that comes out without sound now says why, every time: in the "ready" notice, in the chat, in the version notes and on the sound button in Review ("No sound"). The reasons: sound turned off for the render, turned off for the project in `videditor.json`, all the footage muted in the composition, no sound clip on the timeline, or sound that could not be used. The Render window says it before you render ("Sound from talk.mp4, music.wav" or "This render will have no sound: …")

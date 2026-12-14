@@ -866,6 +866,7 @@ const server = http.createServer(async (req, res) => {
       }
       return await serveMedia(req, res, abs, url); // awaited: a failure must answer 500, not leave the <video> waiting
     }
+    if (url.pathname === '/favicon.ico') return serveFile(req, res, path.join(ROOT, 'img', 'icon.png')); // pages without their own icon link (a composition) ask for this one
     let rel = decodeURIComponent(url.pathname); if (rel === '/' || rel === '') rel = '/index.html';
     const abs = path.resolve(ROOT, '.' + rel);
     if (!abs.startsWith(ROOT) || abs.startsWith(DATA) || /\/(server|mcp|cli)\.mjs$|\/lib\/|\/tests\/|\/projects\/|\/node_modules\//.test(abs)) return err(res, 404, 'Not found');
