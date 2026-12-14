@@ -163,7 +163,7 @@ function trackRender(prj, job, source) {
     const p = store.project(prj.id); if (!p) return;
     const vs = store.versions(p.id); const made = job.batch ? job.batch.filter((x) => typeof x === 'string' && x.startsWith('ver_')).map((id) => vs.find((v) => v.id === id)?.label).filter(Boolean) : (job.versionId ? [vs.find((v) => v.id === job.versionId)?.label].filter(Boolean) : []);
     if (job.ok && p.revealOnRender !== false) { const ids = job.batch ? job.batch.filter((x) => typeof x === 'string' && x.startsWith('ver_')) : (job.versionId ? [job.versionId] : []); const v = ids.length ? vs.find((x) => x.id === ids[ids.length - 1]) : null; revealFile(v ? (v.renderPath && fs.existsSync(v.renderPath) ? v.renderPath : v.filePath) : job.folder); }
-    p.chat = p.chat || []; p.chat.push({ role: 'agent', system: true, text: job.stopped ? `⏹ ${source === 'auto' ? 'Auto-render' : 'Render'} stopped: ${job.stopped}` : job.ok ? `✅ ${source === 'auto' ? 'Auto-rendered' : 'Rendered'} ${made.length ? made.join(', ') : (job.folder ? 'PNG sequence' : 'nothing new')}${(() => { const w = job.lines.filter((x) => x.type === 'log' && x.text.startsWith('⚠')); return w.length ? ` · ⚠ ${w.map((x) => x.text.slice(2, 120)).join(' · ')}` : ''; })()}${(() => { const q = job.lines.filter((x) => x.type === 'log' && x.text.startsWith('no sound: ')).map((x) => x.text)[0]; return q && !job.lines.some((x) => x.type === 'log' && x.text.startsWith('⚠') && x.text.includes(q.slice(10, 50))) ? ` · 🔇 ${q.slice(0, 220)}` : ''; })()}` : `⚠️ ${source === 'auto' ? 'Auto-render' : 'Render'} failed: ${(job.lines.filter((x) => x.type === 'log').slice(-1)[0]?.text || 'see the log').slice(0, 200)}`, at: new Date().toISOString(), renderJobId: job.id, versionId: job.versionId || null }); store.save();
+    p.chat = p.chat || []; p.chat.push({ role: 'agent', system: true, text: job.stopped ? `⏹ ${source === 'auto' ? 'Auto-render' : 'Render'} stopped: ${job.stopped}` : job.ok ? `✅ ${source === 'auto' ? 'Auto-rendered' : 'Rendered'} ${made.length ? made.join(', ') : (job.folder ? 'PNG sequence' : 'nothing new')}${(() => { const w = job.lines.filter((x) => x.type === 'log' && x.text.startsWith('⚠')); return w.length ? ` · ⚠ ${w.map((x) => x.text.slice(2, 320)).join(' · ')}` : ''; })()}${(() => { const o = job.lines.find((x) => x.type === 'log' && x.text.startsWith('the render copy of ')); return o ? ` · ℹ️ ${o.text.slice(0, 320)}` : ''; })()}${(() => { const q = job.lines.filter((x) => x.type === 'log' && x.text.startsWith('no sound: ')).map((x) => x.text)[0]; return q && !job.lines.some((x) => x.type === 'log' && x.text.startsWith('⚠') && x.text.includes(q.slice(10, 50))) ? ` · 🔇 ${q.slice(0, 220)}` : ''; })()}` : `⚠️ ${source === 'auto' ? 'Auto-render' : 'Render'} failed: ${(job.lines.filter((x) => x.type === 'log').slice(-1)[0]?.text || 'see the log').replace(/^failed: /, '').slice(0, 400)}`, at: new Date().toISOString(), renderJobId: job.id, versionId: job.versionId || null }); store.save();
   };
   job.listeners.add(l);
   if (job.done) l(null);
@@ -854,7 +854,7 @@ const server = http.createServer(async (req, res) => {
     if (pf) {
       const prj = store.project(pf[1]); if (!prj?.dir) return err(res, 404, 'Not found');
       const relPath = decodeURIComponent(pf[2] || 'index.html');
-      if (/^library\//.test(relPath)) { if (!prj.assetsDir) return err(res, 404, 'No asset folder linked'); const la = safePath(prj.assetsDir, relPath.slice('library/'.length)); if (!la) return err(res, 403, 'Forbidden'); return serveMedia(req, res, la, url); }
+      if (/^library\//.test(relPath)) { if (!prj.assetsDir) return err(res, 404, 'No asset folder linked'); const la = safePath(prj.assetsDir, relPath.slice('library/'.length)); if (!la) return err(res, 403, 'Forbidden'); return await serveMedia(req, res, la, url); }
       const abs = safePath(prj.dir, relPath); if (!abs) return err(res, 403, 'Forbidden');
       if (url.searchParams.get('runtime') === '1' && /\.html?$/i.test(abs)) {
         // Serve the composition with the seekable runtime injected (Studio preview and renderer).
@@ -864,14 +864,15 @@ const server = http.createServer(async (req, res) => {
         if (!/data-real-time\b/.test(html)) { const clock = '<script src="/engine/clock.js"></script>'; html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (m) => m + clock) : clock + html; }
         return send(res, 200, html, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
       }
-      return serveMedia(req, res, abs, url);
+      return await serveMedia(req, res, abs, url); // awaited: a failure must answer 500, not leave the <video> waiting
     }
     let rel = decodeURIComponent(url.pathname); if (rel === '/' || rel === '') rel = '/index.html';
     const abs = path.resolve(ROOT, '.' + rel);
     if (!abs.startsWith(ROOT) || abs.startsWith(DATA) || /\/(server|mcp|cli)\.mjs$|\/lib\/|\/tests\/|\/projects\/|\/node_modules\//.test(abs)) return err(res, 404, 'Not found');
     return serveFile(req, res, abs);
   } catch (e) {
-    console.error(e); return err(res, 500, e.message || 'Server error');
+    console.error(e); if (res.headersSent) return res.destroy(); // part of a file already went out: cut it, the browser reports a broken load
+    return err(res, 500, e.message || 'Server error');
   }
 });
 

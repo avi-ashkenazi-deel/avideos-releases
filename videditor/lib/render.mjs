@@ -19,10 +19,11 @@ export function loadPlaywright() {
 
 export async function launchBrowser(pw) {
   // The Mac app ships its own headless Chrome (VIDEDITOR_CHROME); a developer checkout uses installed Chrome/Edge.
-  if (process.env.VIDEDITOR_CHROME) return pw.chromium.launch({ executablePath: process.env.VIDEDITOR_CHROME });
-  try { return await pw.chromium.launch({ channel: 'chrome' }); } catch {}
-  try { return await pw.chromium.launch({ channel: 'msedge' }); } catch {}
-  return pw.chromium.launch();
+  const as = (kind) => (b) => { b.vdKind = kind; return b; }; // which browser it is, for the render log
+  if (process.env.VIDEDITOR_CHROME) return pw.chromium.launch({ executablePath: process.env.VIDEDITOR_CHROME }).then(as('ChopChop\'s own Chrome'));
+  try { return await pw.chromium.launch({ channel: 'chrome' }).then(as('Google Chrome')); } catch {}
+  try { return await pw.chromium.launch({ channel: 'msedge' }).then(as('Microsoft Edge')); } catch {}
+  return pw.chromium.launch().then(as('Playwright\'s Chromium (Google Chrome was not found)'));
 }
 
 // A frame is a screenshot of the page, and Chrome draws the page into a real (hidden) window. A window cannot be
@@ -126,6 +127,66 @@ export function silentReason(sound, { audio = true, acodec = true, offWhy = null
 }
 
 /**
+ * Every <video> clip must load in the render browser, or it renders as black frames. checkFootage waits for each
+ * one, and for a clip that failed it finds out why (what the server answered, what the browser said), loads it
+ * again, and if its render copy still does not load, falls back to the file the preview plays.
+ * Returns { total, bad: [{ id, src, name, why, blank }], plain: [{ name, why }], h264 }. bad is what is still black
+ * after all that; blank marks a file that loads but has no picture (sound only), which is not a failed load.
+ */
+export async function checkFootage(page, { wait = 60000, retryWait = 20000 } = {}) {
+  const r = await page.evaluate(async ([wait, retryWait]) => {
+    const T = window.__vdClock?.native.setTimeout || setTimeout;
+    const vids = [...document.querySelectorAll('video')];
+    const settle = (v, ms) => (v.readyState >= 1 || v.error ? null : new Promise((res) => { v.addEventListener('loadedmetadata', res, { once: true }); v.addEventListener('error', res, { once: true }); T(res, ms); }));
+    const isBad = (v) => !!v.error || !v.videoWidth;
+    const name = (v) => `${v.id ? '#' + v.id + ' ' : ''}(${String(v.getAttribute('src') || v.currentSrc || '').replace(/[?&]vdrender=1.*$/, '')})`;
+    // What the server answers for this clip, asked the way the <video> asks.
+    const ask = async (v) => {
+      const url = v.currentSrc || v.src; if (!url) return { none: true };
+      const ac = new AbortController(); T(() => ac.abort(), 15000);
+      try {
+        const res = await fetch(url, { headers: { Range: 'bytes=0-255' }, cache: 'no-store', signal: ac.signal });
+        const out = { status: res.status, type: (res.headers.get('content-type') || '').split(';')[0] };
+        if (res.status >= 400) { const t = (await res.text()).slice(0, 300); try { out.said = JSON.parse(t).error || t; } catch { out.said = t.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160); } } else { await res.arrayBuffer(); }
+        return out;
+      } catch (e) { return { net: ac.signal.aborted ? 'no answer in 15 seconds' : String(e?.message || e) }; }
+    };
+    const state = async (v) => ({ code: v.error?.code || null, said: v.error?.message || '', ready: v.readyState, ...(await ask(v)) });
+    await Promise.all(vids.map((v) => settle(v, wait)));
+    let bad = vids.filter(isBad); const plain = [];
+    const first = new Map(await Promise.all(bad.map(async (v) => [v, await state(v)])));
+    if (bad.length) { // once more, in case it was a hiccup (a busy machine, a dropped connection)
+      for (const v of bad) { try { v.load(); } catch {} }
+      await Promise.all(bad.map((v) => settle(v, retryWait))); bad = bad.filter(isBad);
+    }
+    const copies = bad.filter((v) => /[?&]vdrender=1/.test(v.getAttribute('src') || ''));
+    if (copies.length) { // the render copy does not load: use the file the preview plays (slower to seek, same picture)
+      for (const v of copies) { v.setAttribute('src', v.getAttribute('src').replace(/[?&]vdrender=1(&(fps|w|h)=[^&]*)*/, '')); v.preload = 'auto'; try { v.load(); } catch {} }
+      await Promise.all(copies.map((v) => settle(v, retryWait)));
+      for (const v of copies) if (!isBad(v)) plain.push({ name: name(v), first: first.get(v) });
+      bad = bad.filter(isBad);
+    }
+    return { total: vids.length, plain, h264: document.createElement('video').canPlayType('video/mp4; codecs="avc1.42E01E"') !== '', bad: await Promise.all(bad.map(async (v) => ({ id: v.id || null, name: name(v), src: v.getAttribute('src'), ...(await state(v)) }))) };
+  }, [wait, retryWait]);
+  return { total: r.total, h264: r.h264, plain: r.plain.map((p) => ({ name: p.name, why: whyNotLoaded(p.first || {}, r.h264) })), bad: r.bad.map((b) => ({ id: b.id, src: b.src, name: b.name, why: whyNotLoaded(b, r.h264), blank: !b.code && !b.net && !b.none && !(b.status >= 400) && b.ready >= 1 })) };
+}
+/** One clause on why a clip did not load, from what the server answered and what the browser reported. */
+export function whyNotLoaded(s, h264 = true) {
+  if (s.none) return 'it has no file (no src)';
+  if (s.net) return `the ChopChop server did not answer for it (${s.net})`;
+  if (s.status >= 400) return `the ChopChop server answered ${s.status}${s.said ? ` (${s.said})` : ''}`;
+  if (!s.code) return s.ready >= 1 ? 'the file has no picture in it (sound only)' : 'it did not load in time';
+  const said = s.said ? `: ${s.said}` : ` (error ${s.code})`;
+  if (s.code === 2) return `the connection to the ChopChop server broke while it loaded${said}`;
+  return `the file arrives${s.type ? ` (${s.type})` : ''}, but the render browser cannot play it${said}${h264 ? '' : '. This browser cannot play H.264 at all'}`;
+}
+/** The ⚠ lines for clips that stay black, clips with the same reason on one line. */
+export function footageWarnings(bad, { stopped = false } = {}) {
+  const by = new Map(); for (const b of bad) by.set(b.why, [...(by.get(b.why) || []), b.name]);
+  return [...by].map(([why, names]) => `⚠ ${names.length === 1 ? `video ${names[0]}` : `${names.length} video clips (${names.slice(0, 3).join(', ')}${names.length > 3 ? ` and ${names.length - 3} more` : ''})`} ${stopped ? 'did not load' : 'will render as black'}: ${why}.`);
+}
+
+/**
  * renderProject({ pageUrl, dir, out, fps, quality, workers, onProgress, onLog })
  * pageUrl: the composition served with the clock + runtime injected (…/index.html?runtime=1&render=1)
  *
@@ -146,28 +207,32 @@ export async function renderProject({ pageUrl, dir, assetsDir = null, out, fps: 
   if (enc.alpha) pageUrl += (pageUrl.includes('?') ? '&' : '?') + 'alpha=1';
   const type = quality === 'high' || enc.alpha || format === 'gif' || format === 'mov-prores' || format === 'png-seq' ? 'png' : 'jpeg';
 
-  const opened = []; const ffs = []; const parts = [];
+  const opened = []; const ffs = []; const parts = []; let shut = false;
   const openWorker = async (first) => {
     const browser = await launchBrowser(pw); opened.push(browser);
+    if (shut) { await browser.close().catch(() => {}); throw new Error('stopped'); } // the render ended while this browser was starting
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: scale });
-    if (first) { page.on('pageerror', (e) => log(`page error: ${e.message}`)); page.on('console', (m) => { if (m.type() === 'error') log(`console: ${m.text().slice(0, 200)}`); }); }
+    // The first page's errors go to the render log, each kind once (44 clips that fail the same way are one line, with the first address).
+    if (first) { const seen = new Set(); page.on('pageerror', (e) => log(`page error: ${e.message}`)); page.on('console', (m) => { if (m.type() !== 'error') return; const text = m.text().slice(0, 200); if (seen.has(text)) return; seen.add(text); const at = (() => { try { return decodeURIComponent(new URL(m.location().url).pathname.replace(/^\/project-files\/[^/]+\//, '')); } catch { return ''; } })(); log(`console: ${text}${at ? ` (${at})` : ''}`); }); }
     await page.goto(pageUrl, { waitUntil: 'load' });
     await page.waitForFunction(() => !!window.__videditor, null, { timeout: 15000 });
     const info = await page.evaluate(() => window.__videditor.info());
     await page.setViewportSize({ width: info.width, height: info.height });
     const cdp = await page.context().newCDPSession(page);
     if (enc.alpha) await cdp.send('Emulation.setDefaultBackgroundColorOverride', { color: { r: 0, g: 0, b: 0, a: 0 } });
-    // Every <video> clip must decode, or it renders as black frames. Wait for metadata, then report failures.
-    const bad = await page.evaluate(async () => {
-      const vids = [...document.querySelectorAll('video')];
-      await Promise.all(vids.map((v) => (v.readyState >= 1 || v.error ? null : new Promise((r) => { v.addEventListener('loadedmetadata', r, { once: true }); v.addEventListener('error', r, { once: true }); (window.__vdClock?.native.setTimeout || setTimeout)(r, 60000); }))));
-      return vids.filter((v) => v.error || !v.videoWidth).map((v) => ({ id: v.id || null, src: v.getAttribute('src'), error: v.error ? v.error.code : null }));
-    });
-    if (first) for (const b of bad) log(`⚠ video ${b.id ? '#' + b.id + ' ' : ''}(${String(b.src).replace(/[?&]vdrender=1.*$/, '')}) ${b.error ? `failed to load (error ${b.error})` : 'has no picture'}: it will render as black. Check the file exists and plays in Chrome.`);
+    // Every <video> clip must load, or it renders as black frames: retried, then reported with the reason.
+    const footage = await checkFootage(page);
+    if (first) {
+      if (footage.plain.length) log(`the render copy of ${footage.plain.length === 1 ? footage.plain[0].name : `${footage.plain.length} clips`} did not load (${footage.plain[0].why}), so the original file${footage.plain.length === 1 ? ' is' : 's are'} used: same picture, a slower render`);
+      // Every clip black is never the video anyone wants: stop now and say why, instead of minutes of black frames.
+      const none = footage.total > 1 && footage.bad.filter((b) => !b.blank).length === footage.total;
+      for (const line of footageWarnings(footage.bad, { stopped: none })) log(line);
+      if (none) throw new Error(`none of the ${footage.total} video clips load in the render browser (${browser.vdKind || 'Chrome'} ${browser.version()}), so the render was stopped instead of making a black video. Why: ${footage.bad[0].why}.`);
+    }
     await squeezeWindow(page, cdp);
     const fit = await fitCapture(page, cdp, { width: info.width, height: info.height, scale });
     if (first && fitNote(fit, info.width, info.height)) log(fitNote(fit, info.width, info.height));
-    return { browser, page, cdp, info, fit };
+    return { browser, page, cdp, info, fit, black: footage.bad.length };
   };
   // CDP ignores the page's device scale unless the clip says so: pass it explicitly (1.5× → 1080p from 720p, 3× → 4K).
   const capture = async (w) => { const clip = { x: 0, y: 0, width: w.info.width, height: w.info.height, scale: w.fit.clipScale }; const { data } = await w.cdp.send('Page.captureScreenshot', { ...(type === 'jpeg' ? { format: 'jpeg', quality: 90 } : { format: 'png' }), clip, ...(w.fit.beyond ? { captureBeyondViewport: true } : {}) }); return Buffer.from(data, 'base64'); };
@@ -179,7 +244,7 @@ export async function renderProject({ pageUrl, dir, assetsDir = null, out, fps: 
     const guess = format === 'gif' ? 1 : Math.max(1, Math.min(16, workersOpt === 'auto' || !workersOpt ? Math.max(1, Math.min(os.cpus().length - 1, 6)) : Number(workersOpt) || 1));
     const early = [openWorker(true), ...Array.from({ length: guess - 1 }, () => openWorker(false).catch(() => null))];
     const w0 = await early[0];
-    log(`browser: ${w0.browser.browserType().name()} ${w0.browser.version()}`);
+    log(`browser: ${w0.browser.vdKind || w0.browser.browserType().name()} ${w0.browser.version()}`);
     const info = w0.info;
     let fps = fpsOpt || info.fps || 30; if (format === 'gif') fps = Math.min(fps, 15);
     const width = info.width, height = info.height;
@@ -198,7 +263,10 @@ export async function renderProject({ pageUrl, dir, assetsDir = null, out, fps: 
 
     const ready = (await Promise.all(early.slice(1))).filter(Boolean);
     for (const extra of ready.splice(nWorkers - 1)) await extra.browser.close().catch(() => {});
-    const ws = [w0, ...ready, ...(await Promise.all(Array.from({ length: Math.max(0, nWorkers - 1 - ready.length) }, () => openWorker(false))))];
+    let ws = [w0, ...ready, ...(await Promise.all(Array.from({ length: Math.max(0, nWorkers - 1 - ready.length) }, () => openWorker(false))))];
+    // A browser that loaded less footage than the first one would put black stretches into the video: leave it out.
+    const lame = ws.filter((w) => w.black > w0.black);
+    if (lame.length) { ws = ws.filter((w) => w.black <= w0.black); for (const w of lame) await w.browser.close().catch(() => {}); log(`${lame.length} of the ${ws.length + lame.length} render browsers could not load all the footage and ${lame.length === 1 ? 'was' : 'were'} left out, so this render is slower`); }
     // Work queue: short chunks in film order; each worker takes the next free one, so busy and static
     // stretches even out. A worker's chunks only move forward in time, so its clock never runs backwards.
     // Each chunk starts with a keyframe, so fewer, longer chunks keep files small: about two per worker, at least 1 s.
@@ -285,6 +353,7 @@ export async function renderProject({ pageUrl, dir, assetsDir = null, out, fps: 
     log(`done in ${((Date.now() - t0) / 1000).toFixed(1)}s (capture ${tCapture.toFixed(1)}s${reused ? `, ${reused} unchanged frames reused` : ''}) → ${out}`);
     return { out, frames, fps, width: Math.round(width * scale), height: Math.round(height * scale), duration: outDur, range: r0 || r1 !== info.duration ? { start: r0, end: r1 } : null, format, label: enc.format.label, workers: ws.length, silent };
   } finally {
+    shut = true;
     for (const ff of ffs) { try { ff.stdin?.destroy(); } catch {} try { if (ff.exitCode === null) ff.kill('SIGKILL'); } catch {} }
     for (const p of parts) { try { fs.unlinkSync(p); } catch {} }
     await Promise.all(opened.map((b) => b.close().catch(() => {})));

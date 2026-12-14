@@ -52,7 +52,7 @@ export function ensureProxy(cacheDir, file, { onLog } = {}) {
   const tmp = out.replace(/\.mp4$/, `.part-${process.pid}.mp4`);
   onLog?.(`making a browser-safe copy of ${path.basename(file)} (${reason} → H.264)…`);
   const p = new Promise((resolve) => {
-    const ff = spawn('ffmpeg', ['-y', '-v', 'error', '-i', file, '-map', '0:v:0', '-map', '0:a:0?', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '16', '-pix_fmt', 'yuv420p', '-g', '15', '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', tmp]);
+    let ff; try { ff = spawn('ffmpeg', ['-y', '-v', 'error', '-i', file, '-map', '0:v:0', '-map', '0:a:0?', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '16', '-pix_fmt', 'yuv420p', '-g', '15', '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', tmp]); } catch (e) { onLog?.(`could not convert ${path.basename(file)}: ${e.message}`); return resolve(null); } // some spawn failures throw instead of emitting 'error'
     let errText = ''; ff.stderr.on('data', (d) => { errText = (errText + d).slice(-2000); });
     ff.on('error', () => resolve(null));
     ff.on('close', (code) => {
@@ -70,6 +70,16 @@ export function ensureProxy(cacheDir, file, { onLog } = {}) {
 // Chrome seeks these in ~30 ms instead of up to half a second per frame for long-GOP camera or screen
 // recordings. Used only while rendering; cached, so later renders of the same footage start at once.
 const renderInflight = new Map();
+// A cached copy that is cut short or empty (a full disk, a crash) would be black in every later render: look at
+// each one once per run. "Could not look" (ffprobe did not start) counts as fine, so good copies are never thrown away.
+const wholeCopies = new Set();
+function copyIsWhole(out) {
+  const key = keyOf(out); if (!key) return false; if (wholeCopies.has(key)) return true;
+  const r = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=codec_name,nb_frames', '-of', 'csv=p=0', out], { encoding: 'utf8' });
+  const fine = !!r.error || (r.status === 0 && /^h264,(?!0\b)/m.test(r.stdout || ''));
+  if (fine) wholeCopies.add(key);
+  return fine;
+}
 export function renderProxyPathFor(cacheDir, file, { fps = 30, w = 1920, h = 1080 } = {}) {
   const key = keyOf(file); if (!key) return null;
   return path.join(cacheDir, 'render', crypto.createHash('sha1').update(`${key}|${fps}|${w}x${h}|v1`).digest('hex').slice(0, 20) + '.mp4');
@@ -78,7 +88,7 @@ export function ensureRenderProxy(cacheDir, file, opts = {}, { onLog } = {}) {
   if (!isVideoFile(file) || !videoInfo(file)) return Promise.resolve(null);
   const fps = Math.max(1, Math.min(120, Number(opts.fps) || 30)); const w = Math.max(16, Number(opts.w) || 1920); const h = Math.max(16, Number(opts.h) || 1080);
   const out = renderProxyPathFor(cacheDir, file, { fps, w, h }); if (!out) return Promise.resolve(null);
-  if (fs.existsSync(out)) return Promise.resolve(out);
+  if (fs.existsSync(out)) { if (copyIsWhole(out)) return Promise.resolve(out); try { fs.unlinkSync(out); } catch {} onLog?.(`the render copy of ${path.basename(file)} was damaged; making it again`); }
   if (renderInflight.has(out)) return renderInflight.get(out);
   fs.mkdirSync(path.dirname(out), { recursive: true });
   const tmp = out.replace(/\.mp4$/, `.part-${process.pid}.mp4`);
@@ -86,7 +96,7 @@ export function ensureRenderProxy(cacheDir, file, opts = {}, { onLog } = {}) {
   const p = new Promise((resolve) => {
     // Scale down to fit the composition (never up), keep even sizes, constant frame rate, all-intra.
     const vf = `fps=${fps},scale='min(iw,${w})':'min(ih,${h})':force_original_aspect_ratio=decrease,scale=trunc(iw/2)*2:trunc(ih/2)*2`;
-    const ff = spawn('ffmpeg', ['-y', '-v', 'error', '-i', file, '-map', '0:v:0', '-an', '-vf', vf, '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '12', '-g', '1', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', tmp]);
+    let ff; try { ff = spawn('ffmpeg', ['-y', '-v', 'error', '-i', file, '-map', '0:v:0', '-an', '-vf', vf, '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '12', '-g', '1', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', tmp]); } catch (e) { onLog?.(`could not make a render copy of ${path.basename(file)}: ${e.message}`); return resolve(null); }
     let errText = ''; ff.stderr.on('data', (d) => { errText = (errText + d).slice(-2000); });
     ff.on('error', () => resolve(null));
     ff.on('close', (code) => {

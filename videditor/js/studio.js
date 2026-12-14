@@ -76,7 +76,7 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
         if (warns.length) { modal(`${name} rendered, with ${warns.length === 1 ? 'a problem' : `${warns.length} problems`}`, h('div', h('ul', ...warns.map((w) => h('li', w))), silent && !warns.some((w) => w.includes(silent.slice(0, 40))) ? h('p', `It has no sound: ${silent}.`) : null, h('p.hint', 'The file is there, but these parts may be black or silent. Fix them (or ask the agent to) and render again.')), { actions: [{ label: 'Close', value: false }, { label: 'Review anyway', cls: 'primary', value: true }] }).then((go) => { if (go) review(); }); }
         else { const t = h('div.toast.ok', { class: `toast ok${silent ? ' two' : ''}`, style: { cursor: 'pointer' }, title: silent ? `No sound: ${silent}` : '' }, h('div', `${name} ready${silent ? ', without sound' : ''} · click to review`), silent ? h('div.toast-sub', `No sound: ${silent.length > 150 ? silent.slice(0, 147) + '…' : silent}`) : null); t.addEventListener('click', review); document.getElementById('toasts').append(t); setTimeout(() => t.remove(), silent ? 16000 : 8000); }
       }
-      else { toast('Render failed', 'err'); modal('Render failed', h('pre.log', renderLog)); }
+      else { toast('Render failed', 'err'); const why = renderLog.split('\n').filter((l) => l.startsWith('failed: ')).pop(); modal('Render failed', h('div', why ? h('p', why.slice(8).replace(/^./, (ch) => ch.toUpperCase())) : null, h('pre.log', renderLog))); }
     });
     es.onerror = () => { es.close(); followingRenders.delete(jobId); renderPill.classList.add('hidden'); };
   }

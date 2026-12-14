@@ -7,7 +7,7 @@ import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { parseProject, clipsAt, detectProject, describeClip, parseAttrs, updateClip, createProject } from '../lib/composition.mjs';
 import { buildPrompt, describeDrawing } from '../lib/prompt.mjs';
-import { fitCapture, launchBrowser, loadPlaywright, soundPlan, silentReason } from '../lib/render.mjs';
+import { fitCapture, launchBrowser, loadPlaywright, soundPlan, silentReason, checkFootage, whyNotLoaded, footageWarnings } from '../lib/render.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const example = path.join(here, '..', 'examples', 'launch');
@@ -365,4 +365,77 @@ test('a dropped download closes its file (a video drops one on every seek)', asy
   } finally { server.closeAllConnections?.(); server.close(); fs.rmSync(file, { force: true }); }
   assert.match(spawnError(new Error('spawn EBADF')), /spawn EBADF.*too many files open.*start it again/);
   assert.equal(spawnError(new Error('spawn claude ENOENT')), 'spawn claude ENOENT');
+});
+
+test('a clip that does not load says why, in words: what the server answered, what the browser said', () => {
+  assert.equal(whyNotLoaded({ status: 404, said: 'Not found', code: 4 }), 'the ChopChop server answered 404 (Not found)');
+  assert.equal(whyNotLoaded({ status: 500, said: 'spawn EBADF', code: 4 }), 'the ChopChop server answered 500 (spawn EBADF)');
+  assert.equal(whyNotLoaded({ net: 'Failed to fetch', code: 4 }), 'the ChopChop server did not answer for it (Failed to fetch)');
+  assert.match(whyNotLoaded({ status: 206, type: 'video/mp4', code: 4, said: 'DEMUXER_ERROR_COULD_NOT_OPEN' }), /^the file arrives \(video\/mp4\), but the render browser cannot play it: DEMUXER_ERROR_COULD_NOT_OPEN$/);
+  assert.match(whyNotLoaded({ status: 206, type: 'video/mp4', code: 4 }, false), /cannot play it \(error 4\)\. This browser cannot play H\.264 at all$/);
+  assert.match(whyNotLoaded({ status: 206, code: 2, said: 'PIPELINE_ERROR_READ' }), /^the connection to the ChopChop server broke while it loaded: PIPELINE_ERROR_READ$/);
+  assert.equal(whyNotLoaded({ status: 206, code: null, ready: 1 }), 'the file has no picture in it (sound only)');
+  assert.equal(whyNotLoaded({ status: 206, code: null, ready: 0 }), 'it did not load in time');
+  // 44 clips that fail the same way are one problem to read, not 44.
+  const many = Array.from({ length: 44 }, (_, i) => ({ name: `#t${i + 1} (library/a${i}.mp4)`, why: 'the ChopChop server answered 404 (Not found)' }));
+  assert.deepEqual(footageWarnings([...many, { name: '#x (assets/x.webm)', why: 'it did not load in time' }]), [
+    '⚠ 44 video clips (#t1 (library/a0.mp4), #t2 (library/a1.mp4), #t3 (library/a2.mp4) and 41 more) will render as black: the ChopChop server answered 404 (Not found).',
+    '⚠ video #x (assets/x.webm) will render as black: it did not load in time.',
+  ]);
+  assert.deepEqual(footageWarnings([]), []);
+});
+
+const canRenderTest = () => { if (!loadPlaywright()) return 'Playwright is not installed'; try { if (spawnSync('ffmpeg', ['-version']).status !== 0) return 'ffmpeg is not installed'; } catch { return 'ffmpeg is not installed'; } return false; };
+test('footage that fails in the render browser is loaded again, then from its original file, and only then reported', { skip: canRenderTest(), timeout: 120000 }, async () => {
+  const http = await import('node:http');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-foot-')); const mp4 = path.join(dir, 'ok.mp4');
+  assert.equal(spawnSync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc=size=160x90:rate=10', '-t', '1', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', mp4]).status, 0);
+  const ok = fs.readFileSync(mp4); const junk = Buffer.from('not a video '.repeat(400)); const hits = new Map(); let html = '';
+  const give = (req, res, buf) => { const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || ''); const a = m ? Number(m[1] || 0) : 0; const b = m && m[2] ? Math.min(Number(m[2]), buf.length - 1) : buf.length - 1; res.writeHead(m ? 206 : 200, { 'Content-Type': 'video/mp4', 'Accept-Ranges': 'bytes', 'Content-Length': b - a + 1, ...(m ? { 'Content-Range': `bytes ${a}-${b}/${buf.length}` } : {}) }); res.end(buf.subarray(a, b + 1)); };
+  const server = http.createServer((req, res) => {
+    const u = new URL(req.url, 'http://x'); const copy = u.searchParams.get('vdrender') === '1'; const f = u.pathname.slice(1); const n = (hits.get(req.url) || 0) + 1; hits.set(req.url, n);
+    if (f === '') { res.writeHead(200, { 'Content-Type': 'text/html' }); return res.end(html); }
+    if (f === 'good.mp4') return give(req, res, ok);
+    if (f === 'badcopy.mp4') return give(req, res, copy ? junk : ok);             // its render copy is unplayable, the original is fine
+    if (f === 'copy500.mp4') { if (!copy) return give(req, res, ok); res.writeHead(500, { 'Content-Type': 'application/json' }); return res.end('{"error":"spawn EBADF"}'); }
+    if (f === 'hiccup.mp4') return n <= 2 ? res.destroy() : give(req, res, ok);    // the first tries are cut, then it is fine
+    res.writeHead(404, { 'Content-Type': 'application/json' }); res.end('{"error":"Not found"}');
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const browser = await launchBrowser(loadPlaywright());
+  try {
+    const check = async (srcs) => { hits.clear(); html = `<body>${srcs.map((s, i) => `<video id="c${i + 1}" src="${s}?vdrender=1&fps=30&w=1920&h=1080" preload="auto" muted></video>`).join('')}</body>`; const page = await browser.newPage(); await page.goto(`http://127.0.0.1:${server.address().port}/`); try { return await checkFootage(page, { wait: 8000, retryWait: 5000 }); } finally { await page.close(); } };
+    let r = await check(['good.mp4', 'good.mp4']);
+    assert.deepEqual([r.total, r.bad.length, r.plain.length], [2, 0, 0], 'footage that loads is left alone');
+    r = await check(['hiccup.mp4', 'good.mp4']);
+    assert.deepEqual([r.bad.length, r.plain.length], [0, 0], 'a cut connection is tried again, and nothing is reported');
+    r = await check(['badcopy.mp4', 'copy500.mp4', 'good.mp4']);
+    assert.equal(r.bad.length, 0, 'a clip whose render copy fails plays from its original file');
+    assert.deepEqual(r.plain.map((p) => p.name), ['#c1 (badcopy.mp4)', '#c2 (copy500.mp4)']);
+    assert.match(r.plain[0].why, /^the file arrives \(video\/mp4\), but the render browser cannot play it/);
+    assert.equal(r.plain[1].why, 'the ChopChop server answered 500 (spawn EBADF)');
+    r = await check(['gone.mp4', 'good.mp4', 'gone.mp4']);
+    assert.deepEqual(r.bad.map((b) => b.blank), [false, false], 'a file that is not there is a failed load, not a clip without a picture');
+    assert.deepEqual(footageWarnings(r.bad), ['⚠ 2 video clips (#c1 (gone.mp4), #c3 (gone.mp4)) will render as black: the ChopChop server answered 404 (Not found).']);
+  } finally { await browser.close(); server.closeAllConnections?.(); server.close(); fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('a damaged render copy is made again instead of being served', { skip: canRenderTest(), timeout: 120000 }, async () => {
+  const { ensureRenderProxy } = await import('../lib/proxy.mjs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-copy-')); const src = path.join(dir, 'clip.mp4'); const cache = path.join(dir, 'proxies');
+  try {
+    assert.equal(spawnSync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc=size=160x90:rate=10', '-t', '1', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', src]).status, 0);
+    const frames = (f) => spawnSync('ffprobe', ['-v', 'error', '-count_frames', '-select_streams', 'v:0', '-show_entries', 'stream=nb_read_frames', '-of', 'csv=p=0', f], { encoding: 'utf8' }).stdout.trim();
+    const copy = await ensureRenderProxy(cache, src, { fps: 10, w: 160, h: 90 });
+    assert.ok(copy && fs.existsSync(copy)); assert.equal(frames(copy), '10');
+    const said = [];
+    fs.writeFileSync(copy, fs.readFileSync(copy).subarray(0, 300)); // cut short, the way a full disk or a crash leaves it
+    const again = await ensureRenderProxy(cache, src, { fps: 10, w: 160, h: 90 }, { onLog: (t) => said.push(t) });
+    assert.equal(again, copy); assert.equal(frames(again), '10', 'the copy was made again');
+    assert.match(said[0], /render copy of clip\.mp4 was damaged; making it again/);
+    fs.writeFileSync(copy, ''); // empty
+    assert.equal(frames(await ensureRenderProxy(cache, src, { fps: 10, w: 160, h: 90 })), '10');
+    said.length = 0; await ensureRenderProxy(cache, src, { fps: 10, w: 160, h: 90 }, { onLog: (t) => said.push(t) });
+    assert.deepEqual(said, [], 'a good copy is used as it is');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
