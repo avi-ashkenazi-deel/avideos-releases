@@ -11,7 +11,8 @@
  *   </div>
  * Clips: any element with data-start (seconds). data-duration (seconds, images default 3,
  * media default to source length). data-track-index = timeline lane. Media may set
- * data-media-start (offset into the file) and data-volume (0..1). Animations: CSS
+ * data-media-start (offset into the file), data-volume (0..1), and data-fade-in /
+ * data-fade-out (seconds the sound takes to rise at the clip's start / fall at its end). Animations: CSS
  * keyframes / Web Animations on or inside a clip run on the clip's local time.
  * Optional hooks: window.__seek = (t, local) => {} for custom JS scenes,
  * window.__timelines[id] with .seek()/.pause() for GSAP-style timelines.
@@ -32,7 +33,7 @@
     const isMedia = el.tagName === 'VIDEO' || el.tagName === 'AUDIO';
     let duration = num(el.dataset.duration, null);
     if (duration === null) duration = isMedia && Number.isFinite(el.duration) && el.duration > 0 ? el.duration - num(el.dataset.mediaStart, 0) : (el.tagName === 'IMG' ? 3 : null);
-    return { el, id: el.id || null, tag: el.tagName.toLowerCase(), start, duration, track: num(el.dataset.trackIndex, 0), isMedia, mediaStart: num(el.dataset.mediaStart, 0), volume: num(el.dataset.volume, 1), text: /^(H[1-6]|P|SPAN|DIV|LI|BUTTON)$/.test(el.tagName) ? (el.textContent || '').trim().slice(0, 80) : '' };
+    return { el, id: el.id || null, tag: el.tagName.toLowerCase(), start, duration, track: num(el.dataset.trackIndex, 0), isMedia, mediaStart: num(el.dataset.mediaStart, 0), volume: num(el.dataset.volume, 1), fadeIn: Math.max(0, num(el.dataset.fadeIn, 0)), fadeOut: Math.max(0, num(el.dataset.fadeOut, 0)), text: /^(H[1-6]|P|SPAN|DIV|LI|BUTTON)$/.test(el.tagName) ? (el.textContent || '').trim().slice(0, 80) : '' };
   });
   // Nested compositions: a clip with data-composition-src hosts an iframe running this same runtime.
   const nested = new Map(); // el -> { iframe, ready, pendingSeek }
@@ -60,6 +61,14 @@
     return { id: root.dataset.compositionId || 'composition', duration, width: num(root.dataset.width, root.clientWidth || 1280), height: num(root.dataset.height, root.clientHeight || 720), fps: num(root.dataset.fps, 30), clips: clips.map(({ el, ...c }) => c) };
   };
   const endOf = (c) => (c.duration === null ? Infinity : c.start + c.duration);
+  // How loud a media clip is at composition time t: its data-volume, rising over data-fade-in seconds from the
+  // clip's start and falling over data-fade-out seconds to its end (straight lines, the same as the render's mix).
+  const gainAt = (c, t) => {
+    let g = Math.max(0, Math.min(1, c.volume));
+    if (c.fadeIn > 0) g *= Math.max(0, Math.min(1, (t - c.start) / c.fadeIn));
+    if (c.fadeOut > 0 && c.duration !== null) g *= Math.max(0, Math.min(1, (c.start + c.duration - t) / c.fadeOut));
+    return g;
+  };
   const clipOf = (el) => { let n = el; while (n && n !== document.body) { if (n.dataset && n.dataset.start !== undefined && n !== root) return clips.find((c) => c.el === n) || null; n = n.parentElement; } return null; };
 
   // Deterministic seek: visibility, animations, media.
@@ -78,7 +87,7 @@
       if (c.isMedia) {
         const want = on ? c.mediaStart + (t - c.start) : c.mediaStart;
         if (!state.playing) { if (Math.abs((c.el.currentTime || 0) - want) > 1 / 120) { armFrame(c); c.el.currentTime = want; } if (!c.el.paused) c.el.pause(); }
-        else if (on && c.el.paused) { c.el.currentTime = want; c.el.volume = Math.min(1, c.volume); c.el.play().catch(() => {}); }
+        else if (on) { const g = gainAt(c, t); if (c.el.paused) { c.el.currentTime = want; c.el.volume = g; c.el.play().catch(() => {}); } else if (Math.abs(c.el.volume - g) > 0.003) c.el.volume = g; } // followed every frame, so fades are heard in the preview
         else if (!on && !c.el.paused) c.el.pause();
       }
     }

@@ -23,6 +23,7 @@ A video is a folder. `index.html` is the video. ChopChop plays it in the browser
 - **Clip**: any element with `data-start` (seconds). `data-duration` in seconds (images default 3s, media default to source length). `data-track-index` is the timeline lane (0 = bottom/background). Every clip needs a stable `id`; people point at ids in feedback. Clips are `position: absolute` inside the stage. Outside its time window a clip is hidden by the runtime.
 - **Keep the timeline short** when you build something new: one clip per thing a person would move as one. A title card, lower third or badge made of several pieces (background, number, title, rule) is ONE clip: a wrapper with `data-start`/`data-duration` whose children animate with CSS (`animation-delay` staggers them). Give a piece its own `data-start` only when it must be retimed on its own. `data-track-index` is also the stacking order (higher is in front), so clips of the same kind that never overlap share a track instead of each getting a new one. Most videos need 3 to 5 tracks: background, footage, graphics, badges or captions. Do not regroup clips that already exist unless the person asks.
 - **Media**: `<video>`/`<audio>` with `src`. `data-media-start` = offset into the file. `data-volume` 0..1. A `<video>` contributes its audio unless it has the `muted` attribute: add `muted` only to footage whose own sound must not be heard (b-roll under music), because a muted video is silent in the render too. Sound comes only from clips on the timeline: give every `<audio>` a `data-start`.
+- **Fades**: `data-fade-in="1.5"` and `data-fade-out="2"` (seconds) on an `<audio>` or `<video>` make its sound rise from silence at the clip's start and fall to silence at its end, in the preview and in the render. A fade-out ends where the clip ends, so give the clip a `data-duration`. Fade music out at the end of a video (1 to 3 s) unless it ends on a hit, and give sound cut from the middle of a file a short fade at the cut (0.05 to 0.3 s) so it does not click. To change level inside a piece of music (dipping under a voice, coming back up), use two clips of the same file that overlap by the length of the change: the first has `data-fade-out`, the second starts where the first begins to fall, with `data-media-start` at the same point of the file, `data-fade-in` of the same length and its own `data-volume`.
 - **Animation**: CSS `@keyframes` on a clip or its children. The animation's clock is the clip's local time (starts at 0 when the clip appears). Use `animation-fill-mode: both`. Example:
   ```css
   .anim-rise { animation: rise .8s cubic-bezier(.2,.7,.2,1) both; }
@@ -32,6 +33,33 @@ A video is a folder. `index.html` is the video. ChopChop plays it in the browser
 - **Custom JS**: a `requestAnimationFrame` loop that reads `performance.now()` works as written (it gets video time). For scrubbing to look right, compute state from the time (`x = f(t)`) rather than adding a little every frame. Or use `window.__seek = (t) => { … }`, called with the composition time on every frame.
 - **Assets** live in `assets/`. Reference them relatively (`assets/x.png`). Fonts: `@font-face` with files in `assets/`, or a Google Fonts `<link>`.
 - **Text** is real HTML text. Prefer large type, strong contrast, generous margins (safe area 5%).
+
+## Sound effects
+
+Every project has a small set of effects in `assets/sfx/` (made by ChopChop, free to use anywhere). One is a normal sound clip:
+
+```html
+<audio id="pop-1" src="assets/sfx/pop.wav" data-start="3.2" data-duration="0.14" data-track-index="10" data-volume="0.5"></audio>
+```
+
+  - `whoosh.wav` (0.7 s): a soft sweep of air: a transition, or something large moving in or out
+  - `swish.wav` (0.3 s): a quick light sweep: a fast move, a swipe, a small thing flying in
+  - `pop.wav` (0.14 s): a soft bubble pop: an element, a badge or a number appearing
+  - `click.wav` (0.06 s): a mouse click: a button pressed in a product demo
+  - `tap.wav` (0.08 s): a soft tap: a finger on a touch screen, a gentle select
+  - `key.wav` (0.09 s): one keyboard key: repeat it a few times, unevenly, for typing
+  - `shutter.wav` (0.24 s): a camera shutter: a screenshot or a snapshot being taken
+  - `ding.wav` (1.4 s): a clear bell: a highlight, a tick mark, one thing done
+  - `chime.wav` (1.3 s): two rising notes: a notification, or a step completed
+  - `success.wav` (1.1 s): a short rising run of three notes: a win, a goal reached, the end of a flow
+  - `error.wav` (0.42 s): a low double buzz: something wrong, blocked or declined
+  - `rise.wav` (1.6 s): tension that builds for a second and a half: place it so it ends on the reveal
+  - `impact.wav` (1 s): a deep hit: a big title, a number or a logo landing
+
+- **Timing**: the sound starts on the frame the thing happens: the clip's `data-start` plus any `animation-delay` of the piece it belongs to. `rise` builds to its end, so start it 1.6 s before the reveal. A `whoosh` is strongest in its middle, so start it about 0.3 s before the cut it covers. Set `data-duration` to the seconds listed.
+- **Level**: effects sit under the voice and the music: `data-volume` 0.3 to 0.6, and up to 0.8 for `impact` and `rise`.
+- **Use few.** Add effects when the person asks for them, or to mark one or two key moments. Not on every element, and not the same one many times in a row (except `key` and `click`, which repeat by nature).
+- Other sounds work the same way: the person's own files in `assets/` or `library/`, or one you make with ffmpeg and save in `assets/`. Leave the files in `assets/sfx/` as they are.
 
 ## Assets, analysis and the asset library
 

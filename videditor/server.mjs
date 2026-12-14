@@ -20,6 +20,7 @@ import { ensureProxy, proxyReason, isVideoFile, ensureRenderProxy } from './lib/
 import { engineInfo, transcribeFile, readCached, writeCached, mapToComposition, fileMarkdown, compositionMarkdown } from './lib/transcribe.mjs';
 import { readVisuals, makeStrip, makeWave } from './lib/visuals.mjs';
 import { revealFile } from './lib/reveal.mjs';
+import { ensureSfxKit, sfxCatalog, sfxNames, sfxRel } from './lib/sfx.mjs';
 import { runAgent, AGENTS, systemPrompt, diagnoseClaude, connectors } from './lib/agent.mjs';
 import { trackBuild } from './lib/build.mjs';
 
@@ -258,8 +259,9 @@ function readRenderPlan(prj) {
   try { const j = JSON.parse(fs.readFileSync(path.join(prj.dir, 'render.json'), 'utf8')); const outs = Array.isArray(j) ? j : j.outputs || []; return outs.filter((o) => o && typeof o === 'object').map((o, i) => ({ name: o.name || `output ${i + 1}`, entry: o.entry || o.file || null, range: o.start !== undefined || o.end !== undefined ? { start: o.start ?? 0, end: o.end } : (o.range || null), format: o.format || DEFAULT_FORMAT, scale: o.scale || 1, quality: o.quality || 'looks', crf: o.crf, fps: o.fps, alpha: !!o.alpha, audio: o.audio !== false, notes: o.notes || '' })); } catch { return []; }
 }
 // ---------- asset library: scan project assets/ + linked folder, analyze new files, watch for drops
+const KIT_FILES = new Set(sfxNames.map(sfxRel)); // the built-in sound effects: listed on their own, never analyzed
 function listAssets(prj) {
-  const items = [...scanMedia(path.join(prj.dir, 'assets'), { prefix: 'assets' }), ...(prj.assetsDir && fs.existsSync(prj.assetsDir) ? scanMedia(prj.assetsDir, { prefix: 'library' }) : [])];
+  const items = [...scanMedia(path.join(prj.dir, 'assets'), { prefix: 'assets' }), ...(prj.assetsDir && fs.existsSync(prj.assetsDir) ? scanMedia(prj.assetsDir, { prefix: 'library' }) : [])].filter((it) => !KIT_FILES.has(it.rel));
   const manifest = loadManifest(prj.dir);
   return items.map((it) => { const a = manifest.find((m) => m.rel === it.rel); const fresh = a && a.size === it.size && Math.abs(a.mtime - it.mtime) < 1 && a.version === ANALYSIS_VERSION; return { ...it, analyzed: !!fresh, analysis: fresh ? { duration: a.duration, width: a.width, height: a.height, fps: a.fps, hasAudio: a.hasAudio, scenes: a.scenes?.length || 0, sheet: a.sheet, frames: a.frames, audio: a.audio ? { bpm: a.audio.bpm, offset: a.audio.offset, confidence: a.audio.confidence, beats: a.audio.beats.slice(0, 64), peaks: a.audio.peaks } : null } : null }; });
 }
@@ -427,6 +429,7 @@ function ensureProjectFiles(prj) {
   if (!prj.dir || !fs.existsSync(prj.dir)) return;
   for (const f of ['MOTION.md', 'dugma-motion.css']) { const dest = path.join(prj.dir, f); if (!fs.existsSync(dest)) { try { fs.copyFileSync(path.join(ROOT, 'templates', 'blank', f), dest); } catch {} } }
   if (!fs.existsSync(path.join(prj.dir, 'brand.json'))) { try { writeBrand(prj.dir, {}); } catch {} }
+  ensureSfxKit(prj.dir); // assets/sfx/*.wav, so the sound effects are files in the project like any other sound
 }
 function findBin(name) { if (name.includes('/')) return fs.existsSync(name); return (process.env.PATH || '').split(path.delimiter).some((d) => fs.existsSync(path.join(d, name)) || fs.existsSync(path.join(d, name + '.cmd'))); }
 const CLAUDE_BIN = process.env.VIDEDITOR_CLAUDE_BIN || 'claude';
@@ -566,16 +569,17 @@ async function api(req, res, url) {
   if ((x = m(/^\/api\/projects\/([^/]+)\/clips\/([^/]+)$/)) && req.method === 'PATCH') {
     const prj = store.project(x[1]); if (!prj?.dir) return err(res, 404, 'Project not found');
     const b = await readJson(req);
-    const patch = {}; for (const k of ['start', 'duration', 'track', 'mediaStart']) if (k in b && Number.isFinite(Number(b[k]))) patch[k] = Number(b[k]);
+    const patch = {}; for (const k of ['start', 'duration', 'track', 'mediaStart', 'volume', 'fadeIn', 'fadeOut']) if (k in b && b[k] !== null && b[k] !== '' && Number.isFinite(Number(b[k]))) patch[k] = Number(b[k]);
     const entry = entryOf(prj);
-    snapshot(prj.dir, entry, `before moving #${decodeURIComponent(x[2])}`, 'you');
+    const moved = ['start', 'duration', 'track', 'mediaStart'].some((k) => k in patch); // else only its sound changed
+    snapshot(prj.dir, entry, `before ${moved ? 'moving' : 'changing the sound of'} #${decodeURIComponent(x[2])}`, 'you');
     const attrs = updateClip(prj.dir, decodeURIComponent(x[2]), patch, entry);
     if (!attrs) return err(res, 404, `No clip with id ${x[2]} in ${entry}`);
     // A clip dragged past the end extends the composition so it stays visible.
     let comp = parseProject(prj.dir, entry);
     const end = Number(attrs['data-start']) + Number(attrs['data-duration'] || 0);
     if (comp && Number.isFinite(end) && comp.duration !== null && end > comp.duration + 1e-6) { updateRoot(prj.dir, { 'data-duration': end }, entry); comp = parseProject(prj.dir, entry); }
-    snapshot(prj.dir, entry, `moved #${decodeURIComponent(x[2])}`, 'you');
+    snapshot(prj.dir, entry, `${moved ? 'moved' : 'changed the sound of'} #${decodeURIComponent(x[2])}`, 'you');
     store.touch(prj.id); store.save();
     return send(res, 200, { ok: true, attrs, composition: comp });
   }
@@ -585,7 +589,8 @@ async function api(req, res, url) {
   }
   if ((x = m(/^\/api\/projects\/([^/]+)\/assets$/)) && req.method === 'GET') {
     const prj = store.project(x[1]); if (!prj?.dir) return err(res, 404, 'Project not found');
-    return send(res, 200, { assetsDir: prj.assetsDir || null, items: listAssets(prj), analyzing: analyzing.get(prj.id)?.id || null });
+    ensureSfxKit(prj.dir);
+    return send(res, 200, { assetsDir: prj.assetsDir || null, items: listAssets(prj), sfx: sfxCatalog(), analyzing: analyzing.get(prj.id)?.id || null });
   }
   if ((x = m(/^\/api\/projects\/([^/]+)\/assets\/analyze$/)) && req.method === 'POST') {
     const prj = store.project(x[1]); if (!prj?.dir) return err(res, 404, 'Project not found');
@@ -914,9 +919,10 @@ function startAgentRun(prj, { message, shown, fresh = false, kind = 'claude', no
     const entry = { role: 'agent', text: '', tools: [], at: new Date().toISOString() };
     const activeEntry = entryOf(prj);
     const hashBefore = compositionsHash(prj.dir); const versionsBefore = store.versions(prj.id).length;
+    ensureSfxKit(prj.dir); // the agent works inside the project folder, so the sound effects must be there
     snapshot(prj.dir, activeEntry, 'before agent run', 'you');
     writeTranscriptFiles(prj); // the composition may have changed since the last run
-    const system = systemPrompt({ dir: prj.dir, composition: parseProject(prj.dir, activeEntry), files: listFiles(prj.dir), assetsDir: prj.assetsDir || null, entry: activeEntry, variants: listVariants(prj.dir).map((v) => v.entry), connected: kind === 'codex' ? null : connectors() });
+    const system = systemPrompt({ dir: prj.dir, composition: parseProject(prj.dir, activeEntry), files: listFiles(prj.dir).filter((f) => !KIT_FILES.has(f.path)) /* the agent's instructions already list the sound effects */, assetsDir: prj.assetsDir || null, entry: activeEntry, variants: listVariants(prj.dir).map((v) => v.entry), connected: kind === 'codex' ? null : connectors() });
     const handle = { jobId: job.id, kill: null };
     agents.set(prj.id, handle);
     const onEvent = (ev) => {

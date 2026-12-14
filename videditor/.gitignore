@@ -6,3 +6,5 @@ node_modules/
 *.log
 tools/doctor.png
 tools/doctor-report.txt
+# The built-in sound effects are written into a project when it is opened, the bundled example too.
+examples/*/assets/sfx/

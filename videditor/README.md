@@ -211,6 +211,10 @@ agent says so and repeats these steps.
 </div>
 ```
 
+Sound: `data-volume` (0..1), `data-fade-in` / `data-fade-out` (seconds) on any `<audio>` or `<video>`; Studio has the
+same three fields for a selected clip. Every project also gets a small set of built-in sound effects in
+`assets/sfx/` (pop, click, whoosh, ding, impact and more): add them from the Assets tab, or ask the agent.
+
 Full rules in `skills/videditor/SKILL.md` (that file is also what the agent reads). Any folder with such an
 `index.html` can be opened: **New video → Review an existing render → Composition folder**.
 
@@ -224,6 +228,7 @@ videditor/
 │   ├── composition.mjs project detection, HTML → clips parser, clip edits, brand, project templates
 │   ├── analyze.mjs     media analysis: probe, cuts, keyframes, contact sheet, tempo/beats, MEDIA.md
 │   ├── render.mjs      Chrome + ffmpeg frame-exact renderer
+│   ├── sfx.mjs         the built-in sound effects, made from sine waves and noise (no recordings)
 │   ├── agent.mjs       Claude Code runner (stream-json) and the agent system prompt
 │   ├── prompt.mjs      review brief for agents
 │   ├── store.mjs       JSON-file store (projects, versions, feedback, chat)

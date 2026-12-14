@@ -7,7 +7,8 @@ import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { parseProject, clipsAt, detectProject, describeClip, parseAttrs, updateClip, createProject } from '../lib/composition.mjs';
 import { buildPrompt, describeDrawing } from '../lib/prompt.mjs';
-import { fitCapture, launchBrowser, loadPlaywright, soundPlan, silentReason, checkFootage, whyNotLoaded, footageWarnings } from '../lib/render.mjs';
+import { fitCapture, launchBrowser, loadPlaywright, soundPlan, silentReason, checkFootage, whyNotLoaded, footageWarnings, mixFilters, soundShape } from '../lib/render.mjs';
+import { SFX_DIR, sfxCatalog, sfxWav, ensureSfxKit } from '../lib/sfx.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const example = path.join(here, '..', 'examples', 'launch');
@@ -439,3 +440,94 @@ test('a damaged render copy is made again instead of being served', { skip: canR
     assert.deepEqual(said, [], 'a good copy is used as it is');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('sound fades: read from the composition, set and removed by updateClip', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-fade-'));
+  try {
+    fs.writeFileSync(path.join(dir, 'index.html'), `<div data-composition-id="c" data-duration="10" data-width="100" data-height="50"><audio id="music" src="m.mp3" data-start="0" data-duration="10" data-volume="0.4" data-fade-in="1.5" data-fade-out="2"></audio><video id="v" src="v.mp4" data-start="0" data-fade-out="-3"></video></div>`);
+    let c = parseProject(dir); const music = c.clips.find((x) => x.id === 'music');
+    assert.equal(music.fadeIn, 1.5); assert.equal(music.fadeOut, 2);
+    assert.deepEqual([c.clips.find((x) => x.id === 'v').fadeIn, c.clips.find((x) => x.id === 'v').fadeOut], [0, 0], 'no attribute, or a negative one, is no fade');
+    updateClip(dir, 'music', { volume: 0.25, fadeIn: 0, fadeOut: 3.5 }); updateClip(dir, 'v', { fadeIn: 0.2, volume: 7 });
+    const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
+    assert.match(html, /<audio id="music" src="m\.mp3" data-start="0" data-duration="10" data-volume="0\.25" data-fade-out="3\.5">/, 'a fade of 0 takes the attribute away');
+    assert.match(html, /<video id="v" [^>]*data-volume="1" data-fade-in="0\.2">/, 'volume stays within 0..1');
+    c = parseProject(dir); assert.deepEqual([c.clips[0].volume, c.clips[0].fadeIn, c.clips[0].fadeOut], [0.25, 0, 3.5]);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+const hasFfmpegTest = () => { try { return spawnSync('ffmpeg', ['-version']).status === 0 ? false : 'ffmpeg is not installed'; } catch { return 'ffmpeg is not installed'; } };
+test('the render mix: fades at both ends of a clip, and a mono sound does not make the video mono', { skip: hasFfmpegTest(), timeout: 60000 }, () => {
+  // The words of the filter: fades are clamped to the clip, and end where the sound ends.
+  assert.equal(mixFilters([{ start: 2, duration: 4, mediaStart: 1, volume: 0.5, fadeIn: 1, fadeOut: 9, channels: 2 }], { duration: 10 }),
+    '[1:a]atrim=start=1:duration=4,asetpts=PTS-STARTPTS,aformat=channel_layouts=stereo,volume=0.5,afade=t=in:st=0:d=1,afade=t=out:st=0:d=4,adelay=2000|2000[a0];[a0]amix=inputs=1:normalize=0:duration=longest,apad=whole_dur=10[aout]');
+  assert.match(mixFilters([{ start: 1, duration: null, mediaStart: 0.5, fadeOut: 2, seconds: 6.5 }], { duration: 20 }), /atrim=start=0\.5:duration=6,.*afade=t=out:st=4:d=2,/, 'without data-duration the clip lasts to the end of its file');
+  assert.doesNotMatch(mixFilters([{ start: 0, duration: 3 }], { duration: 3 }), /afade/);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-mix-'));
+  try {
+    const mono = path.join(dir, 'mono.wav'); const left = path.join(dir, 'left.wav');
+    const ff = (...a) => { const r = spawnSync('ffmpeg', ['-y', '-v', 'error', ...a], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); };
+    ff('-f', 'lavfi', '-i', 'sine=f=440:d=6:r=44100', mono); ff('-f', 'lavfi', '-i', 'sine=f=880:d=6:r=48000', '-af', 'pan=stereo|c0=c0|c1=0*c0', left);
+    assert.deepEqual(soundShape(mono), { channels: 1, seconds: 6 }); assert.equal(soundShape(left).channels, 2); assert.equal(soundShape(path.join(dir, 'none.wav')), null);
+    const mix = (clips, out) => ff('-f', 'lavfi', '-i', 'color=c=black:s=16x16:d=6', ...clips.flatMap((c) => ['-i', c.file]), '-filter_complex', mixFilters(clips, { duration: 6 }), '-map', '[aout]', out);
+    const peak = (f, at, extra = []) => Number(/max_volume: (-?[\d.]+) dB/.exec(spawnSync('ffmpeg', ['-v', 'info', '-ss', String(at), '-t', '0.1', '-i', f, '-af', [...extra, 'volumedetect'].join(','), '-f', 'null', '-'], { encoding: 'utf8' }).stderr)?.[1]);
+    const a = path.join(dir, 'a.wav'); mix([{ file: mono, start: 0, duration: 6, volume: 1, fadeIn: 2, fadeOut: 2, ...soundShape(mono) }], a);
+    assert.equal(soundShape(a).channels, 2);
+    const full = peak(mono, 3); const near = (got, want, what) => assert.ok(Math.abs(got - want) < 1, `${what}: ${got} dB, expected about ${want} dB`);
+    near(peak(a, 2.95), full, 'between the fades the sound is as loud as the file (one channel copied to both sides, not turned down)');
+    near(peak(a, 0.95), full - 6, 'half way up the fade-in'); near(peak(a, 4.95), full - 6, 'half way down the fade-out');
+    assert.ok(peak(a, 0) < full - 25 && peak(a, 5.9) < full - 25, 'silent at both ends');
+    // A mono clip first, then stereo music: the mix keeps two different sides.
+    const b = path.join(dir, 'b.wav'); mix([{ file: mono, start: 0, duration: 0.5, volume: 1, ...soundShape(mono) }, { file: left, start: 0, duration: 6, volume: 1, ...soundShape(left) }], b);
+    assert.equal(soundShape(b).channels, 2);
+    assert.ok(peak(b, 3, ['pan=mono|c0=c0']) > peak(b, 3, ['pan=mono|c0=c1']) + 30, 'the music is still on the left only');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('the preview follows a fade while it plays', { skip: canRenderTest(), timeout: 120000 }, async () => {
+  const http = await import('node:http');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-prev-')); const wav = path.join(dir, 'tone.wav');
+  assert.equal(spawnSync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'sine=f=440:d=4', wav]).status, 0);
+  const html = `<!doctype html><body style="margin:0"><div data-composition-id="c" data-duration="3" data-width="160" data-height="90" style="position:relative;width:160px;height:90px"><audio id="tone" src="/tone.wav" data-start="0.4" data-duration="2.4" data-volume="0.8" data-fade-in="0.8" data-fade-out="0.8"></audio></div><script src="/runtime.js"></script></body>`;
+  const server = http.createServer((req, res) => {
+    if (req.url === '/') { res.writeHead(200, { 'Content-Type': 'text/html' }); return res.end(html); }
+    if (req.url === '/runtime.js') { res.writeHead(200, { 'Content-Type': 'text/javascript' }); return res.end(fs.readFileSync(path.join(here, '..', 'engine', 'runtime.js'))); }
+    if (req.url === '/tone.wav') { const buf = fs.readFileSync(wav); res.writeHead(200, { 'Content-Type': 'audio/wav', 'Content-Length': buf.length }); return res.end(buf); }
+    res.writeHead(404); res.end();
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const browser = await launchBrowser(loadPlaywright());
+  try {
+    const page = await browser.newPage(); await page.goto(`http://127.0.0.1:${server.address().port}/`); await page.waitForFunction(() => window.__videditor);
+    // Time and volume are read in the same moment, every 50 ms, for the whole three seconds.
+    const seen = await page.evaluate(() => new Promise((done) => { const out = []; const a = document.getElementById('tone'); window.__videditor.play(0); const iv = setInterval(() => { out.push([window.__videditor.time, a.volume]); if (!window.__videditor.playing) { clearInterval(iv); done(out); } }, 50); }));
+    const want = (t) => 0.8 * Math.max(0, Math.min(1, (t - 0.4) / 0.8)) * Math.max(0, Math.min(1, (2.8 - t) / 0.8));
+    const during = seen.filter(([t]) => t > 0.45 && t < 2.75);
+    assert.ok(during.length > 20, `sampled ${during.length} moments of the clip`);
+    for (const [t, v] of during) assert.ok(Math.abs(v - want(t)) < 0.03, `at ${t.toFixed(2)} s the volume is ${v.toFixed(3)}, expected ${want(t).toFixed(3)}`);
+    assert.ok(during.some(([t, v]) => t < 1.1 && v < 0.5) && during.some(([, v]) => v > 0.79) && during.some(([t, v]) => t > 2.1 && v < 0.5), 'it rises, holds and falls');
+  } finally { await browser.close(); server.closeAllConnections?.(); server.close(); fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('sound effects: every project gets the set once, each is a short clean WAV, and the agent is told about each', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-sfx-'));
+  try {
+    const cat = sfxCatalog(); assert.ok(cat.length >= 10);
+    assert.equal(ensureSfxKit(dir), cat.length); assert.equal(ensureSfxKit(dir), 0, 'a second time writes nothing');
+    const mine = path.join(dir, SFX_DIR, 'pop.wav'); fs.writeFileSync(mine, 'my own pop'); fs.rmSync(path.join(dir, SFX_DIR, 'ding.wav'));
+    assert.equal(ensureSfxKit(dir), 1, 'a missing one comes back'); assert.equal(fs.readFileSync(mine, 'utf8'), 'my own pop', 'a file that is there is left alone');
+    fs.writeFileSync(path.join(dir, SFX_DIR, '.kit'), '0'); assert.equal(ensureSfxKit(dir), cat.length, 'a set from an older version is replaced');
+    fs.writeFileSync(path.join(dir, 'a-file'), ''); assert.equal(ensureSfxKit(path.join(dir, 'a-file', 'x')), 0, 'a folder that cannot be written to is not an error');
+    const skill = fs.readFileSync(path.join(here, '..', 'skills', 'videditor', 'SKILL.md'), 'utf8');
+    for (const fx of cat) {
+      const b = fs.readFileSync(path.join(dir, fx.rel)); assert.ok(b.equals(sfxWav(fx.name)));
+      assert.equal(b.toString('latin1', 0, 4) + b.toString('latin1', 8, 12), 'RIFFWAVE'); assert.equal(b.readUInt16LE(22), 1); assert.equal(b.readUInt32LE(24), 44100); assert.equal(b.readUInt32LE(40), b.length - 44);
+      const n = (b.length - 44) / 2; let peak = 0; for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(b.readInt16LE(44 + i * 2)));
+      assert.ok(Math.abs(peak / 32767 - 0.8) < 0.01, `${fx.name}: loudest moment is ${(peak / 32767).toFixed(2)}, the same for every effect`);
+      assert.ok(Math.abs(b.readInt16LE(44)) < 3000 && Math.abs(b.readInt16LE(b.length - 2)) < 100, `${fx.name} starts and ends near silence, so it does not click`);
+      assert.ok(fx.seconds > 0.03 && fx.seconds <= 2, `${fx.name} is ${fx.seconds} s`); assert.equal(fx.rel, `assets/sfx/${fx.name}.wav`);
+      assert.ok(skill.includes(`  - \`${fx.name}.wav\` (${fx.seconds} s): ${fx.use}\n`), `SKILL.md lists ${fx.name} with its length and use, as the app does`);
+    }
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+

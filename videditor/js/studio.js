@@ -361,10 +361,12 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
       if (c.tag === 'video') { g.fillStyle = 'rgba(10,12,16,.6)'; g.fillRect(0, waveTop, cw, waveH); }
       g.fillStyle = c.tag === 'audio' ? 'rgba(95,211,141,.8)' : 'rgba(255,255,255,.85)';
       const mid = waveTop + waveH / 2; const amp = (waveH / 2 - 1) * Math.max(0.05, Math.min(1, c.volume ?? 1));
+      // Fades (data-fade-in / data-fade-out) taper the waveform the way they taper the sound. s = seconds into the clip.
+      const cd = c.duration ?? Infinity; const fadeAt = (s) => (c.fadeIn > 0 ? Math.max(0, Math.min(1, s / c.fadeIn)) : 1) * (c.fadeOut > 0 && Number.isFinite(cd) ? Math.max(0, Math.min(1, (cd - s) / c.fadeOut)) : 1);
       for (let x = 0; x < cw; x++) {
         const a = Math.floor((ms + (x0 + x) / pps) * wv.rate); const b = Math.max(a + 1, Math.floor((ms + (x0 + x + 1) / pps) * wv.rate));
         let pk = 0; for (let i = a; i < b && i < wv.peaks.length; i++) if (wv.peaks[i] > pk) pk = wv.peaks[i];
-        const bar = Math.max(0.5, (pk / 255) * amp); g.fillRect(x, mid - bar, 1, bar * 2);
+        const bar = Math.max(0.5, (pk / 255) * amp * fadeAt((x0 + x) / pps)); g.fillRect(x, mid - bar, 1, bar * 2);
       }
       el.classList.add(c.tag === 'audio' ? 'wav' : 'pic');
     }
@@ -496,8 +498,11 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
   function renderInspector() {
     const c = (composition?.clips || []).find((x) => x.id === selected);
     inspector.classList.toggle('hidden', !c); if (!c) return;
-    const num = (v, key) => h('input.text', { type: 'number', step: '0.1', min: '0', value: v ?? '', on: { change: async (e) => { try { const r = await api.updateClip(project.id, c.id, { [key]: Number(e.target.value) }); composition = r.composition; await stage.reload(true); renderTimeline(); renderLayers(); } catch (err) { toast(err.message, 'err'); } } } });
-    inspector.replaceChildren(h('div', { style: { display: 'flex', alignItems: 'center', gap: '6px' } }, h('b.mono', `#${c.id}`), h('span.muted.small', `<${c.tag}>`), h('span', { style: { flex: 1 } }), btn('Ask to edit', { cls: 'sm ghost', icon: 'chat', onClick: () => { ctxChip(c.id); ta.focus(); } })), h('div.irow', h('span', 'Start (s)'), num(c.start, 'start')), h('div.irow', h('span', 'Duration (s)'), num(c.duration, 'duration')), h('div.irow', h('span', 'Track'), num(c.track ?? 0, 'track')), c.text ? h('div.small.muted', `“${c.text}”`) : null);
+    const num = (v, key, more = {}) => h('input.text', { type: 'number', step: '0.1', min: '0', ...more, value: v ?? '', on: { change: async (e) => { if (key === 'volume' && e.target.value === '') return; try { const r = await api.updateClip(project.id, c.id, { [key]: Number(e.target.value) }); composition = r.composition; await stage.reload(true); renderTimeline(); renderLayers(); } catch (err) { toast(err.message, 'err'); } } } });
+    const sound = c.tag === 'audio' || (c.tag === 'video' && c.hasAudio); // a muted video has no sound to set
+    inspector.replaceChildren(...[h('div', { style: { display: 'flex', alignItems: 'center', gap: '6px' } }, h('b.mono', `#${c.id}`), h('span.muted.small', `<${c.tag}>`), h('span', { style: { flex: 1 } }), btn('Ask to edit', { cls: 'sm ghost', icon: 'chat', onClick: () => { ctxChip(c.id); ta.focus(); } })), h('div.irow', h('span', 'Start (s)'), num(c.start, 'start')), h('div.irow', h('span', 'Duration (s)'), num(c.duration, 'duration')), h('div.irow', h('span', 'Track'), num(c.track ?? 0, 'track')),
+      ...(sound ? [h('div.irow', h('span', 'Volume'), num(c.volume ?? 1, 'volume', { step: '0.05', max: '1', title: '0 is silent, 1 is the file as it is' })), h('div.irow', h('span', 'Fade in (s)'), num(c.fadeIn || 0, 'fadeIn', { title: 'Seconds the sound takes to rise at the start of the clip' })), h('div.irow', h('span', 'Fade out (s)'), num(c.fadeOut || 0, 'fadeOut', { title: 'Seconds the sound takes to fall away at the end of the clip' }))] : []),
+      c.text ? h('div.small.muted', `“${c.text}”`) : null].filter(Boolean)); // without the filter a clip with no text showed the word "null"
   }
   async function renderFiles() {
     filesHost.replaceChildren(h('div.section', h('div.muted.small', 'Loading…')));
@@ -624,10 +629,23 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
             beat ? btn(`Beats ${beat.bpm}`, { cls: 'sm ghost', title: 'Show the beat grid on the timeline', onClick: () => { beatGrid = beatGrid?.src === src ? null : { src, beats: beat.beats, bpm: beat.bpm }; renderTimeline(); } }) : null))));
     }
     const job = data.analyzing ? h('div.section', h('div.small.muted', 'Analyzing media…'), h('div.progress', h('i'))) : null;
-    assetsHost.replaceChildren(...[link, job, h('div.section', h('h3', `Media (${data.items.length})`), h('p.small.muted', 'Tell the agent what to do with them: "cut library/demo.mp4 to the music, UI-only shots, 15 seconds".')), list].filter(Boolean));
+    // Built-in sound effects (assets/sfx/ in the project): listen, or put one on the timeline at the playhead.
+    const playSfx = (fx) => { sfxPlayer?.pause(); sfxPlayer = new Audio(`/project-files/${project.id}/${fx.rel}`); sfxPlayer.volume = 0.6; sfxPlayer.play().catch(() => {}); };
+    const addSfx = async (fx) => {
+      const start = Math.round(stage.time * 100) / 100; const room = (stage.duration || 0) - start; // never makes the video longer
+      try { const r = await api.insertClip(project.id, { src: fx.rel, start, duration: room > 0.05 ? Math.min(fx.seconds, room) : fx.seconds, track: 10, volume: 0.6 }); composition = r.composition; await stage.reload(true); renderTimeline(); renderLayers(); selectClip(r.id); toast(`Added #${r.id} at ${fmtTime(start)}`, 'ok'); } catch (e) { toast(e.message, 'err'); }
+    };
+    const sfx = data.sfx?.length ? h('details.sfx', { open: sfxOpen, on: { toggle: (e) => { sfxOpen = e.currentTarget.open; } } }, h('summary', `Sound effects (${data.sfx.length})`),
+      h('p.small.muted', 'Play one, or add it at the playhead. You can also ask: "add a pop when the badge appears".'),
+      ...data.sfx.map((fx) => h('div.sfx-row', { title: fx.use },
+        btn('', { cls: 'sm ghost icon', icon: 'play', title: `Play ${fx.name}`, onClick: () => playSfx(fx) }),
+        h('b', fx.name), h('span.muted', fx.use),
+        btn('', { cls: 'sm ghost icon', icon: 'plus', title: `Add ${fx.name} at the playhead`, onClick: () => addSfx(fx) })))) : null;
+    assetsHost.replaceChildren(...[link, job, sfx, h('div.section', h('h3', `Media (${data.items.length})`), h('p.small.muted', 'Tell the agent what to do with them: "cut library/demo.mp4 to the music, UI-only shots, 15 seconds".')), list].filter(Boolean));
     if (data.analyzing || data.items.some((i) => !i.analyzed)) assetsPoll = setInterval(async () => { const d = await api.assets(project.id).catch(() => null); if (d && !d.analyzing && d.items.every((i) => i.analyzed)) { clearInterval(assetsPoll); if (sideTab === 'assets') renderAssets(); } }, 2500);
   }
   let beatGrid = null;
+  let sfxOpen = false; let sfxPlayer = null; // the Sound effects list in the Assets tab
 
   // ---------- brand
   async function renderBrand() {

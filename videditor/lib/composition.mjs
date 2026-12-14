@@ -81,7 +81,7 @@ export function parseComposition(file, { offset = 0, depth = 0, maxDepth = 3, ho
       duration: num(a['data-duration']), track: hostTrack ?? num(a['data-track-index']),
       src: src || a['data-composition-src'] || null, text: /^(h[1-6]|p|span|div|li|button)$/.test(tag) ? textAfter(html, m.index) : '',
       compositionId: a['data-composition-id'] || null, depth, file: path.relative(process.cwd(), file), fileAbs: file,
-      mediaStart: num(a['data-media-start'] ?? a['data-playback-start']) ?? 0, volume: num(a['data-volume']) ?? 1,
+      mediaStart: num(a['data-media-start'] ?? a['data-playback-start']) ?? 0, volume: num(a['data-volume']) ?? 1, fadeIn: Math.max(0, num(a['data-fade-in']) ?? 0), fadeOut: Math.max(0, num(a['data-fade-out']) ?? 0),
       muted: 'muted' in a, hasAudio: tag === 'audio' || (tag === 'video' && !('muted' in a)),
     };
     if (clip.duration === null && (tag === 'img')) clip.duration = 3;
@@ -232,6 +232,9 @@ export function updateClip(dir, id, patch, entry = 'index.html') {
   if ('duration' in patch) set('data-duration', Math.max(0.04, patch.duration));
   if ('track' in patch) set('data-track-index', patch.track);
   if ('mediaStart' in patch) set('data-media-start', Math.max(0, patch.mediaStart)); // trimming the front of footage keeps what is left in place
+  if ('volume' in patch) set('data-volume', Math.max(0, Math.min(1, patch.volume)));
+  // A fade of 0 seconds is no fade: the attribute goes away instead of staying as data-fade-in="0".
+  for (const [key, name] of [['fadeIn', 'data-fade-in'], ['fadeOut', 'data-fade-out']]) if (key in patch) { if (patch[key] > 0) set(name, patch[key]); else attrs = attrs.replace(new RegExp(`\\s${name}=(["'])[^"']*\\1`), ''); }
   html = html.slice(0, m.index) + `<${m[1]}${attrs}${m[3]}>` + html.slice(m.index + m[0].length);
   fs.writeFileSync(file, html);
   return parseAttrs(attrs);

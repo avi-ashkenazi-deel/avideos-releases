@@ -113,6 +113,35 @@ export function soundPlan(clips, resolve, { exists = fs.existsSync, hasSound = h
   return { use, lost, muted, quiet };
 }
 
+/** What ffmpeg needs to know about a sound file to mix it right: { channels, seconds }, or null when it cannot be read. */
+export function soundShape(file) {
+  const r = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=channels:format=duration', '-of', 'json', file], { encoding: 'utf8' });
+  try { const j = JSON.parse(r.stdout); const channels = Number(j.streams?.[0]?.channels) || null; const seconds = Number(j.format?.duration) || null; return channels || seconds ? { channels, seconds } : null; } catch { return null; }
+}
+
+/**
+ * The ffmpeg filter graph that mixes the sound clips of a composition into [aout].
+ * Each clip: its part of the file, made stereo, its volume, its fades (data-fade-in / data-fade-out, straight
+ * lines like the preview), then moved to its place on the timeline. duration is the composition's; start/end cut
+ * a range out. A clip may carry what soundShape() found (channels, seconds):
+ * - one channel is copied to both sides at full level, as a browser plays it. Without this the mix takes the
+ *   layout of its first clip, so one mono sound effect ahead of the music made the whole video mono.
+ * - a clip without data-duration lasts to the end of its file, so that is where its fade-out ends.
+ */
+export function mixFilters(clips, { duration, start = 0, end = duration } = {}) {
+  const n = (v) => String(Math.round(v * 1000) / 1000);
+  const one = clips.map((a, i) => {
+    const left = duration - a.start; const inFile = a.seconds ? a.seconds - (a.mediaStart || 0) : null;
+    const d = Math.max(0, a.duration ?? (inFile !== null ? Math.min(inFile, left) : left)); const ms = Math.round(a.start * 1000);
+    const fi = Math.min(Math.max(0, a.fadeIn || 0), d); const fo = Math.min(Math.max(0, a.fadeOut || 0), d);
+    const fades = `${fi > 0 ? `,afade=t=in:st=0:d=${n(fi)}` : ''}${fo > 0 ? `,afade=t=out:st=${n(d - fo)}:d=${n(fo)}` : ''}`;
+    const stereo = a.channels === 1 ? 'pan=stereo|c0=c0|c1=c0' : 'aformat=channel_layouts=stereo';
+    return `[${i + 1}:a]atrim=start=${a.mediaStart || 0}:duration=${n(d)},asetpts=PTS-STARTPTS,${stereo},volume=${a.volume ?? 1}${fades},adelay=${ms}|${ms}[a${i}]`;
+  });
+  const cut = start || end !== duration ? `,atrim=start=${start}:end=${end},asetpts=PTS-STARTPTS` : '';
+  return [...one, `${clips.map((_, i) => `[a${i}]`).join('')}amix=inputs=${clips.length}:normalize=0:duration=longest,apad=whole_dur=${duration}${cut}[aout]`].join(';');
+}
+
 /**
  * Why a render has no sound at all, as a short phrase that completes "no sound: …"; null when it has sound
  * or the format never has any (GIF, PNG frames). offWhy: who turned the sound off, when someone did.
@@ -326,7 +355,8 @@ export async function renderProject({ pageUrl, dir, assetsDir = null, out, fps: 
     const entry = (() => { try { const u = new URL(pageUrl); const mm = /\/project-files\/[^/]+\/(.+)$/.exec(u.pathname); return mm ? decodeURIComponent(mm[1]) : 'index.html'; } catch { return 'index.html'; } })();
     const comp = parseProject(dir, entry);
     const sound = soundPlan(comp?.clips, (c) => resolveSrc(dir, assetsDir, c.src, c.fileAbs), { loose: comp?.loose });
-    const audioClips = sound.use;
+    const shapes = new Map(); // file -> { channels, seconds }
+    const audioClips = sound.use.map((a) => { if (!shapes.has(a.file)) shapes.set(a.file, soundShape(a.file)); return { ...a, ...(shapes.get(a.file) || {}) }; });
     const wantAudio = audio && !!enc.format.acodec && audioClips.length > 0;
     log(`audio tracks: ${wantAudio ? audioClips.map((a) => path.basename(a.file)).join(', ') : audioClips.length ? 'muted' : 'none'}`);
     if (audio && enc.format.acodec) for (const l of sound.lost) log(`⚠ no sound from ${l}`);
@@ -340,9 +370,7 @@ export async function renderProject({ pageUrl, dir, assetsDir = null, out, fps: 
       const args = ['-y', '-v', 'error', '-f', 'concat', '-safe', '0', '-i', list];
       if (wantAudio) for (const a of audioClips) args.push('-i', a.file);
       if (wantAudio) {
-        const filters = audioClips.map((a, i) => { const d = a.duration ?? (info.duration - a.start); const ms = Math.round(a.start * 1000); return `[${i + 1}:a]atrim=start=${a.mediaStart || 0}:duration=${d},asetpts=PTS-STARTPTS,volume=${a.volume ?? 1},adelay=${ms}|${ms}[a${i}]`; });
-        filters.push(`${audioClips.map((_, i) => `[a${i}]`).join('')}amix=inputs=${audioClips.length}:normalize=0:duration=longest,apad=whole_dur=${info.duration}${r0 || r1 !== info.duration ? `,atrim=start=${r0}:end=${r1},asetpts=PTS-STARTPTS` : ''}[aout]`);
-        args.push('-filter_complex', filters.join(';'), '-map', '0:v', '-map', '[aout]', ...enc.audioArgs);
+        args.push('-filter_complex', mixFilters(audioClips, { duration: info.duration, start: r0, end: r1 }), '-map', '0:v', '-map', '[aout]', ...enc.audioArgs);
       } else args.push('-map', '0:v', '-an');
       args.push('-c:v', 'copy');
       if (/\.(mp4|mov)$/i.test(ext)) args.push('-movflags', '+faststart');
