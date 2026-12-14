@@ -9,13 +9,14 @@ export async function renderCompare(root, { projectId, a, b, navigate, topbar })
   if (!va || !vb) { root.replaceChildren(h('div.empty', 'Need at least one version to compare.')); return; }
   let mode = localStorage.getItem('videditor.compareMode') || 'side';
   const sel = (cur, onChange) => h('select.text', { style: { width: 'auto' }, on: { change: (e) => onChange(e.target.value) } }, vs.map((v) => h('option', { value: v.id, selected: v.id === cur.id }, `${v.label}${v.postedByAgent ? ' · agent' : ''}`)));
-  topbar([
-    btn('Back to review', { icon: 'back', cls: 'ghost', onClick: () => navigate(`#/p/${p.id}?v=${vb.id}`) }),
-    h('span.crumb', '/'), h('span.title', `${p.name} · compare`),
-    h('span.spacer'),
-    sel(va, (id) => navigate(`#/p/${p.id}/compare?a=${id}&b=${vb.id}`)), h('span.muted', 'vs'), sel(vb, (id) => navigate(`#/p/${p.id}/compare?a=${va.id}&b=${id}`)),
-    btn(mode === 'side' ? 'Wipe' : 'Side by side', { icon: 'compare', onClick: () => { localStorage.setItem('videditor.compareMode', mode === 'side' ? 'wipe' : 'side'); renderCompare(root, { projectId, a: va.id, b: vb.id, navigate, topbar }); } }),
-  ]);
+  topbar({
+    back: { title: 'Back to review', onClick: () => navigate(`#/p/${p.id}?v=${vb.id}`) },
+    left: [h('span.title', `${p.name} · compare`)],
+    right: [
+      sel(va, (id) => navigate(`#/p/${p.id}/compare?a=${id}&b=${vb.id}`)), h('span.muted', 'vs'), sel(vb, (id) => navigate(`#/p/${p.id}/compare?a=${va.id}&b=${id}`)),
+      btn(mode === 'side' ? 'Wipe' : 'Side by side', { icon: 'compare', onClick: () => { localStorage.setItem('videditor.compareMode', mode === 'side' ? 'wipe' : 'side'); renderCompare(root, { projectId, a: va.id, b: vb.id, navigate, topbar }); } }),
+    ],
+  });
   const ar = va.width && va.height ? `${va.width}/${va.height}` : '16/9';
   const A = h('video', { src: va.mediaUrl, preload: 'auto', playsinline: true, class: 'a' });
   const B = h('video', { src: vb.mediaUrl, preload: 'auto', playsinline: true, muted: true, class: 'b' });

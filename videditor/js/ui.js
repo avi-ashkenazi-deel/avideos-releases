@@ -82,6 +82,55 @@ export function modeToggle(project, active, navigate) {
     b('review', 'Review', `#/p/${project.id}`, false, 'Watch renders and leave notes'));
 }
 
+/** The file name and its variant as one control. The name is renamed where it is shown: click it, type, Enter
+ *  (Escape keeps the old name). `variant` is the picker that sits in the same box (see pickMenu). */
+export function fileTitle(name, { onRename, variant } = {}) {
+  const el = h('span.ft-name', { title: onRename ? 'Click to rename' : name }, name);
+  if (onRename) {
+    let saved = name;
+    el.tabIndex = 0; el.setAttribute('role', 'textbox'); el.setAttribute('aria-label', 'File name');
+    const edit = () => {
+      if (el.isContentEditable) return;
+      try { el.contentEditable = 'plaintext-only'; } catch { el.contentEditable = 'true'; }
+      el.classList.add('editing'); el.focus();
+      const r = document.createRange(); r.selectNodeContents(el); getSelection().removeAllRanges(); getSelection().addRange(r);
+    };
+    const finish = async (keep) => {
+      if (!el.isContentEditable) return;
+      el.contentEditable = 'false'; el.classList.remove('editing'); el.scrollLeft = 0; getSelection().removeAllRanges();
+      const next = el.textContent.replace(/\s+/g, ' ').trim();
+      el.textContent = saved;
+      if (!keep || !next || next === saved) return;
+      el.textContent = next;
+      try { await onRename(next); saved = next; } catch (e) { el.textContent = saved; toast(e.message, 'err'); }
+    };
+    el.addEventListener('click', edit);
+    el.addEventListener('keydown', (e) => {
+      if (!el.isContentEditable) { if (e.key === 'Enter' || e.key === 'F2') { e.preventDefault(); edit(); } return; }
+      e.stopPropagation(); // typing a name must not trigger the page's shortcuts
+      if (e.key === 'Enter') { e.preventDefault(); finish(true).then(() => el.blur()); } else if (e.key === 'Escape') { e.preventDefault(); finish(false).then(() => el.blur()); }
+    });
+    el.addEventListener('blur', () => finish(true));
+  }
+  return h('div.filetitle', el, variant || null);
+}
+
+/** A picker for fileTitle: the trigger shows the current choice, the menu lists them all.
+ *  items: [{ label, tag, hint, on, onClick }]. */
+export function pickMenu(label, items, { title } = {}) {
+  const trigger = h('button.btn.comp-trigger', { title, 'aria-haspopup': 'menu' }, h('span.ct-name', label), svg('chevron'));
+  const pick = (it) => { close(); if (!it.on) it.onClick?.(); };
+  const pop = h('div.menu.comp-menu.hidden', { role: 'menu' }, items.map((it) => h('div.comp-row', { class: `comp-row ${it.on ? 'on' : ''}`, role: 'menuitemradio', tabindex: 0, 'aria-checked': String(!!it.on), on: { click: () => pick(it), keydown: (e) => { if (e.key === 'Enter') pick(it); } } },
+    it.on ? svg('check') : h('span.cr-gap'), h('span.cr-name', it.label), it.tag ? h('span.cr-tag', it.tag) : null, it.hint ? h('span.cr-hint', it.hint) : null)));
+  const wrap = h('div.menuwrap.comppick', trigger, pop);
+  const onDoc = (e) => { if (!wrap.contains(e.target)) close(); };
+  function open() { pop.classList.remove('hidden'); trigger.classList.add('active'); setTimeout(() => document.addEventListener('pointerdown', onDoc), 0); window.addEventListener('blur', close); (pop.querySelector('.comp-row.on') || pop.firstChild)?.focus(); }
+  function close() { pop.classList.add('hidden'); trigger.classList.remove('active'); document.removeEventListener('pointerdown', onDoc); window.removeEventListener('blur', close); }
+  trigger.addEventListener('click', () => (pop.classList.contains('hidden') ? open() : close()));
+  pop.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); trigger.focus(); } });
+  return wrap;
+}
+
 /** A button that opens a small menu. items: [{ label, icon, hint, onClick, primary }] (null entries are skipped). */
 export function menuButton(label, { icon: ic, cls = '', title } = {}, items = []) {
   const wrap = h('div.menuwrap');

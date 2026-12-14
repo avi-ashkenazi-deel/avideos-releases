@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Top bar: the Studio | Review switch sits in the middle. ChopChop is its icon; the name is written out only on the screen with all your videos. The file name and its variant (in Review, its version) are one control: click the name to rename it in place (Enter saves, Escape cancels), click the variant to switch
 - Export: no more black band along the bottom of the video on a Mac. A 1080-high video did not fit Chrome's hidden window on a laptop screen, so the bottom of every frame was missing. Frames are now checked and captured whole, whatever the screen size (the frames attached to notes too)
 - Drawing: a line fades one second after you draw it once the video moves on, in Review and in Studio. It stays while you are paused on its frame, comes back when you return to that moment, and is still sent with the note. Saved drawings replay the same way
 - Transcripts: footage with sound is transcribed on your Mac (Apple speech recognition; nothing is uploaded). The Transcript tab follows the playhead; tick lines and Remove asks the agent to cut them; Audit asks it to check the video for NDA, legal and confidential content
@@ -11,7 +12,7 @@
 - Trimming the front of footage keeps the rest in place instead of starting the file over
 - Timeline rows are grouped by kind (graphics packed into the fewest rows, then video, then sound), so a video with many layers no longer fills the timeline with T rows. The button next to the magnet switches back to one row per layer
 - The agent groups the pieces of a title card or badge into one clip and reuses tracks, so new videos come out with fewer rows
-- Hover the ChopChop name to see which copy is running: version, build with its date and time, since when it has been running, and whether it is up to date
+- Hover the ChopChop icon to see which copy is running: version, build with its date and time, since when it has been running, and whether it is up to date
 - A copy run from a git checkout says when it is out of date: Update available, Restart to finish updating, or Reload to see the new version. The account menu shows which build is running
 - Jam: when Jam is connected to Claude Code, the agent can read your boards and save their images and videos into assets/. Paste a board link in the chat and say what you need
 - Images in the chat: paste, drop or pick them to give feedback or to add to the video. They are saved in assets/chat/ and the agent opens them

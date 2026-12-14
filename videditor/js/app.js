@@ -1,4 +1,4 @@
-import { h, svg, avatar, getAuthor, setAuthor, modal, toast, md } from './ui.js';
+import { h, svg, btn, avatar, getAuthor, setAuthor, modal, toast, md } from './ui.js';
 import { renderLibrary } from './library.js';
 import { renderReview } from './review.js';
 import { renderCompare } from './compare.js';
@@ -108,15 +108,20 @@ function accountMenu(who) {
   pop.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); trigger.focus(); } });
   return wrap;
 }
-function topbar(items = []) {
+// Three zones: left = (back) + the icon + the file; centre = the Studio | Review switch; right = actions and account.
+// The name "ChopChop" is written out only on the screen with all the videos; everywhere else the icon stands for it.
+function topbar({ back = null, left = [], center = null, right = [] } = {}) {
   const who = getAuthor();
-  bar.replaceChildren(...[
-    h('a.brand', { href: '#/', 'aria-label': 'ChopChop, all videos' }, svg('logo'), 'ChopChop', brandTip),
-    items.length ? h('span.crumb', '/') : null,
-    ...items,
-    items.length ? null : h('span.spacer'),
-    updateBtn, accountMenu(who),
-  ].filter(Boolean));
+  bar.classList.toggle('home', !back);
+  bar.replaceChildren(
+    h('div.tb-left', [
+      back ? btn('', { icon: 'back', cls: 'ghost icon tb-back', title: back.title, onClick: back.onClick }) : null,
+      h('a.brand', { href: '#/', 'aria-label': 'ChopChop, all videos' }, h('img', { src: 'img/icon.png', alt: '', width: 28, height: 28, draggable: false }), back ? null : h('span.brand-name', 'ChopChop'), brandTip),
+      left,
+    ]),
+    h('div.tb-center', center),
+    h('div.tb-right', right, updateBtn, accountMenu(who)),
+  );
 }
 
 // Remember project names from the list, so "Opening <name>…" shows the moment you click.
@@ -128,14 +133,15 @@ async function route() {
   const pid = (/^\/(?:studio|p)\/([^/]+)/.exec(path) || [])[1];
   loading(pid ? `Opening ${projectNames.get(pid) ? `“${projectNames.get(pid)}”` : 'video'}…` : 'Loading…');
   const q = new URLSearchParams(qs || '');
+  const opening = { back: { title: 'All videos', onClick: () => navigate('#/') }, left: [h('span.muted', 'Loading…')] };
   try {
     let m;
-    if ((m = /^\/studio\/([^/]+)$/.exec(path))) { topbar([h('span.muted', 'Loading…')]); await renderStudio(view, { projectId: m[1], prompt: q.get('prompt'), navigate, topbar }); }
+    if ((m = /^\/studio\/([^/]+)$/.exec(path))) { topbar(opening); await renderStudio(view, { projectId: m[1], prompt: q.get('prompt'), navigate, topbar }); }
     else if ((m = /^\/p\/([^/]+)\/compare$/.exec(path))) await renderCompare(view, { projectId: m[1], a: q.get('a'), b: q.get('b'), navigate, topbar });
-    else if ((m = /^\/p\/([^/]+)$/.exec(path))) { topbar([h('span.muted', 'Loading…')]); await renderReview(view, { projectId: m[1], versionId: q.get('v'), navigate, topbar }); }
-    else { topbar([]); await renderLibrary(view, { navigate }); }
+    else if ((m = /^\/p\/([^/]+)$/.exec(path))) { topbar(opening); await renderReview(view, { projectId: m[1], versionId: q.get('v'), navigate, topbar }); }
+    else { topbar(); await renderLibrary(view, { navigate }); }
   } catch (e) {
-    console.error(e); topbar([]);
+    console.error(e); topbar();
     view.replaceChildren(h('div.empty', h('h2', 'Something went wrong'), h('p.muted', e.message), h('a', { href: '#/' }, 'Back to projects')));
   }
 }

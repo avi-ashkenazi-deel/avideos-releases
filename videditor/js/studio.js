@@ -2,7 +2,7 @@
 // middle, timeline below, layers/files on the right. The preview is the real
 // composition running in an iframe with the seekable runtime.
 import { api } from './api.js';
-import { h, btn, svg, modal, toast, fmtTime, relTime, md, modeToggle, getAuthor, ensureAuthor, copyText, confirmDeleteProject, shortcutsSheet } from './ui.js';
+import { h, btn, svg, modal, toast, fmtTime, relTime, md, modeToggle, fileTitle, getAuthor, ensureAuthor, copyText, confirmDeleteProject, shortcutsSheet } from './ui.js';
 import { Stage } from './stage.js';
 import { DrawLayer } from './draw.js';
 import { VoiceRecorder, highlightPointing } from './voice.js';
@@ -956,11 +956,13 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
   }
 
   // ---------- top bar + layout
-  topbar([
-    btn('', { icon: 'back', cls: 'ghost icon', title: 'All videos', onClick: () => navigate('#/') }),
-    h('span.title', project.name), modeToggle(project, 'studio', navigate), compPicker,
-    h('span.spacer'), renderPill, renderGroup,
-  ]);
+  // The file and the composition being edited are one control: click the name to rename it, the variant to switch.
+  topbar({
+    back: { title: 'All videos', onClick: () => navigate('#/') },
+    left: [fileTitle(project.name, { onRename: async (name) => { project = await api.updateProject(project.id, { name }); }, variant: compPicker })],
+    center: modeToggle(project, 'studio', navigate),
+    right: [renderPill, renderGroup],
+  });
   root._cleanupExtra = () => { clearInterval(assetsPoll); clearTimeout(visTimer); closeNotes(); };
   root.replaceChildren(h('div.studio', chat, h('div.center', stageWrap, transport, tl), side));
   if (!Array.isArray(project.chat)) project.chat = [];

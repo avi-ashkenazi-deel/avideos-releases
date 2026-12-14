@@ -1,6 +1,5 @@
 const w = (d, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ${extra}>${d}</svg>`;
 export const icons = {
-  logo: `<svg viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#1b1f27"/><path d="M9 10h14v12H9z" fill="none" stroke="#ffd166" stroke-width="2.4"/><path d="M14 13.5v5l4.5-2.5z" fill="#ffd166"/></svg>`,
   play: w('<path d="M7 5v14l12-7z" fill="currentColor" stroke="none"/>'),
   pause: w('<rect x="6" y="5" width="4" height="14" fill="currentColor" stroke="none"/><rect x="14" y="5" width="4" height="14" fill="currentColor" stroke="none"/>'),
   prev: w('<path d="M11 19V5l-8 7zM21 19V5l-8 7z" fill="currentColor" stroke="none"/>'),

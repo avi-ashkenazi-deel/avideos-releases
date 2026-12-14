@@ -45,6 +45,7 @@
           "index.html",
           "CHANGELOG.md",
           "css/**",
+          "img/**",
           "js/**",
           "engine/**",
           "lib/**",

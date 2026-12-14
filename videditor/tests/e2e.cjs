@@ -30,6 +30,8 @@ async function cleanup() {
   await page.goto(BASE + '/#/');
   await page.waitForSelector('.card:has-text("demo")');
   const name = await page.textContent('.card:has-text("demo") .name');
+  // The name is written out only here; a file shows the icon, with the Studio | Review switch in the middle of the bar.
+  assert.equal(await page.textContent('.topbar .brand-name'), 'ChopChop', 'the library names the app');
   console.log('library ok:', name.trim());
   // Review the first version (the one with the seeded notes), whatever else was rendered since.
   const demo0 = (await (await fetch(BASE + '/api/state')).json()).projects.find((p) => p.name.includes('demo'));
@@ -38,6 +40,10 @@ async function cleanup() {
   // Review loads, timeline lanes from the HyperFrames composition
   await page.waitForSelector('.review video');
   await page.waitForFunction(() => document.querySelector('.review video').readyState >= 1);
+  assert.equal(await page.$('.topbar .brand-name'), null, 'a file shows the icon only');
+  assert.ok(await page.$('.topbar .brand img'), 'the icon is there');
+  { const off = await page.$eval('.tb-center .seg', (s) => { const r = s.getBoundingClientRect(); return Math.abs((r.left + r.right) / 2 - innerWidth / 2); }); assert.ok(off < 1, `Studio | Review is centred (off by ${off}px)`); }
+  assert.ok((await page.textContent('.topbar .filetitle .ft-name')).includes('demo') && (await page.textContent('.topbar .filetitle .ct-name')).trim(), 'the file name and its version are one control');
   await page.waitForSelector('.lanes .clip');
   const laneClips = await page.$$eval('.lanes .clip', (els) => els.map((e) => e.textContent));
   assert.ok(laneClips.some((t) => t.includes('#title')), 'composition lane shows #title');
@@ -107,8 +113,8 @@ async function cleanup() {
   assert.equal(r.status, 201, 'agent version registered');
   const v3 = await r.json();
   await page.goto(`${BASE}/#/p/${prj.id}?v=${v3.id}`); await page.waitForTimeout(500);
-  await page.waitForSelector('.topbar select');
-  const selected = await page.$eval('.topbar select', (s) => s.options[s.selectedIndex].text);
+  await page.waitForSelector('.topbar .filetitle .ct-name');
+  const selected = await page.textContent('.topbar .filetitle .ct-name');
   assert.ok(selected.startsWith(v3.label) && selected.includes('agent'), `agent version selected (${selected})`);
 
   console.log('step: context');

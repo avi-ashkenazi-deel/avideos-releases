@@ -1,5 +1,5 @@
 import { api } from './api.js';
-import { h, btn, svg, modal, toast, fmtTime, relTime, avatar, modeToggle, menuButton, getAuthor, ensureAuthor, copyText, fileToDataUrl, confirmDeleteProject, shortcutsSheet } from './ui.js';
+import { h, btn, svg, modal, toast, fmtTime, relTime, avatar, modeToggle, menuButton, fileTitle, pickMenu, getAuthor, ensureAuthor, copyText, fileToDataUrl, confirmDeleteProject, shortcutsSheet } from './ui.js';
 import { Player } from './player.js';
 import { DrawLayer, HOLD, strokeAlpha } from './draw.js';
 import { VoiceRecorder, highlightPointing } from './voice.js';
@@ -273,22 +273,26 @@ export async function renderReview(root, { projectId, versionId, navigate, topba
   }
 
   // ---------- top bar
-  const verSel = h('select.text', { style: { width: 'auto' }, title: 'Version', on: { change: (e) => navigate(`#/p/${project.id}?v=${e.target.value}`) } }, project.versions.map((v) => h('option', { value: v.id, selected: v.id === version.id }, `${v.label}${v.postedByAgent ? ' · agent' : ''}`)));
-  topbar([
-    btn('', { icon: 'back', cls: 'ghost icon', title: 'All projects', onClick: () => navigate('#/') }),
-    h('span.title', { title: 'Rename', style: { cursor: 'text' }, on: { click: async () => { const i = h('input.text', { value: project.name }); if (await modal('Rename project', i, { actions: [{ label: 'Save', cls: 'primary' }] })) { project = await api.updateProject(project.id, { name: i.value }); renderReview(root, { projectId, versionId: version.id, navigate, topbar }); } } } }, project.name),
-    modeToggle(project, 'review', navigate),
-    verSel,
-    h('span.spacer'),
-    project.versions.length > 1 ? btn('Compare', { icon: 'compare', onClick: () => navigate(`#/p/${project.id}/compare?a=${project.versions[Math.max(0, project.versions.findIndex((v) => v.id === version.id) - 1)].id}&b=${version.id}`) }) : null,
-    version.mediaUrl ? downloadLink(project, version) : null,
-    menuButton('Send', { icon: 'spark', cls: 'primary', title: 'Send the open notes to the agent, or copy them' }, [
-      project.dir ? { label: 'Send to agent', hint: 'Hand all open notes to the Studio agent and watch it edit', icon: 'spark', primary: true, onClick: sendToAgent } : null,
-      { label: 'Copy prompt', hint: 'A brief with all open notes, for any agent', icon: 'copy', onClick: copyPrompt },
-      { label: 'Copy link', hint: 'Link to this version', icon: 'link', onClick: async () => { await copyText(location.href); toast('Link copied', 'ok'); } },
-      { label: 'Show in Finder', hint: 'Open the folder with this render selected', icon: 'folder', onClick: async () => { try { const r = await api.revealVersion(version.id); toast(r.ok ? 'Opened in Finder' : `Saved at ${r.path}`, r.ok ? 'ok' : ''); } catch (e) { toast(e.message, 'err'); } } },
-    ]),
-  ]);
+  // The file and the version being watched are one control: click the name to rename it, the version to switch.
+  const drawTop = () => topbar({
+    back: { title: 'All videos', onClick: () => navigate('#/') },
+    left: [fileTitle(project.name, {
+      onRename: async (name) => { project = await api.updateProject(project.id, { name }); drawTop(); },
+      variant: pickMenu(`${version.label}${version.postedByAgent ? ' · agent' : ''}`, [...project.versions].reverse().map((v) => ({ label: v.label, tag: v.postedByAgent ? 'agent' : null, hint: [v.formatLabel, relTime(v.createdAt)].filter(Boolean).join(' · '), on: v.id === version.id, onClick: () => navigate(`#/p/${project.id}?v=${v.id}`) })), { title: 'Version. Pick another one to watch it.' }),
+    })],
+    center: modeToggle(project, 'review', navigate),
+    right: [
+      project.versions.length > 1 ? btn('Compare', { icon: 'compare', onClick: () => navigate(`#/p/${project.id}/compare?a=${project.versions[Math.max(0, project.versions.findIndex((v) => v.id === version.id) - 1)].id}&b=${version.id}`) }) : null,
+      version.mediaUrl ? downloadLink(project, version) : null,
+      menuButton('Send', { icon: 'spark', cls: 'primary', title: 'Send the open notes to the agent, or copy them' }, [
+        project.dir ? { label: 'Send to agent', hint: 'Hand all open notes to the Studio agent and watch it edit', icon: 'spark', primary: true, onClick: sendToAgent } : null,
+        { label: 'Copy prompt', hint: 'A brief with all open notes, for any agent', icon: 'copy', onClick: copyPrompt },
+        { label: 'Copy link', hint: 'Link to this version', icon: 'link', onClick: async () => { await copyText(location.href); toast('Link copied', 'ok'); } },
+        { label: 'Show in Finder', hint: 'Open the folder with this render selected', icon: 'folder', onClick: async () => { try { const r = await api.revealVersion(version.id); toast(r.ok ? 'Opened in Finder' : `Saved at ${r.path}`, r.ok ? 'ok' : ''); } catch (e) { toast(e.message, 'err'); } } },
+      ]),
+    ],
+  });
+  drawTop();
 
   async function sendToAgent() {
     const open = feedback.filter((f) => !f.replyTo && f.status !== 'done');
@@ -353,7 +357,7 @@ export async function renderReview(root, { projectId, versionId, navigate, topba
 }
 
 function renderNoVersions(root, project, { navigate, topbar }) {
-  topbar([btn('', { icon: 'back', cls: 'ghost icon', onClick: () => navigate('#/') }), h('span.title', project.name), modeToggle(project, 'review', navigate)]);
+  topbar({ back: { title: 'All videos', onClick: () => navigate('#/') }, left: [fileTitle(project.name)], center: modeToggle(project, 'review', navigate) });
   const upload = h('input', { type: 'file', accept: 'video/*', style: { display: 'none' } });
   upload.addEventListener('change', async () => { if (!upload.files[0]) return; toast('Uploading…'); try { const v = await api.upload(project.id, upload.files[0], 'First version'); navigate(`#/p/${project.id}?v=${v.id}`); } catch (e) { toast(e.message, 'err'); } });
   root.replaceChildren(h('div.empty', h('h2', 'No render yet'), h('p', 'Upload the first video to start reviewing.'), btn('Upload v1', { icon: 'upload', cls: 'primary', onClick: () => upload.click() }), upload,
