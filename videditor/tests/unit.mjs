@@ -7,7 +7,7 @@ import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { parseProject, clipsAt, detectProject, describeClip, parseAttrs, updateClip, createProject } from '../lib/composition.mjs';
 import { buildPrompt, describeDrawing } from '../lib/prompt.mjs';
-import { fitCapture, launchBrowser, loadPlaywright, soundPlan } from '../lib/render.mjs';
+import { fitCapture, launchBrowser, loadPlaywright, soundPlan, silentReason } from '../lib/render.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const example = path.join(here, '..', 'examples', 'launch');
@@ -295,7 +295,57 @@ test('a render says why sound is missing: file not found, empty file, muted foot
   assert.deepEqual(plan.muted, ['#broll (assets/broll.mp4)']);
   assert.equal(plan.lost.length, 4, plan.lost.join(' | '));
   assert.match(plan.lost[0], /#gone .*not found/); assert.match(plan.lost[1], /#web .*not a file in the project/); assert.match(plan.lost[2], /#flat .*no sound in it/); assert.match(plan.lost[3], /#late .*start/);
-  assert.deepEqual(soundPlan(null, () => null), { use: [], lost: [], muted: [] });
+  assert.equal(plan.quiet, 1, 'the screen recording has no sound in its file');
+  assert.deepEqual(soundPlan(null, () => null), { use: [], lost: [], muted: [], quiet: 0 });
+});
+
+test('a render without sound always says why', () => {
+  const at = (c) => `/p/${c.src}`; const yes = { exists: () => true, hasSound: () => true };
+  const footage = { id: 'talk', tag: 'video', src: 'talk.mp4', start: 0, hasAudio: true };
+  const mutedFootage = { ...footage, id: 'broll', hasAudio: false, muted: true };
+  const music = { id: 'music', tag: 'audio', src: 'music.wav', start: 0, hasAudio: true, volume: 0.5 };
+  // It has sound: nothing to say.
+  assert.equal(silentReason(soundPlan([footage, music], at, yes)), null);
+  assert.equal(silentReason(soundPlan([mutedFootage, music], at, yes)), null, 'muted b-roll under music is a normal video');
+  // Sound turned off, by the checkbox or by videditor.json (the caller says which).
+  assert.match(silentReason(soundPlan([footage], at, yes), { audio: false }), /turned off/);
+  assert.equal(silentReason(soundPlan([footage], at, yes), { audio: false, offWhy: 'off in videditor.json' }), 'off in videditor.json');
+  // A format that never has sound is not worth a message.
+  assert.equal(silentReason(soundPlan([], at, yes), { acodec: false }), null);
+  // All the footage is muted and nothing else makes sound.
+  assert.match(silentReason(soundPlan([mutedFootage], at, yes)), /muted in the composition: #broll \(talk\.mp4\).*Remove the muted attribute/);
+  // Nothing on the timeline makes sound.
+  assert.match(silentReason(soundPlan([{ id: 't', tag: 'h1', src: null, start: 0 }], at, yes)), /no sound clip/);
+  assert.match(silentReason(soundPlan([footage], at, { exists: () => true, hasSound: () => false })), /footage has no sound in its files/);
+  // The only sound clip is turned all the way down.
+  assert.match(silentReason(soundPlan([{ ...music, volume: 0 }], at, yes)), /data-volume="0"/);
+  // The sound is there but cannot be used: the first reason is given.
+  assert.match(silentReason(soundPlan([music], at, { exists: () => false, hasSound: () => true })), /^#music .*not found/);
+  // A file that could not be checked is a problem to report, never "this file has no sound".
+  const blind = soundPlan([footage, music], at, { exists: () => true, hasSound: () => 'ffprobe is not installed' });
+  assert.equal(blind.use.length, 0); assert.equal(blind.lost.length, 2); assert.match(blind.lost[0], /#talk .*could not check the file for sound \(ffprobe is not installed\)/);
+  // An <audio> without data-start plays in the preview (autoplay) and never in a render.
+  const loose = soundPlan([], at, { ...yes, loose: [{ tag: 'audio', id: 'bed', src: 'bed.mp3' }] });
+  assert.match(loose.lost[0], /#bed \(bed\.mp3\).*no data-start/);
+});
+
+test('sound is found for <source> children, and an <audio> off the timeline is noticed', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-source-'));
+  fs.writeFileSync(path.join(dir, 'index.html'), `<div id="stage" data-composition-id="s" data-duration="5" data-width="640" data-height="360">
+    <video id="talk" class="clip" data-start="0" data-duration="5" playsinline>
+      <source src="assets/talk.webm" type="video/webm"><source src="assets/talk.mp4" type="video/mp4">
+    </video>
+    <video id="plain" class="clip" data-start="1" data-duration="2" src="assets/plain.mp4" muted></video>
+    <audio id="voice" data-start="0"><source src='assets/voice.m4a'></audio>
+    <audio id="bed" src="assets/bed.mp3" autoplay loop></audio>
+    <video id="empty" class="clip" data-start="3" data-duration="1"></video>
+    <audio id="next" data-start="4" src="assets/next.mp3"></audio>
+  </div>`);
+  const comp = parseProject(dir);
+  const src = Object.fromEntries(comp.clips.map((c) => [c.id, c.src]));
+  assert.deepEqual(src, { talk: 'assets/talk.webm', plain: 'assets/plain.mp4', voice: 'assets/voice.m4a', empty: null, next: 'assets/next.mp3' }, 'the first <source> is the file; a clip without one does not borrow the next clip\'s');
+  assert.equal(comp.clips.find((c) => c.id === 'talk').hasAudio, true);
+  assert.deepEqual(comp.loose, [{ tag: 'audio', id: 'bed', src: 'assets/bed.mp3' }]);
 });
 
 test('a dropped download closes its file (a video drops one on every seek)', async () => {

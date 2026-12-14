@@ -12,10 +12,10 @@ import { fileURLToPath } from 'node:url';
 import { Store } from './lib/store.mjs';
 import { detectProject, parseProject, clipsAt, describeClip, listFiles, updateClip, updateRoot, createProject, safePath, resolveSrc, readBrand, writeBrand, insertClipHtml, listVariants, createVariant, renameVariant, snapshot, listHistory, restoreSnapshot } from './lib/composition.mjs';
 import { scanMedia, analyzeFile, writeManifest, loadManifest, analysisDirFor, kindOf, probeMedia, ANALYSIS_VERSION } from './lib/analyze.mjs';
-import { hasFfmpeg, probe, poster, frameAt, listEncoders } from './lib/media.mjs';
+import { hasFfmpeg, probe, hasSound, poster, frameAt, listEncoders } from './lib/media.mjs';
 import { availableFormats, DEFAULT_FORMAT } from './lib/formats.mjs';
 import { buildPrompt } from './lib/prompt.mjs';
-import { renderProject, loadPlaywright, captureFrame } from './lib/render.mjs';
+import { renderProject, loadPlaywright, captureFrame, soundPlan, silentReason } from './lib/render.mjs';
 import { ensureProxy, proxyReason, isVideoFile, ensureRenderProxy } from './lib/proxy.mjs';
 import { engineInfo, transcribeFile, readCached, writeCached, mapToComposition, fileMarkdown, compositionMarkdown } from './lib/transcribe.mjs';
 import { readVisuals, makeStrip, makeWave } from './lib/visuals.mjs';
@@ -106,6 +106,12 @@ function serveFile(req, res, file, { download = false } = {}) {
   sendStream(res, fs.createReadStream(file));
 }
 
+// Versions made before hasAudio was recorded: check their file once, so Review can say "this file has no sound".
+function knowSound(prj) {
+  if (!FFMPEG) return; let changed = false;
+  for (const v of store.versions(prj.id)) { if (v.hasAudio !== undefined || !v.filePath || !fs.existsSync(v.filePath)) continue; v.hasAudio = hasSound(v.filePath); changed = true; }
+  if (changed) store.save();
+}
 function versionView(v) {
   const fb = store.feedback({ versionId: v.id });
   return { ...v, feedbackCount: fb.filter((f) => !f.replyTo).length, openCount: fb.filter((f) => !f.replyTo && f.status === 'open').length };
@@ -123,7 +129,7 @@ function registerVersion(project, srcFile, { notes = '', source = 'upload', post
   const fileName = `${id}${ext}`;
   const dest = path.join(DATA, 'media', fileName);
   if (move) fs.renameSync(srcFile, dest); else fs.copyFileSync(srcFile, dest);
-  const info = FFMPEG ? probe(dest) : {};
+  const info = FFMPEG ? { ...probe(dest), hasAudio: hasSound(dest) } : {};
   let posterUrl = null;
   if (FFMPEG && poster(dest, path.join(DATA, 'media', `${id}.jpg`), Math.min(0.5, (info.duration || 1) / 2))) posterUrl = `/media/media/${id}.jpg`;
   const composition = project.dir ? summarizeComposition(parseProject(project.dir, entryOf(project))) : null;
@@ -157,7 +163,7 @@ function trackRender(prj, job, source) {
     const p = store.project(prj.id); if (!p) return;
     const vs = store.versions(p.id); const made = job.batch ? job.batch.filter((x) => typeof x === 'string' && x.startsWith('ver_')).map((id) => vs.find((v) => v.id === id)?.label).filter(Boolean) : (job.versionId ? [vs.find((v) => v.id === job.versionId)?.label].filter(Boolean) : []);
     if (job.ok && p.revealOnRender !== false) { const ids = job.batch ? job.batch.filter((x) => typeof x === 'string' && x.startsWith('ver_')) : (job.versionId ? [job.versionId] : []); const v = ids.length ? vs.find((x) => x.id === ids[ids.length - 1]) : null; revealFile(v ? (v.renderPath && fs.existsSync(v.renderPath) ? v.renderPath : v.filePath) : job.folder); }
-    p.chat = p.chat || []; p.chat.push({ role: 'agent', system: true, text: job.stopped ? `⏹ ${source === 'auto' ? 'Auto-render' : 'Render'} stopped: ${job.stopped}` : job.ok ? `✅ ${source === 'auto' ? 'Auto-rendered' : 'Rendered'} ${made.length ? made.join(', ') : (job.folder ? 'PNG sequence' : 'nothing new')}${(() => { const w = job.lines.filter((x) => x.type === 'log' && x.text.startsWith('⚠')); return w.length ? ` · ⚠ ${w.map((x) => x.text.slice(2, 120)).join(' · ')}` : ''; })()}` : `⚠️ ${source === 'auto' ? 'Auto-render' : 'Render'} failed: ${(job.lines.filter((x) => x.type === 'log').slice(-1)[0]?.text || 'see the log').slice(0, 200)}`, at: new Date().toISOString(), renderJobId: job.id, versionId: job.versionId || null }); store.save();
+    p.chat = p.chat || []; p.chat.push({ role: 'agent', system: true, text: job.stopped ? `⏹ ${source === 'auto' ? 'Auto-render' : 'Render'} stopped: ${job.stopped}` : job.ok ? `✅ ${source === 'auto' ? 'Auto-rendered' : 'Rendered'} ${made.length ? made.join(', ') : (job.folder ? 'PNG sequence' : 'nothing new')}${(() => { const w = job.lines.filter((x) => x.type === 'log' && x.text.startsWith('⚠')); return w.length ? ` · ⚠ ${w.map((x) => x.text.slice(2, 120)).join(' · ')}` : ''; })()}${(() => { const q = job.lines.filter((x) => x.type === 'log' && x.text.startsWith('no sound: ')).map((x) => x.text)[0]; return q && !job.lines.some((x) => x.type === 'log' && x.text.startsWith('⚠') && x.text.includes(q.slice(10, 50))) ? ` · 🔇 ${q.slice(0, 220)}` : ''; })()}` : `⚠️ ${source === 'auto' ? 'Auto-render' : 'Render'} failed: ${(job.lines.filter((x) => x.type === 'log').slice(-1)[0]?.text || 'see the log').slice(0, 200)}`, at: new Date().toISOString(), renderJobId: job.id, versionId: job.versionId || null }); store.save();
   };
   job.listeners.add(l);
   if (job.done) l(null);
@@ -183,13 +189,22 @@ function autoRenderIfChanged(prj, before, versionsBefore, reason = '') {
   }
   // An auto-render of an older state is out of date now: replace it.
   if (running && !running.done) stopRender(running, 'a newer edit came in');
-  const defaults = { quality: 'looks', ...(p.renderDefaults || {}), ...projectRenderConfig(p.dir), notes: `Auto-rendered after: ${String(reason).replace(/\s+/g, ' ').slice(0, 160) || 'agent edit'}`, label: null };
+  const defaults = { quality: 'looks', ...(p.renderDefaults || {}), audio: true, ...projectRenderConfig(p.dir), notes: `Auto-rendered after: ${String(reason).replace(/\s+/g, ' ').slice(0, 160) || 'agent edit'}`, label: null };
   const { job } = plan.length ? startBatch(p, plan) : startRender(p, defaults);
   p.chat = p.chat || []; p.chat.push({ role: 'agent', system: true, text: plan.length ? `⏳ Auto-rendering ${plan.length} output${plan.length > 1 ? 's' : ''} from render.json…` : `⏳ Auto-rendering v${store.versions(p.id).length + 1}…`, at: new Date().toISOString(), renderJobId: job.id }); store.save();
   trackRender(p, job, 'auto');
   return job;
 }
 
+// What sound a render of the active composition would have, for the Render dialog: { tracks, problems, silent }.
+function soundPreview(prj) {
+  if (!FFMPEG || !prj.dir) return null;
+  try {
+    const comp = parseProject(prj.dir, entryOf(prj)); if (!comp) return null;
+    const plan = soundPlan(comp.clips, (c) => resolveSrc(prj.dir, prj.assetsDir || null, c.src, c.fileAbs), { loose: comp.loose });
+    return { tracks: [...new Set(plan.use.map((c) => path.basename(c.file)))], problems: plan.lost, silent: silentReason(plan) };
+  } catch { return null; }
+}
 // One render item: the active composition (or a given entry), optionally a time range, in a format/size.
 async function renderItem(prj, job, { quality = 'looks', fps, notes, scale = 1, label = null, format = DEFAULT_FORMAT, crf, maxBitrate, audio = true, alpha = false, entry = null, range = null, name = null, workers = 'auto' } = {}) {
   const fmts = availableFormats(ENCODERS); const fmt = fmts[format]?.available ? format : DEFAULT_FORMAT;
@@ -206,10 +221,12 @@ async function renderItem(prj, job, { quality = 'looks', fps, notes, scale = 1, 
     for (let i = 0; i < vids.length; i += 2) await Promise.all(vids.slice(i, i + 2).map((f) => ensureRenderProxy(PROXIES, f, dims, { onLog })));
   }
   if (job.abort.signal.aborted) throw new Error('stopped');
-  const r = await renderProject({ workers, signal: job.abort.signal, pageUrl: pageUrlFor(prj.id, useEntry), dir: prj.dir, assetsDir: prj.assetsDir || null, out, quality, scale, fps: fps ? Number(fps) : undefined, format: fmt, crf: crf !== undefined && crf !== null && crf !== '' ? Number(crf) : undefined, maxBitrate: maxBitrate ? Number(maxBitrate) : undefined, audio: audio !== false && audio !== 'false', alpha: !!alpha, range: range && (range.start !== undefined || range.end !== undefined) ? range : null, onLog: (text) => job.push({ type: 'log', text }), onProgress: (p) => job.push({ type: 'progress', ...p, item: name || label || null }) });
+  const soundOn = audio !== false && audio !== 'false';
+  const audioOffWhy = soundOn ? null : projectRenderConfig(prj.dir).audio === false ? 'sound is turned off for this project in videditor.json ("render": { "audio": false })' : 'sound was turned off in the render options';
+  const r = await renderProject({ audioOffWhy, workers, signal: job.abort.signal, pageUrl: pageUrlFor(prj.id, useEntry), dir: prj.dir, assetsDir: prj.assetsDir || null, out, quality, scale, fps: fps ? Number(fps) : undefined, format: fmt, crf: crf !== undefined && crf !== null && crf !== '' ? Number(crf) : undefined, maxBitrate: maxBitrate ? Number(maxBitrate) : undefined, audio: soundOn, alpha: !!alpha, range: range && (range.start !== undefined || range.end !== undefined) ? range : null, onLog: (text) => job.push({ type: 'log', text }), onProgress: (p) => job.push({ type: 'progress', ...p, item: name || label || null }) });
   if (r.folder) { job.push({ type: 'log', text: `PNG sequence written to ${out}` }); return { folder: out }; }
   const where = [useEntry !== 'index.html' ? `Variant: ${useEntry}` : null, r.range ? `Range: ${r.range.start}–${r.range.end}s` : null].filter(Boolean).join('\n');
-  const v = registerVersion(prj, out, { notes: notes || `${name ? name + '\n' : ''}Rendered from Studio: ${r.label}, ${r.width}×${r.height}, ${r.frames} frames @ ${r.fps} fps${where ? '\n' + where : ''}`, source: 'render', originalName: path.basename(out), label: name || label ? `v${n} ${[name, label].filter(Boolean).join(' ')}` : null, renderPath: out, format: fmt, formatLabel: r.label, alpha: !!alpha, entry: useEntry, range: r.range });
+  const v = registerVersion(prj, out, { notes: notes || `${name ? name + '\n' : ''}Rendered from Studio: ${r.label}, ${r.width}×${r.height}, ${r.frames} frames @ ${r.fps} fps${where ? '\n' + where : ''}${r.silent ? `\nNo sound: ${r.silent}` : ''}`, source: 'render', silent: r.silent || null, originalName: path.basename(out), label: name || label ? `v${n} ${[name, label].filter(Boolean).join(' ')}` : null, renderPath: out, format: fmt, formatLabel: r.label, alpha: !!alpha, entry: useEntry, range: r.range });
   job.push({ type: 'log', text: `registered ${v.label}` }); notifyWaiters();
   return { versionId: v.id, version: v };
 }
@@ -463,7 +480,7 @@ async function api(req, res, url) {
   }
   if ((x = m(/^\/api\/projects\/([^/]+)$/))) {
     const prj = store.project(x[1]); if (!prj) return err(res, 404, 'Project not found');
-    if (req.method === 'GET') { ensureProjectFiles(prj); return send(res, 200, projectView(prj)); }
+    if (req.method === 'GET') { ensureProjectFiles(prj); knowSound(prj); return send(res, 200, projectView(prj)); }
     if (req.method === 'PATCH') {
       const b = await readJson(req); const patch = {};
       if (b.name) patch.name = String(b.name).slice(0, 120);
@@ -522,7 +539,7 @@ async function api(req, res, url) {
     if (b.mode === 'plan') { items = readRenderPlan(prj); if (!items.length) return err(res, 400, 'No outputs in render.json'); items = items.map((it) => ({ ...it, format: b.format && !it.formatExplicit ? it.format : it.format })); }
     else if (b.mode === 'variants') items = listVariants(prj.dir).map((v) => ({ ...b, entry: v.entry, name: v.entry === 'index.html' ? 'main' : (v.title || v.name) }));
     else if (Array.isArray(b.items)) items = b.items;
-    if (!b.mode && !items) { const { format, quality, scale, crf, maxBitrate, fps, audio, alpha } = b; store.updateProject(prj.id, { renderDefaults: { format, quality, scale, crf, maxBitrate, fps, audio, alpha } }); }
+    if (!b.mode && !items) { const { format, quality, scale, crf, maxBitrate, fps, alpha } = b; store.updateProject(prj.id, { renderDefaults: { format, quality, scale, crf, maxBitrate, fps, alpha } }); } // not audio: one silent render must not silence the next ones
     if (items) { const { job } = startBatch(prj, items); trackRender(prj, job, 'manual'); return send(res, 202, { jobId: job.id, count: items.length }); }
     const { job } = startRender(prj, b); trackRender(prj, job, 'manual');
     return send(res, 202, { jobId: job.id });
@@ -541,7 +558,7 @@ async function api(req, res, url) {
     startTranscripts(prj, { force: true, rel: b.rel || null }); return send(res, 202, { ok: true });
   }
   if ((x = m(/^\/api\/projects\/([^/]+)\/render\/stop$/)) && req.method === 'POST') { const prj = store.project(x[1]); if (!prj) return err(res, 404, 'Project not found'); return send(res, 200, { stopped: stopRender(renderJobs.get(prj.id), 'you stopped it') }); }
-  if ((x = m(/^\/api\/projects\/([^/]+)\/render-status$/))) { const prj = store.project(x[1]); if (!prj) return err(res, 404, 'Project not found'); const j = renderJobs.get(prj.id); return send(res, 200, { running: j && !j.done ? j.id : null, autoRender: prj.autoRender !== false, projectRender: projectRenderConfig(prj.dir), renderDefaults: prj.renderDefaults || null }); }
+  if ((x = m(/^\/api\/projects\/([^/]+)\/render-status$/))) { const prj = store.project(x[1]); if (!prj) return err(res, 404, 'Project not found'); const j = renderJobs.get(prj.id); return send(res, 200, { running: j && !j.done ? j.id : null, autoRender: prj.autoRender !== false, projectRender: projectRenderConfig(prj.dir), renderDefaults: prj.renderDefaults || null, ...(url.searchParams.get('sound') === '1' ? { sound: soundPreview(prj) } : {}) }); }
   if ((x = m(/^\/api\/projects\/([^/]+)\/render-plan$/))) {
     const prj = store.project(x[1]); if (!prj?.dir) return err(res, 404, 'Project not found');
     return send(res, 200, { outputs: readRenderPlan(prj), exists: fs.existsSync(path.join(prj.dir, 'render.json')) });

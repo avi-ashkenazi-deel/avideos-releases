@@ -36,7 +36,7 @@ export const api = {
   visuals: (id) => req('GET', `/api/projects/${id}/visuals`),
   renderPlan: (id) => req('GET', `/api/projects/${id}/render-plan`),
   revealVersion: (id) => req('POST', `/api/versions/${id}/reveal`),
-  renderStatus: (id) => req('GET', `/api/projects/${id}/render-status`),
+  renderStatus: (id, { sound = false } = {}) => req('GET', `/api/projects/${id}/render-status${sound ? '?sound=1' : ''}`),
   renderStop: (id) => req('POST', `/api/projects/${id}/render/stop`, {}),
   transcript: (id, entry) => req('GET', `/api/projects/${id}/transcript${entry ? `?entry=${encodeURIComponent(entry)}` : ''}`),
   transcribeAgain: (id, rel) => req('POST', `/api/projects/${id}/transcribe`, { rel }),

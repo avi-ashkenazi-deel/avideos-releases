@@ -77,18 +77,23 @@ async function squeezeWindow(page, cdp) {
   if (bounds.height > max) { await cdp.send('Browser.setWindowBounds', { windowId, bounds: { width: bounds.width, height: max } }); await page.waitForTimeout(400); }
 }
 
+// true / false, or a sentence when the file could not be checked (so "could not look" never reads as "no sound").
 function hasAudioStream(file) {
   const r = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=codec_type', '-of', 'csv=p=0', file], { encoding: 'utf8' });
-  return r.status === 0 && /audio/.test(r.stdout);
+  if (r.error) return r.error.code === 'ENOENT' ? 'ffprobe is not installed' : `ffprobe did not start: ${r.error.message}`;
+  if (r.status !== 0) return `ffprobe could not read it: ${(r.stderr || '').trim().split('\n').pop() || `exit ${r.status}`}`;
+  return /audio/.test(r.stdout);
 }
 
 /**
  * Which clips put sound into the render, and why the others do not, so a silent render explains itself.
  * use: clips to mix (with .file). lost: sound that should be heard but cannot be mixed, as readable reasons.
  * muted: videos that have sound but carry the muted attribute (silent on purpose, in the preview too).
+ * quiet: how many footage clips have no sound in their file (normal for screen recordings).
+ * loose: <audio> elements without data-start (comp.loose): they are not on the timeline.
  */
-export function soundPlan(clips, resolve, { exists = fs.existsSync, hasSound = hasAudioStream } = {}) {
-  const use = [], lost = [], muted = []; const probed = new Map();
+export function soundPlan(clips, resolve, { exists = fs.existsSync, hasSound = hasAudioStream, loose = [] } = {}) {
+  const use = [], lost = [], muted = []; const probed = new Map(); let quiet = 0;
   const sounds = (f) => { if (!probed.has(f)) probed.set(f, hasSound(f)); return probed.get(f); };
   for (const c of clips || []) {
     if (!c.src || (c.tag !== 'audio' && c.tag !== 'video')) continue;
@@ -96,12 +101,28 @@ export function soundPlan(clips, resolve, { exists = fs.existsSync, hasSound = h
     const file = resolve(c);
     if (!file) { if (isAudio) lost.push(`${name}: it is not a file in the project folder, and only those can be mixed in`); continue; }
     if (!exists(file)) { if (isAudio) lost.push(`${name}: the file was not found`); continue; } // a missing video is reported as black footage
-    if (!sounds(file)) { if (isAudio) lost.push(`${name}: the file has no sound in it`); continue; } // footage without sound is normal
+    const has = sounds(file);
+    if (typeof has === 'string') { if (isAudio || c.hasAudio) lost.push(`${name}: could not check the file for sound (${has})`); continue; }
+    if (!has) { if (isAudio) lost.push(`${name}: the file has no sound in it`); else quiet++; continue; } // footage without sound is normal
     if (!c.hasAudio) { muted.push(name); continue; }
     if (c.start === null || c.start === undefined) { lost.push(`${name}: its start is not a plain number of seconds`); continue; }
     use.push({ ...c, file });
   }
-  return { use, lost, muted };
+  for (const l of loose || []) lost.push(`${l.id ? '#' + l.id + ' ' : ''}(${l.src}): this <audio> has no data-start, so it is not on the timeline (add data-start="0")`);
+  return { use, lost, muted, quiet };
+}
+
+/**
+ * Why a render has no sound at all, as a short phrase that completes "no sound: …"; null when it has sound
+ * or the format never has any (GIF, PNG frames). offWhy: who turned the sound off, when someone did.
+ */
+export function silentReason(sound, { audio = true, acodec = true, offWhy = null } = {}) {
+  if (!acodec) return null;
+  if (!audio) return offWhy || 'sound was turned off for this render';
+  if (sound.use.length) return sound.use.every((c) => (c.volume ?? 1) <= 0) ? 'every sound clip has data-volume="0"' : null;
+  if (sound.lost.length) return `${sound.lost[0]}${sound.lost.length > 1 ? ` (and ${sound.lost.length - 1} more)` : ''}`; // the same words as its ⚠ line
+  if (sound.muted.length) return `the footage has sound, but it is muted in the composition: ${sound.muted.slice(0, 3).join(', ')}${sound.muted.length > 3 ? ` and ${sound.muted.length - 3} more` : ''}. Remove the muted attribute from the <video> to hear it`;
+  return sound.quiet ? 'the footage has no sound in its files, and the composition has no <audio> clip' : 'the composition has no sound clip (no <audio>, and no footage with sound)';
 }
 
 /**
@@ -113,7 +134,7 @@ export function soundPlan(clips, resolve, { exists = fs.existsSync, hasSound = h
  * forward to each chunk, captures it through CDP and encodes it with its own ffmpeg. The chunks are
  * joined without re-encoding and the composition's audio is mixed in at the end.
  */
-export async function renderProject({ pageUrl, dir, assetsDir = null, out, fps: fpsOpt, quality = 'looks', scale = 1, format = DEFAULT_FORMAT, crf, maxBitrate, audio = true, alpha = false, range = null, workers: workersOpt = 'auto', signal = null, onProgress, onLog } = {}) {
+export async function renderProject({ pageUrl, dir, assetsDir = null, out, fps: fpsOpt, quality = 'looks', scale = 1, format = DEFAULT_FORMAT, crf, maxBitrate, audio = true, audioOffWhy = null, alpha = false, range = null, workers: workersOpt = 'auto', signal = null, onProgress, onLog } = {}) {
   const log = (m) => onLog?.(m);
   const pw = loadPlaywright();
   if (!pw) throw new Error('Playwright is not installed. Run: npm install   (inside the videditor folder)');
@@ -236,14 +257,14 @@ export async function renderProject({ pageUrl, dir, assetsDir = null, out, fps: 
     // Audio inputs from the parsed composition (needs src paths, which the runtime doesn't expose).
     const entry = (() => { try { const u = new URL(pageUrl); const mm = /\/project-files\/[^/]+\/(.+)$/.exec(u.pathname); return mm ? decodeURIComponent(mm[1]) : 'index.html'; } catch { return 'index.html'; } })();
     const comp = parseProject(dir, entry);
-    const sound = soundPlan(comp?.clips, (c) => resolveSrc(dir, assetsDir, c.src, c.fileAbs));
+    const sound = soundPlan(comp?.clips, (c) => resolveSrc(dir, assetsDir, c.src, c.fileAbs), { loose: comp?.loose });
     const audioClips = sound.use;
     const wantAudio = audio && !!enc.format.acodec && audioClips.length > 0;
     log(`audio tracks: ${wantAudio ? audioClips.map((a) => path.basename(a.file)).join(', ') : audioClips.length ? 'muted' : 'none'}`);
-    if (audio && enc.format.acodec) {
-      for (const l of sound.lost) log(`⚠ no sound from ${l}`);
-      if (!audioClips.length && sound.muted.length) log(`no sound: ${sound.muted.join(', ')} ${sound.muted.length > 1 ? 'have' : 'has'} sound but ${sound.muted.length > 1 ? 'are' : 'is'} muted in the composition (remove the muted attribute to hear ${sound.muted.length > 1 ? 'them' : 'it'})`);
-    }
+    if (audio && enc.format.acodec) for (const l of sound.lost) log(`⚠ no sound from ${l}`);
+    // A silent file always says why, in words the Studio toast, the chat and the version can show.
+    const silent = silentReason(sound, { audio, acodec: !!enc.format.acodec, offWhy: audioOffWhy });
+    if (silent) log(`no sound: ${silent}`);
     if (format !== 'gif') {
       // Join the chunks without re-encoding, mixing the audio in.
       const list = `${out}.parts.txt`; parts.push(list);
@@ -262,7 +283,7 @@ export async function renderProject({ pageUrl, dir, assetsDir = null, out, fps: 
       if (mux.status !== 0) throw new Error(`joining the chunks failed: ${(mux.stderr || '').trim().split('\n').slice(-3).join(' | ')}`);
     }
     log(`done in ${((Date.now() - t0) / 1000).toFixed(1)}s (capture ${tCapture.toFixed(1)}s${reused ? `, ${reused} unchanged frames reused` : ''}) → ${out}`);
-    return { out, frames, fps, width: Math.round(width * scale), height: Math.round(height * scale), duration: outDur, range: r0 || r1 !== info.duration ? { start: r0, end: r1 } : null, format, label: enc.format.label, workers: ws.length };
+    return { out, frames, fps, width: Math.round(width * scale), height: Math.round(height * scale), duration: outDur, range: r0 || r1 !== info.duration ? { start: r0, end: r1 } : null, format, label: enc.format.label, workers: ws.length, silent };
   } finally {
     for (const ff of ffs) { try { ff.stdin?.destroy(); } catch {} try { if (ff.exitCode === null) ff.kill('SIGKILL'); } catch {} }
     for (const p of parts) { try { fs.unlinkSync(p); } catch {} }

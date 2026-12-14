@@ -249,6 +249,9 @@ label.field > span { display: block; font-size: 12px; color: var(--fg-1); margin
 .toasts { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); display: grid; gap: 6px; z-index: 60; }
 .toast { padding: 9px 14px; border-radius: 999px; background: var(--bg-3); border: 1px solid var(--line-2); box-shadow: var(--shadow); animation: up .2s ease-out; }
 .toast.ok { border-color: var(--ok); } .toast.err { border-color: var(--danger); }
+.toast.two { border-radius: 14px; max-width: min(560px, 90vw); } .toast-sub { font-size: 12px; color: var(--fg-1); margin-top: 2px; }
+.hint.warn { color: var(--warn, #e0a23a); }
+.btn.no-sound { color: var(--warn); }
 @keyframes up { from { transform: translateY(8px); opacity: 0; } }
 .kbd { font-family: var(--mono); font-size: 11px; padding: 1px 5px; border-radius: 4px; border: 1px solid var(--line-2); background: var(--bg-2); color: var(--fg-1); }
 .hint { font-size: 12px; color: var(--fg-2); }

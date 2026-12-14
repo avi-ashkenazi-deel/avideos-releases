@@ -43,11 +43,19 @@ function textAfter(html, idx) {
   return t.length > 120 ? t.slice(0, 117) + '…' : t;
 }
 
+// The first <source src> inside a <video>/<audio> that has no src of its own (the one a browser tries first).
+function sourceChild(html, from, tag) {
+  const chunk = html.slice(from, from + 4000);
+  const end = chunk.search(new RegExp(`</${tag}\\b`, 'i')); if (end < 0) return null;
+  const m = /<source\b[^>]*?\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i.exec(chunk.slice(0, end));
+  return m ? (m[1] ?? m[2] ?? m[3]) : null;
+}
+
 /** Parse one composition HTML file. Returns { id, width, height, duration, fps, clips[] }. */
 export function parseComposition(file, { offset = 0, depth = 0, maxDepth = 3, hostTrack = null } = {}) {
   const html = fs.readFileSync(file, 'utf8');
   const dir = path.dirname(file);
-  const comp = { file, id: null, width: null, height: null, duration: null, fps: null, clips: [] };
+  const comp = { file, id: null, width: null, height: null, duration: null, fps: null, clips: [], loose: [] };
   for (const m of html.matchAll(TAG_RE)) {
     const tag = m[1].toLowerCase();
     if (tag === 'script' || tag === 'style') continue;
@@ -59,12 +67,19 @@ export function parseComposition(file, { offset = 0, depth = 0, maxDepth = 3, ho
       comp.duration = num(a['data-duration']); comp.fps = num(a['data-fps']);
       continue;
     }
-    if (a['data-start'] === undefined) continue;
+    const isMedia = tag === 'video' || tag === 'audio';
+    // <video data-start…><source src="a.mp4"></video> plays in the browser, so its file must be found here too.
+    const src = a.src || (isMedia ? sourceChild(html, m.index + m[0].length, tag) : null);
+    if (a['data-start'] === undefined) {
+      // An <audio> without data-start is not on the timeline: it can play in the preview (autoplay), never in a render.
+      if (tag === 'audio' && src && depth === 0) comp.loose.push({ tag, id: a.id || null, src });
+      continue;
+    }
     const start = num(a['data-start']);
     const clip = {
       id: a.id || null, tag, start: start === null ? null : start + offset, startExpr: start === null ? a['data-start'] : null,
       duration: num(a['data-duration']), track: hostTrack ?? num(a['data-track-index']),
-      src: a.src || a['data-composition-src'] || null, text: /^(h[1-6]|p|span|div|li|button)$/.test(tag) ? textAfter(html, m.index) : '',
+      src: src || a['data-composition-src'] || null, text: /^(h[1-6]|p|span|div|li|button)$/.test(tag) ? textAfter(html, m.index) : '',
       compositionId: a['data-composition-id'] || null, depth, file: path.relative(process.cwd(), file), fileAbs: file,
       mediaStart: num(a['data-media-start'] ?? a['data-playback-start']) ?? 0, volume: num(a['data-volume']) ?? 1,
       muted: 'muted' in a, hasAudio: tag === 'audio' || (tag === 'video' && !('muted' in a)),

@@ -37,7 +37,10 @@ export async function renderReview(root, { projectId, versionId, navigate, topba
 
   const timeEl = h('span.time'); const playBtn = btn('', { icon: 'play', cls: 'icon', title: 'Play / pause (space)', onClick: () => player.toggle() });
   const rate = h('select.text', { style: { width: 'auto', padding: '4px 6px' }, title: 'Speed', on: { change: (e) => player.setRate(Number(e.target.value)) } }, [0.5, 1, 1.5, 2].map((r) => h('option', { value: r, selected: r === 1 }, `${r}×`)));
-  const muteBtn = btn('', { icon: 'volume', cls: 'icon ghost', title: 'Mute (m)', onClick: () => { video.muted = !video.muted; muteBtn.replaceChildren(svg(video.muted ? 'mute' : 'volume')); } });
+  // A file without a sound track says so here (and why, when ChopChop rendered it), instead of looking muted by accident.
+  const noSound = version.hasAudio === false ? `This file has no sound${version.silent ? `: ${version.silent}` : ''}.` : '';
+  const muteBtn = noSound ? btn('No sound', { icon: 'mute', cls: 'ghost sm no-sound', title: noSound, onClick: () => modal('This version has no sound', h('div', h('p', noSound), h('p.hint', version.silent ? 'Change that in Studio (or ask the agent to), then render again.' : 'The file itself has no sound track, so it is silent in every player.'))) })
+    : btn('', { icon: 'volume', cls: 'icon ghost', title: 'Mute (m)', onClick: () => { video.muted = !video.muted; muteBtn.replaceChildren(svg(video.muted ? 'mute' : 'volume')); } });
   const controls = h('div.controls', playBtn, btn('', { icon: 'stepBack', cls: 'icon ghost', title: 'Back one frame (←)', onClick: () => player.step(-1) }), btn('', { icon: 'stepFwd', cls: 'icon ghost', title: 'Forward one frame (→)', onClick: () => player.step(1) }), timeEl, h('span.spacer'), h('span.hint', 'Space play · ← → frame · J K L · C comment · D draw · R record'), rate, muteBtn);
 
   // timeline
@@ -207,7 +210,7 @@ export async function renderReview(root, { projectId, versionId, navigate, topba
     ctxBody.replaceChildren(h('div.section', h('h3', 'Loading…')));
     const sections = [];
     const notesTa = h('textarea.text', { value: version.notes || '', rows: 4, placeholder: 'What changed in this version? Which notes does it address?' });
-    sections.push(h('div.section', h('h3', `${version.label} notes`, version.postedByAgent ? h('span.pill.agent', 'agent') : null, h('span.spacer'), btn('Save', { cls: 'sm ghost', onClick: async () => { version = await api.updateVersion(version.id, { notes: notesTa.value }); toast('Saved', 'ok'); } })), notesTa, h('div.small.muted', { style: { marginTop: '6px' } }, `${version.originalName || ''} · ${version.width || '?'}×${version.height || '?'} · ${fmtTime(version.duration)} · ${version.source} · ${relTime(version.createdAt)}`)));
+    sections.push(h('div.section', h('h3', `${version.label} notes`, version.postedByAgent ? h('span.pill.agent', 'agent') : null, h('span.spacer'), btn('Save', { cls: 'sm ghost', onClick: async () => { version = await api.updateVersion(version.id, { notes: notesTa.value }); toast('Saved', 'ok'); } })), notesTa, h('div.small.muted', { style: { marginTop: '6px' } }, `${version.originalName || ''} · ${version.width || '?'}×${version.height || '?'} · ${fmtTime(version.duration)}${version.hasAudio === false ? ' · no sound' : ''} · ${version.source} · ${relTime(version.createdAt)}`)));
     if (!project.dir) {
       const dirIn = h('input.text', { placeholder: '/path/to/composition/folder' });
       sections.push(h('div.section', h('h3', 'Composition folder'), h('p.small.muted', 'Link the folder this video was rendered from (a ChopChop composition with index.html). You then get the clip lanes, the agent is told which clips are under each note, and you can render new versions.'), dirIn, h('div', { style: { marginTop: '8px' } }, btn('Link folder', { cls: 'sm', onClick: async () => { try { project = await api.updateProject(project.id, { dir: dirIn.value.trim() }); composition = await api.composition(project.id); toast('Linked', 'ok'); renderContext(); renderLanes(); } catch (e) { toast(e.message, 'err'); } } }))));
@@ -331,7 +334,7 @@ export async function renderReview(root, { projectId, versionId, navigate, topba
     else if (k === 'c') { e.preventDefault(); if (S.anchor === null) S.anchor = player.time; updateComposer(); ta.focus(); }
     else if (k === 'd') setTool(S.tool === 'pen' ? null : 'pen'); else if (k === 'r') toggleRecord();
     else if (k === 'i') { S.anchor = player.time; S.anchorEnd = null; updateComposer(); } else if (k === 'o') rangeBtn.click();
-    else if (k === 'm') muteBtn.click(); else if (k === 'z') layer.undo();
+    else if (k === 'm') { if (!noSound) muteBtn.click(); } else if (k === 'z') layer.undo();
     else if (k === 'escape') { setTool(null); selectedId = null; renderFeedback(); updateGhost(); }
     else if (k === 'home') player.seek(0); else if (k === 'end') player.seek(player.duration - 0.05);
   };

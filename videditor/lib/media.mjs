@@ -19,6 +19,12 @@ export function probe(file) {
   } catch { return { duration: null, width: null, height: null, fps: null }; }
 }
 
+/** Does the file have a sound track? true / false, or null when it could not be checked. */
+export function hasSound(file) {
+  const r = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=codec_type', '-of', 'csv=p=0', file], { encoding: 'utf8' });
+  return r.error || r.status !== 0 ? null : /audio/.test(r.stdout);
+}
+
 export function poster(file, out, at = 0.5) {
   const r = spawnSync('ffmpeg', ['-y', '-v', 'error', '-ss', String(at), '-i', file, '-frames:v', '1', '-vf', 'scale=640:-2', out]);
   return r.status === 0;

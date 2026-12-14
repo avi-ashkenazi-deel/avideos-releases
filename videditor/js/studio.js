@@ -71,8 +71,10 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
         const review = () => navigate(d.versionId ? `#/p/${project.id}?v=${d.versionId}` : `#/p/${project.id}`);
         // Warnings (footage that failed to load renders black) must not hide behind a green "ready".
         const warns = [...new Set(renderLog.split('\n').filter((l) => l.startsWith('⚠')).map((l) => l.replace(/^⚠\s*/, '')))];
-        if (warns.length) { modal(`${name} rendered, with ${warns.length === 1 ? 'a problem' : `${warns.length} problems`}`, h('div', h('ul', ...warns.map((w) => h('li', w))), h('p.hint', 'The file is there, but these parts may be black or silent. Fix them (or ask the agent to) and render again.')), { actions: [{ label: 'Close', value: false }, { label: 'Review anyway', cls: 'primary', value: true }] }).then((go) => { if (go) review(); }); }
-        else { const t = h('div.toast.ok', { style: { cursor: 'pointer' } }, `${name} ready · click to review`); t.addEventListener('click', review); document.getElementById('toasts').append(t); setTimeout(() => t.remove(), 8000); }
+        // A file without sound says so, and why (sound off, footage muted, no sound clip…): never a plain green "ready".
+        const silent = [...new Set(renderLog.split('\n').filter((l) => l.startsWith('no sound: ')).map((l) => l.slice(10)))][0] || '';
+        if (warns.length) { modal(`${name} rendered, with ${warns.length === 1 ? 'a problem' : `${warns.length} problems`}`, h('div', h('ul', ...warns.map((w) => h('li', w))), silent && !warns.some((w) => w.includes(silent.slice(0, 40))) ? h('p', `It has no sound: ${silent}.`) : null, h('p.hint', 'The file is there, but these parts may be black or silent. Fix them (or ask the agent to) and render again.')), { actions: [{ label: 'Close', value: false }, { label: 'Review anyway', cls: 'primary', value: true }] }).then((go) => { if (go) review(); }); }
+        else { const t = h('div.toast.ok', { class: `toast ok${silent ? ' two' : ''}`, style: { cursor: 'pointer' }, title: silent ? `No sound: ${silent}` : '' }, h('div', `${name} ready${silent ? ', without sound' : ''} · click to review`), silent ? h('div.toast-sub', `No sound: ${silent.length > 150 ? silent.slice(0, 147) + '…' : silent}`) : null); t.addEventListener('click', review); document.getElementById('toasts').append(t); setTimeout(() => t.remove(), silent ? 16000 : 8000); }
       }
       else { toast('Render failed', 'err'); modal('Render failed', h('pre.log', renderLog)); }
     });
@@ -902,7 +904,7 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
   async function renderNow() {
     if (!caps.playwright) return modal('Renderer not set up', h('div', h('p', 'Rendering uses your installed Chrome through Playwright. Install it once:'), h('pre.log', 'cd videditor && npm install'), h('p.muted', 'Then restart the server.')));
     const fmts = caps.formats || {}; const keys = Object.keys(fmts);
-    const status = await api.renderStatus(project.id).catch(() => ({})); const projRender = status.projectRender || {};
+    const status = await api.renderStatus(project.id, { sound: true }).catch(() => ({})); const projRender = status.projectRender || {};
     const saved = { ...JSON.parse(localStorage.getItem('videditor.renderOpts') || '{}'), ...projRender };
     const ch = stage.info?.height || 720;
     const PRESETS = [['1', `Composition size (${stage.info?.width || '?'}×${ch})`], [String(720 / ch), '720p'], [String(1080 / ch), '1080p'], [String(2160 / ch), '4K']].filter(([v]) => Number(v) >= 0.25 && Number(v) <= 4);
@@ -913,7 +915,21 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
     const crf = h('input.text', { type: 'number', min: 0, max: 63, placeholder: 'auto', value: saved.crf || '', style: { width: '90px' }, title: 'Constant rate factor: lower = better and bigger. Leave empty to use the quality preset.' });
     const maxBitrate = h('input.text', { type: 'number', min: 0.5, step: 0.5, placeholder: 'none', value: saved.maxBitrate || '', style: { width: '90px' }, title: 'Cap the bitrate (Mbps) for platforms with upload limits' });
     const fpsIn = h('input.text', { type: 'number', min: 1, max: 120, placeholder: String(stage.info?.fps || 30), value: saved.fps || '', style: { width: '90px' } });
-    const audioCb = h('input', { type: 'checkbox', checked: saved.audio !== false });
+    const audioCb = h('input', { type: 'checkbox', checked: projRender.audio !== false }); // on unless videditor.json says off: one silent render is never remembered
+    const audioLabel = h('span.small'); const soundNote = h('p.hint.sound-note', { style: { marginTop: '-4px' } });
+    // Says before the render what sound it will have, and why when it will have none.
+    const syncSound = () => {
+      const f = fmts[format.value] || {}; const snd = status.sound; const names = (snd?.tracks || []);
+      audioLabel.textContent = audioCb.checked ? 'include audio' : 'off';
+      let text = '', warn = false;
+      if (!f.acodec) text = `${f.label || 'This format'} has no sound.`;
+      else if (!audioCb.checked) { warn = true; text = projRender.audio === false ? 'Sound is off for this project ("render": { "audio": false } in its videditor.json). Tick the box to render this one with sound.' : 'Sound is off: this render will be silent.'; }
+      else if (snd?.silent) { warn = true; text = `This render will have no sound: ${snd.silent}.`; }
+      else if (snd) text = `Sound from ${names.slice(0, 3).join(', ')}${names.length > 3 ? ` and ${names.length - 3} more` : ''}.${snd.problems?.length ? ` ${snd.problems.length === 1 ? 'One clip' : `${snd.problems.length} clips`} will be missing: ${snd.problems[0]}${snd.problems.length > 1 ? ' …' : ''}` : ''}`;
+      if (!warn && snd?.problems?.length && f.acodec && audioCb.checked) warn = true;
+      soundNote.textContent = text; soundNote.style.display = text ? '' : 'none'; soundNote.classList.toggle('warn', warn);
+    };
+    audioCb.addEventListener('change', syncSound);
     const alphaCb = h('input', { type: 'checkbox', checked: !!saved.alpha });
     const alphaRow = h('label', { style: { display: 'flex', gap: '8px', alignItems: 'center' } }, alphaCb, h('span', 'Transparent background (drops the page background; the stage keeps its own)'));
     const crfRow = h('div.irow', h('span', 'CRF'), h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center' } }, crf, h('span.small.muted', 'auto from quality')));
@@ -929,6 +945,7 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
     const planNote = plan.outputs.length ? h('p.hint', 'render.json outputs carry their own entry, range and format; the choices below are ignored for them.') : h('p.hint', 'Tip: ask the agent "make me 4 one-minute videos" and it writes a render.json with one output each; or set I / O points on the timeline to render a part.');
     const sync = () => { const f = fmts[format.value] || {}; note.textContent = f.note || ''; alphaRow.style.display = f.alpha ? 'flex' : 'none'; crfRow.style.display = f.crf ? 'grid' : 'none'; const auto = f.crf ? f.crf[quality.value] : null; crfRow.querySelector('.small').textContent = auto !== null ? `auto ${auto} for ${quality.options[quality.selectedIndex].text.toLowerCase()}` : ''; };
     format.addEventListener('change', sync); quality.addEventListener('change', sync); sync();
+    format.addEventListener('change', syncSound); syncSound();
     // Bigger than the composition costs time and does not sharpen footage: say so before a 2-hour render.
     const sizeNote = h('p.hint', { style: { marginTop: '-4px' } });
     const syncSize = () => {
@@ -940,13 +957,13 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
     preset.addEventListener('change', syncSize); syncSize();
     const adv = h('details', { open: !!(saved.crf || saved.maxBitrate || saved.fps || saved.alpha) }, h('summary', { style: { cursor: 'pointer', color: 'var(--fg-1)', fontSize: '12.5px' } }, 'Advanced'),
       h('div.inspector', { style: { border: 0, padding: '8px 0 0' } }, crfRow, h('div.irow', h('span', 'Max bitrate'), h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center' } }, maxBitrate, h('span.small.muted', 'Mbps'))), h('div.irow', h('span', 'Frame rate'), h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center' } }, fpsIn, h('span.small.muted', 'fps'))), h('div.irow', h('span', 'Alpha'), alphaRow)));
-    const ok = await modal(`Render v${project.versions.length + 1}`, h('div', h('label.field', h('span', 'What'), what, planNote), h('label.field', h('span', 'Format'), format, note), h('div', { style: { display: 'flex', gap: '12px' } }, h('label.field', { style: { flex: 1 } }, h('span', 'Size'), preset), h('label.field', { style: { flex: '0 0 auto' } }, h('span', 'Sound'), h('label', { style: { display: 'flex', gap: '6px', alignItems: 'center', height: '30px', cursor: 'pointer' } }, audioCb, h('span.small', projRender.audio === false ? 'off (set by the agent in videditor.json)' : 'include audio'))), h('label.field', { style: { flex: 1 } }, h('span', 'Quality'), quality)), sizeNote, adv, h('label.field', { style: { marginTop: '10px' } }, h('span', 'Version notes'), notes)), { actions: [{ label: 'Render all sizes', cls: 'ghost', value: 'all' }, { label: 'Render', cls: 'primary', icon: 'render', value: true }] });
+    const ok = await modal(`Render v${project.versions.length + 1}`, h('div', h('label.field', h('span', 'What'), what, planNote), h('label.field', h('span', 'Format'), format, note), h('div', { style: { display: 'flex', gap: '12px' } }, h('label.field', { style: { flex: 1 } }, h('span', 'Size'), preset), h('label.field', { style: { flex: '0 0 auto' } }, h('span', 'Sound'), h('label', { style: { display: 'flex', gap: '6px', alignItems: 'center', height: '30px', cursor: 'pointer' } }, audioCb, audioLabel)), h('label.field', { style: { flex: 1 } }, h('span', 'Quality'), quality)), soundNote, sizeNote, adv, h('label.field', { style: { marginTop: '10px' } }, h('span', 'Version notes'), notes)), { actions: [{ label: 'Render all sizes', cls: 'ghost', value: 'all' }, { label: 'Render', cls: 'primary', icon: 'render', value: true }] });
     if (!ok) return;
     const opts = { format: format.value, quality: quality.value, crf: crf.value ? Number(crf.value) : undefined, maxBitrate: maxBitrate.value ? Number(maxBitrate.value) : undefined, fps: fpsIn.value ? Number(fpsIn.value) : undefined, audio: audioCb.checked, alpha: alphaCb.checked && !!fmts[format.value]?.alpha, notes: notes.value.trim() };
     if (what.value === 'range') opts.range = { start: IO.in ?? 0, end: IO.out ?? dur };
     if (what.value === 'variants') opts.mode = 'variants';
     if (what.value === 'plan') opts.mode = 'plan';
-    localStorage.setItem('videditor.renderOpts', JSON.stringify({ format: opts.format, quality: opts.quality, crf: crf.value, maxBitrate: maxBitrate.value, fps: fpsIn.value, audio: opts.audio, alpha: opts.alpha, scale: preset.value }));
+    localStorage.setItem('videditor.renderOpts', JSON.stringify({ format: opts.format, quality: opts.quality, crf: crf.value, maxBitrate: maxBitrate.value, fps: fpsIn.value, alpha: opts.alpha, scale: preset.value }));
     if (ok === 'all' && !opts.mode) { const items = PRESETS.filter(([v]) => v !== '1' || PRESETS.length === 1).map(([v, l]) => ({ ...opts, scale: Number(v), label: l.split(' ')[0] })); try { const { jobId } = await api.render(project.id, { items }); followRender(jobId); toast(`Rendering ${items.length} sizes in the background`, 'ok'); } catch (e) { toast(e.message, 'err'); } return; }
     await renderOne({ ...opts, scale: Number(preset.value), label: null, last: true });
   }
