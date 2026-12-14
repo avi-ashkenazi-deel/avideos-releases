@@ -264,10 +264,22 @@ export function createProject(name, { template = 'blank', base = path.join(ROOT,
 /** Resolve a media src used in a composition to an absolute path. `library/…` points into the linked asset folder. */
 export function resolveSrc(projectDir, assetsDir, src, fromFile = null) {
   if (!src || /^(https?:|data:|blob:)/i.test(src)) return null;
+  const at = (clean) => {
+    if (/^\/?library\//.test(clean)) return assetsDir ? path.resolve(assetsDir, clean.replace(/^\/?library\//, '')) : null;
+    if (clean.startsWith('/')) return path.resolve(projectDir, '.' + clean);
+    return path.resolve(fromFile ? path.dirname(fromFile) : projectDir, clean);
+  };
   const clean = src.replace(/[?#].*$/, '');
-  if (/^\/?library\//.test(clean)) return assetsDir ? path.resolve(assetsDir, clean.replace(/^\/?library\//, '')) : null;
-  if (clean.startsWith('/')) return path.resolve(projectDir, '.' + clean);
-  return path.resolve(fromFile ? path.dirname(fromFile) : projectDir, clean);
+  const file = at(clean);
+  if (!file || fs.existsSync(file)) return file;
+  // A src is a web address as written in HTML: "my%20clip.mp4" and "Tom &amp; Jerry.mp4" are the files
+  // "my clip.mp4" and "Tom & Jerry.mp4". The browser plays those, so the render must find them too.
+  const plain = src.replace(/&amp;/g, '&').replace(/&#0*39;|&apos;/g, "'").replace(/[?#].*$/, '');
+  for (const name of [plain, (() => { try { return decodeURIComponent(plain); } catch { return null; } })()]) {
+    if (!name || name === clean) continue;
+    const f = at(name); if (f && fs.existsSync(f)) return f;
+  }
+  return file;
 }
 
 export const DEFAULT_BRAND = { name: '', colors: { primary: '#ffd166', background: '#101218', text: '#ffffff', muted: '#aeb4c2', accent: '#7cc4ff' }, font: { family: '-apple-system, Inter, Helvetica, Arial, sans-serif', url: '' }, logo: '', notes: '' };

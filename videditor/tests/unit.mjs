@@ -7,7 +7,7 @@ import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { parseProject, clipsAt, detectProject, describeClip, parseAttrs, updateClip, createProject } from '../lib/composition.mjs';
 import { buildPrompt, describeDrawing } from '../lib/prompt.mjs';
-import { fitCapture, launchBrowser, loadPlaywright } from '../lib/render.mjs';
+import { fitCapture, launchBrowser, loadPlaywright, soundPlan } from '../lib/render.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const example = path.join(here, '..', 'examples', 'launch');
@@ -260,4 +260,40 @@ test('a frame is captured whole when the browser window is shorter than the comp
     assert.deepEqual(await fitCapture(page, cdp, { width: W, height: H, scale: 1 }, fit), fit, 'checking again changes nothing');
     assert.equal(await page.$('#__vd_fit'), null, 'the probe leaves nothing on the page');
   } finally { await browser.close(); }
+});
+
+test('a file name written the way HTML writes it (%20, &amp;) is found on disk, so its sound reaches the render', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-src-')); fs.mkdirSync(path.join(dir, 'assets'));
+  try {
+    for (const f of ['my music.wav', 'Tom & Jerry.mp4', '100%25.wav']) fs.writeFileSync(path.join(dir, 'assets', f), '');
+    assert.equal(resolveSrc(dir, null, 'assets/my%20music.wav'), path.join(dir, 'assets', 'my music.wav'));
+    assert.equal(resolveSrc(dir, null, 'assets/my music.wav?v=2'), path.join(dir, 'assets', 'my music.wav'));
+    assert.equal(resolveSrc(dir, null, 'assets/Tom%20&amp;%20Jerry.mp4'), path.join(dir, 'assets', 'Tom & Jerry.mp4'));
+    assert.equal(resolveSrc(dir, null, 'assets/100%25.wav'), path.join(dir, 'assets', '100%25.wav'), 'a name that really contains %25 keeps it');
+    assert.equal(resolveSrc(dir, null, 'assets/not%20there.wav'), path.join(dir, 'assets', 'not%20there.wav'), 'a missing file keeps the path as written');
+    assert.equal(resolveSrc(dir, null, 'assets/bad%zz.wav'), path.join(dir, 'assets', 'bad%zz.wav'), 'a broken escape does not throw');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('a render says why sound is missing: file not found, empty file, muted footage', () => {
+  const clips = [
+    { id: 'music', tag: 'audio', src: 'assets/music.wav', start: 0, hasAudio: true },
+    { id: 'gone', tag: 'audio', src: 'assets/gone.wav', start: 0, hasAudio: true },
+    { id: 'web', tag: 'audio', src: 'https://cdn/x.mp3', start: 0, hasAudio: true },
+    { id: 'flat', tag: 'audio', src: 'assets/flat.wav', start: 0, hasAudio: true },
+    { id: 'talk', tag: 'video', src: 'assets/talk.mp4', start: 2, hasAudio: true },
+    { id: 'broll', tag: 'video', src: 'assets/broll.mp4', start: 0, hasAudio: false, muted: true },
+    { id: 'screen', tag: 'video', src: 'assets/screen.mp4', start: 0, hasAudio: true },
+    { id: 'lost', tag: 'video', src: 'assets/lost.mp4', start: 0, hasAudio: true },
+    { id: 'late', tag: 'audio', src: 'assets/music.wav', start: null, hasAudio: true },
+    { id: 'title', tag: 'h1', src: null, start: 0, hasAudio: false },
+  ];
+  const withSound = new Set(['/p/assets/music.wav', '/p/assets/talk.mp4', '/p/assets/broll.mp4']);
+  const onDisk = new Set([...withSound, '/p/assets/flat.wav', '/p/assets/screen.mp4']);
+  const plan = soundPlan(clips, (c) => (/^https?:/.test(c.src) ? null : `/p/${c.src}`), { exists: (f) => onDisk.has(f), hasSound: (f) => withSound.has(f) });
+  assert.deepEqual(plan.use.map((c) => [c.id, c.file]), [['music', '/p/assets/music.wav'], ['talk', '/p/assets/talk.mp4']]);
+  assert.deepEqual(plan.muted, ['#broll (assets/broll.mp4)']);
+  assert.equal(plan.lost.length, 4, plan.lost.join(' | '));
+  assert.match(plan.lost[0], /#gone .*not found/); assert.match(plan.lost[1], /#web .*not a file in the project/); assert.match(plan.lost[2], /#flat .*no sound in it/); assert.match(plan.lost[3], /#late .*start/);
+  assert.deepEqual(soundPlan(null, () => null), { use: [], lost: [], muted: [] });
 });

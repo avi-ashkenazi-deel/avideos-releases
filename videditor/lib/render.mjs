@@ -83,6 +83,28 @@ function hasAudioStream(file) {
 }
 
 /**
+ * Which clips put sound into the render, and why the others do not, so a silent render explains itself.
+ * use: clips to mix (with .file). lost: sound that should be heard but cannot be mixed, as readable reasons.
+ * muted: videos that have sound but carry the muted attribute (silent on purpose, in the preview too).
+ */
+export function soundPlan(clips, resolve, { exists = fs.existsSync, hasSound = hasAudioStream } = {}) {
+  const use = [], lost = [], muted = []; const probed = new Map();
+  const sounds = (f) => { if (!probed.has(f)) probed.set(f, hasSound(f)); return probed.get(f); };
+  for (const c of clips || []) {
+    if (!c.src || (c.tag !== 'audio' && c.tag !== 'video')) continue;
+    const name = `${c.id ? '#' + c.id + ' ' : ''}(${c.src})`; const isAudio = c.tag === 'audio';
+    const file = resolve(c);
+    if (!file) { if (isAudio) lost.push(`${name}: it is not a file in the project folder, and only those can be mixed in`); continue; }
+    if (!exists(file)) { if (isAudio) lost.push(`${name}: the file was not found`); continue; } // a missing video is reported as black footage
+    if (!sounds(file)) { if (isAudio) lost.push(`${name}: the file has no sound in it`); continue; } // footage without sound is normal
+    if (!c.hasAudio) { muted.push(name); continue; }
+    if (c.start === null || c.start === undefined) { lost.push(`${name}: its start is not a plain number of seconds`); continue; }
+    use.push({ ...c, file });
+  }
+  return { use, lost, muted };
+}
+
+/**
  * renderProject({ pageUrl, dir, out, fps, quality, workers, onProgress, onLog })
  * pageUrl: the composition served with the clock + runtime injected (…/index.html?runtime=1&render=1)
  *
@@ -214,9 +236,14 @@ export async function renderProject({ pageUrl, dir, assetsDir = null, out, fps: 
     // Audio inputs from the parsed composition (needs src paths, which the runtime doesn't expose).
     const entry = (() => { try { const u = new URL(pageUrl); const mm = /\/project-files\/[^/]+\/(.+)$/.exec(u.pathname); return mm ? decodeURIComponent(mm[1]) : 'index.html'; } catch { return 'index.html'; } })();
     const comp = parseProject(dir, entry);
-    const audioClips = (comp?.clips || []).filter((c) => c.hasAudio && c.src && c.start !== null).map((c) => ({ ...c, file: resolveSrc(dir, assetsDir, c.src, c.fileAbs) })).filter((c) => c.file && fs.existsSync(c.file) && hasAudioStream(c.file));
+    const sound = soundPlan(comp?.clips, (c) => resolveSrc(dir, assetsDir, c.src, c.fileAbs));
+    const audioClips = sound.use;
     const wantAudio = audio && !!enc.format.acodec && audioClips.length > 0;
     log(`audio tracks: ${wantAudio ? audioClips.map((a) => path.basename(a.file)).join(', ') : audioClips.length ? 'muted' : 'none'}`);
+    if (audio && enc.format.acodec) {
+      for (const l of sound.lost) log(`⚠ no sound from ${l}`);
+      if (!audioClips.length && sound.muted.length) log(`no sound: ${sound.muted.join(', ')} ${sound.muted.length > 1 ? 'have' : 'has'} sound but ${sound.muted.length > 1 ? 'are' : 'is'} muted in the composition (remove the muted attribute to hear ${sound.muted.length > 1 ? 'them' : 'it'})`);
+    }
     if (format !== 'gif') {
       // Join the chunks without re-encoding, mixing the audio in.
       const list = `${out}.parts.txt`; parts.push(list);
