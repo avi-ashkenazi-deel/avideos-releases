@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Fixed "spawn EBADF": after a while the agent (and anything else ChopChop starts) refused to run until ChopChop was restarted. Every seek in a video left one file open on the server, for good; with enough of them a Mac stops starting programs. Files are now closed when the browser drops a request, and if it ever happens again the message says to restart
 - Export: sound is no longer dropped when a file name is written the way HTML writes it (`my%20music.wav`, `Tom &amp; Jerry.mp4`). The preview played such files but the render skipped them without a word. A render now also says why sound is missing (file not found, a file with no sound in it, sound on the web instead of in the project), in the render result and in the chat
 - Top bar: the Studio | Review switch sits in the middle. ChopChop is its icon; the name is written out only on the screen with all your videos. The file name and its variant (in Review, its version) are one control: click the name to rename it in place (Enter saves, Escape cancels), click the variant to switch
 - Export: no more black band along the bottom of the video on a Mac. A 1080-high video did not fit Chrome's hidden window on a laptop screen, so the bottom of every frame was missing. Frames are now checked and captured whole, whatever the screen size (the frames attached to notes too)

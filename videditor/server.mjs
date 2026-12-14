@@ -28,6 +28,7 @@ const ROOT = path.dirname(fileURLToPath(import.meta.url));
 process.on('unhandledRejection', (e) => console.error(`[videditor] unhandled error: ${e?.stack || e}`));
 const PORT = Number(process.env.VIDEDITOR_PORT || process.env.PORT || 8787);
 import { DATA, PROJECTS, HOME, PACKAGED, LOGS, appVersion } from './lib/paths.mjs';
+import { sendStream } from './lib/send.mjs';
 const store = new Store(DATA);
 const FFMPEG = hasFfmpeg();
 const PROXIES = path.join(DATA, 'proxies'); // browser-safe copies of footage Chrome cannot decode
@@ -65,6 +66,8 @@ const readToFile = (req, file) => new Promise((resolve, reject) => {
   const ws = fs.createWriteStream(file); let size = 0;
   req.on('data', (c) => { size += c.length; }); req.pipe(ws);
   ws.on('finish', () => resolve(size)); ws.on('error', reject); req.on('error', reject);
+  // An upload that is cut off must not leave its half-written file open (or on disk).
+  req.on('close', () => { if (req.complete) return; ws.destroy(); fs.rm(file, { force: true }, () => {}); reject(new Error('The upload was interrupted')); });
 });
 const safeName = (s) => String(s || 'file').replace(/[^\w.\-]+/g, '_').slice(0, 120);
 // data:[<mime>][;param=value…][;base64],<data>, e.g. data:audio/webm;codecs=opus;base64,… from MediaRecorder.
@@ -96,11 +99,11 @@ function serveFile(req, res, file, { download = false } = {}) {
     if (!range[1]) { start = Math.max(0, st.size - Number(range[2])); end = st.size - 1; }
     if (start >= st.size || end >= st.size || start > end) { res.writeHead(416, { 'Content-Range': `bytes */${st.size}` }); return res.end(); }
     res.writeHead(206, { ...headers, 'Content-Range': `bytes ${start}-${end}/${st.size}`, 'Content-Length': end - start + 1 });
-    return fs.createReadStream(file, { start, end }).pipe(res);
+    return sendStream(res, fs.createReadStream(file, { start, end }));
   }
   res.writeHead(200, { ...headers, 'Content-Length': st.size });
   if (req.method === 'HEAD') return res.end();
-  fs.createReadStream(file).pipe(res);
+  sendStream(res, fs.createReadStream(file));
 }
 
 function versionView(v) {

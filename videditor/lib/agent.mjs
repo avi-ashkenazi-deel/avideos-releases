@@ -7,6 +7,11 @@ import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
+// A server that holds too many open files cannot start any program; macOS reports that as EBADF. Say what to do.
+export const spawnError = (e) => (/\b(EBADF|EMFILE|ENFILE)\b/.test(e?.message || '')
+  ? `ChopChop could not start the agent (${e.message}). This usually means the server has too many files open. Stop ChopChop and start it again: Ctrl+C in its terminal then node server.mjs, or quit and reopen the app.`
+  : e?.message || String(e));
+
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 export const SKILL = fs.readFileSync(path.join(ROOT, 'skills', 'videditor', 'SKILL.md'), 'utf8');
 
@@ -90,7 +95,7 @@ export function runClaude({ dir, prompt, system, sessionId, model, onEvent, idle
     const env = { ...process.env }; delete env.CLAUDECODE; delete env.CLAUDE_CODE_ENTRYPOINT;
     let child;
     try { child = spawn(bin, args, { cwd: dir, env, stdio: ['ignore', 'pipe', 'pipe'] }); }
-    catch (e) { onEvent?.({ type: 'error', message: e.message }); return resolve({ error: e.message }); }
+    catch (e) { const message = spawnError(e); onEvent?.({ type: 'error', message }); return resolve({ error: message }); }
     const out = { sessionId: sessionId || null, result: '', cost: null, error: null };
     let buf = ''; let stderr = ''; let rawOut = '';
     // Watchdog: a run that prints nothing for idleMs, or runs longer than maxMs, is stopped so the chat never hangs.
@@ -147,7 +152,7 @@ export function runCodex({ dir, prompt, system, onEvent, idleMs = 4 * 60 * 1000,
     const args = ['exec', '--json', '--sandbox', 'workspace-write', '-C', dir, prompt];
     let child;
     try { child = spawn(bin, args, { cwd: dir, env: { ...process.env }, stdio: ['ignore', 'pipe', 'pipe'] }); }
-    catch (e) { onEvent?.({ type: 'error', message: e.message }); return resolve({ error: e.message }); }
+    catch (e) { const message = spawnError(e); onEvent?.({ type: 'error', message }); return resolve({ error: message }); }
     const out = { sessionId: null, result: '', cost: null, error: null };
     let buf = '', stderr = '', rawOut = '', started = false; const texts = [];
     let idleTimer = null; const armIdle = () => { clearTimeout(idleTimer); idleTimer = setTimeout(() => { out.error = `Codex produced no output for ${Math.round(idleMs / 60000)} minutes and was stopped.`; child.kill('SIGTERM'); }, idleMs); };

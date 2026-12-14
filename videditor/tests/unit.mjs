@@ -297,3 +297,22 @@ test('a render says why sound is missing: file not found, empty file, muted foot
   assert.match(plan.lost[0], /#gone .*not found/); assert.match(plan.lost[1], /#web .*not a file in the project/); assert.match(plan.lost[2], /#flat .*no sound in it/); assert.match(plan.lost[3], /#late .*start/);
   assert.deepEqual(soundPlan(null, () => null), { use: [], lost: [], muted: [] });
 });
+
+test('a dropped download closes its file (a video drops one on every seek)', async () => {
+  const http = await import('node:http'); const { sendStream } = await import('../lib/send.mjs'); const { spawnError } = await import('../lib/agent.mjs');
+  const file = path.join(os.tmpdir(), `vd-send-${process.pid}.bin`); fs.writeFileSync(file, Buffer.alloc(24 * 1024 * 1024, 7));
+  const opened = [];
+  const server = http.createServer((req, res) => { const s = fs.createReadStream(file); opened.push(s); res.writeHead(200, { 'Content-Length': fs.statSync(file).size }); sendStream(res, s); });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  try {
+    const url = `http://127.0.0.1:${server.address().port}/`;
+    for (let i = 0; i < 12; i++) { const ac = new AbortController(); const r = await fetch(url, { signal: ac.signal }); await r.body.getReader().read(); ac.abort(); }
+    for (let i = 0; i < 100 && !opened.every((s) => s.destroyed); i++) await new Promise((r) => setTimeout(r, 30));
+    assert.equal(opened.length, 12);
+    assert.equal(opened.filter((s) => !s.destroyed).length, 0, 'every dropped request closed its file');
+    const whole = Buffer.from(await (await fetch(url)).arrayBuffer());
+    assert.equal(whole.length, 24 * 1024 * 1024, 'a request that is not dropped still gets the whole file');
+  } finally { server.closeAllConnections?.(); server.close(); fs.rmSync(file, { force: true }); }
+  assert.match(spawnError(new Error('spawn EBADF')), /spawn EBADF.*too many files open.*start it again/);
+  assert.equal(spawnError(new Error('spawn claude ENOENT')), 'spawn claude ENOENT');
+});
