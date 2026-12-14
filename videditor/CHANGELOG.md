@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Top bar: a video whose composition has the same name as the file shows the name once, with the arrow that opens the composition menu next to it (it used to read "My video | My video"). Renaming the file renames that composition with it. A variant with its own name still shows next to the file name
 - Sound fades: `data-fade-in` / `data-fade-out` (seconds) on any sound or footage clip. Heard in the preview, mixed the same way in the render, and drawn on the timeline (the waveform narrows). Select a clip with sound to set Volume, Fade in and Fade out in Studio, or ask the agent ("fade the music out over the last 3 seconds", "bring the music down under the voice"); it knows how
 - Sound effects: every project has a small built-in set in `assets/sfx/` (whoosh, swish, pop, click, tap, key, shutter, ding, chime, success, error, rise, impact). Assets tab, Sound effects: play one, or add it at the playhead. The agent knows them too ("add a pop when the badge appears"). They are made by ChopChop itself, so they are free to use in any video
 - Export: one mono sound no longer makes the whole video mono. The mix took its shape from the first sound in the composition, so a mono voice-over or effect placed before stereo music flattened the music to one channel. Every sound is now mixed as stereo, and a mono one plays at full level on both sides, as in the preview

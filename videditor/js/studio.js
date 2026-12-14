@@ -685,9 +685,15 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
   let compData = null;
   let renderVariants = async function () {
     try { compData = await api.variants(project.id); } catch { return; }
-    compTrigger.querySelector('.ct-name').textContent = nameOf(compData.variants.find((v) => v.entry === compData.active));
+    drawCompName();
     if (!compMenu.classList.contains('hidden')) drawCompMenu();
   };
+  // A new video's composition carries the video's name, so the top bar read "My video | My video". When the two
+  // are the same the name is shown once, with the arrow that opens this menu next to it.
+  function drawCompName() {
+    const n = nameOf(compData?.variants.find((v) => v.entry === compData.active)); const same = n.trim().toLowerCase() === String(project.name || '').trim().toLowerCase();
+    compTrigger.querySelector('.ct-name').textContent = same ? '' : n; compPicker.classList.toggle('bare', same); compTrigger.setAttribute('aria-label', `Composition: ${n}`);
+  }
   const onCompDoc = (e) => { if (!compPicker.contains(e.target)) closeCompMenu(); };
   function openCompMenu() { drawCompMenu(); compMenu.classList.remove('hidden'); compTrigger.classList.add('active'); setTimeout(() => document.addEventListener('pointerdown', onCompDoc), 0); window.addEventListener('blur', closeCompMenu); }
   function closeCompMenu() { compMenu.classList.add('hidden'); compTrigger.classList.remove('active'); document.removeEventListener('pointerdown', onCompDoc); window.removeEventListener('blur', closeCompMenu); }
@@ -994,7 +1000,11 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
   // The file and the composition being edited are one control: click the name to rename it, the variant to switch.
   topbar({
     back: { title: 'All videos', onClick: () => navigate('#/') },
-    left: [fileTitle(project.name, { onRename: async (name) => { project = await api.updateProject(project.id, { name }); }, variant: compPicker })],
+    left: [fileTitle(project.name, { onRename: async (name) => {
+      const together = compData && compPicker.classList.contains('bare'); // the composition carries the file's name, so it is renamed with it
+      project = await api.updateProject(project.id, { name });
+      if (together) { try { await api.renameVariant(project.id, compData.active, name); } catch {} await renderVariants(); } else drawCompName();
+    }, variant: compPicker })],
     center: modeToggle(project, 'studio', navigate),
     right: [renderPill, renderGroup],
   });
