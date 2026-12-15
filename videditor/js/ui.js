@@ -145,10 +145,12 @@ export function menuButton(label, { icon: ic, cls = '', title } = {}, items = []
   return wrap;
 }
 
-export function toast(msg, kind = '') {
-  const t = h('div.toast', { class: `toast ${kind}` }, msg);
+// action: { label, onClick } adds a button to the toast (Undo), and the toast stays long enough to reach it; ms: how long it stays.
+export function toast(msg, kind = '', { action = null, ms = action ? 5000 : 2600 } = {}) {
+  const t = h('div.toast', { class: `toast ${kind}${action ? ' act' : ''}` }, msg, action ? h('button.toast-act', { type: 'button', on: { click: () => { t.remove(); action.onClick(); } } }, action.label) : null);
   document.getElementById('toasts').append(t);
-  setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity .3s'; setTimeout(() => t.remove(), 300); }, 2600);
+  setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity .3s'; setTimeout(() => t.remove(), 300); }, ms);
+  return t;
 }
 
 export function modal(title, body, { actions = [], wide = false } = {}) {

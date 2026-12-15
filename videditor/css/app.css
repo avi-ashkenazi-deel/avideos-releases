@@ -251,7 +251,7 @@ label.field > span { display: block; font-size: 12px; color: var(--fg-1); margin
 .modal .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
 .modal pre { background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-s); padding: 12px; font-size: 12px; max-height: 50vh; overflow: auto; white-space: pre-wrap; }
 .modal img.zoom { max-width: 100%; border-radius: 6px; }
-.toasts { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); display: grid; gap: 6px; z-index: 60; }
+.toasts { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); display: grid; gap: 6px; z-index: 60; justify-items: center; pointer-events: none; } /* messages sit over the timeline: clicks pass through them */
 .toast { padding: 9px 14px; border-radius: 999px; background: var(--bg-3); border: 1px solid var(--line-2); box-shadow: var(--shadow); animation: up .2s ease-out; }
 .toast.ok { border-color: var(--ok); } .toast.err { border-color: var(--danger); }
 .toast.two { border-radius: 14px; max-width: min(560px, 90vw); } .toast-sub { font-size: 12px; color: var(--fg-1); margin-top: 2px; }
@@ -383,7 +383,7 @@ label.field > span { display: block; font-size: 12px; color: var(--fg-1); margin
 .tl .tclip.dragging { opacity: .8; cursor: grabbing; }
 .tl .phead { position: absolute; top: 0; bottom: 0; width: 1px; background: #fff; left: 70px; pointer-events: none; z-index: 3; min-height: 100%; }
 .tl .phead::before { content: ''; position: absolute; top: 0; left: -5px; border: 5px solid transparent; border-top: 7px solid #fff; }
-.tl .hint-tl { position: absolute; right: 10px; bottom: 6px; font-size: 11px; color: var(--fg-2); background: var(--bg-1); padding: 2px 6px; border-radius: 4px; z-index: 4; }
+.tl .hint-tl { pointer-events: none; position: absolute; right: 10px; bottom: 6px; font-size: 11px; color: var(--fg-2); background: var(--bg-1); padding: 2px 6px; border-radius: 4px; z-index: 4; }
 .studio .side { border-left: 1px solid var(--line); background: var(--bg-1); display: flex; flex-direction: column; min-height: 0; }
 .studio .side .body { flex: 1; overflow: auto; min-height: 0; overscroll-behavior: contain; }
 .layers { padding: 8px; display: grid; gap: 2px; }
@@ -466,6 +466,14 @@ details.sfx p { margin: 6px 0; }
 .tl .tlcorner .btn .ic { width: 14px; height: 14px; }
 .tl .tlcorner .btn:hover { color: var(--fg); }
 .tl .tlcorner .btn.active { color: var(--accent); background: none; }
+/* the scissors: where a click would cut, and a scissors pointer over what can be cut */
+.tl .cutline { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px dashed var(--accent); z-index: 5; pointer-events: none; }
+.tl.cutting .tclip, .tl.cutting .tclip .lh, .tl.cutting .tclip .rh { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg stroke='%23000' stroke-width='4.5' opacity='.55'%3E%3Ccircle cx='6' cy='6' r='3'/%3E%3Ccircle cx='6' cy='18' r='3'/%3E%3Cpath d='M8.12 8.12 12 12M20 4 8.12 15.88M14.8 14.8 20 20'/%3E%3C/g%3E%3Cg stroke='%23fff' stroke-width='2'%3E%3Ccircle cx='6' cy='6' r='3'/%3E%3Ccircle cx='6' cy='18' r='3'/%3E%3Cpath d='M8.12 8.12 12 12M20 4 8.12 15.88M14.8 14.8 20 20'/%3E%3C/g%3E%3C/svg%3E") 12 12, crosshair; }
+.tl.cutting .tclip:not(.media):not(.audio) { cursor: not-allowed; opacity: .5; }
+.inspector .iacts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.toast.act { display: flex; align-items: center; gap: 12px; }
+.toast-act { font: inherit; font-weight: 600; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; pointer-events: auto; }
+.toast-act:hover { text-decoration: underline; }
 .tl .snapline { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--accent-2); box-shadow: 0 0 0 1px rgba(124,196,255,.3); z-index: 5; pointer-events: none; }
 .notepop { position: fixed; z-index: 45; width: min(340px, calc(100vw - 16px)); max-height: 50vh; overflow: auto; background: var(--bg-2); border: 1px solid var(--line-2); border-radius: 10px; box-shadow: var(--shadow); padding: 4px; }
 .notepop .np { display: flex; gap: 8px; padding: 8px; }

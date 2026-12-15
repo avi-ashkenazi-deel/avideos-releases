@@ -330,6 +330,122 @@ export function insertClipHtml(dir, html, entry = 'index.html') {
   return true;
 }
 
+// ---------- cutting and removing clips by hand (the scissors in Studio)
+const VOID_TAGS = new Set(['img', 'source', 'br', 'hr', 'input', 'meta', 'link', 'track', 'wbr', 'area', 'base', 'col', 'embed', 'param']);
+const escRe = (v) => String(v).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const attrRe = (name) => new RegExp(`\\s${name}(\\s*=\\s*(?:"[^"]*"|'[^']*'|[^\\s"'>]+))?(?=[\\s/]|$)`);
+const withAttr = (attrs, name, value) => { const v = typeof value === 'number' ? String(Math.round(value * 1000) / 1000) : String(value); const re = attrRe(name); return re.test(attrs) ? attrs.replace(re, ` ${name}="${v}"`) : `${attrs} ${name}="${v}"`; };
+const withoutAttr = (attrs, name) => attrs.replace(attrRe(name), '');
+
+/** Where the element with this id sits in the file: its opening tag, and the whole element up to its closing tag. */
+function findElement(html, id) {
+  const m = new RegExp(`<([a-zA-Z][\\w-]*)\\b([^>]*?(?<![\\w-])id\\s*=\\s*(["'])${escRe(id)}\\3[^>]*?)(/?)>`).exec(html);
+  if (!m) return null;
+  const tag = m[1].toLowerCase(); const openEnd = m.index + m[0].length;
+  const el = { tag, name: m[1], attrs: m[2], slash: m[4], index: m.index, openEnd, end: openEnd };
+  if (VOID_TAGS.has(tag)) return el;
+  const re = new RegExp(`<(/?)${escRe(m[1])}\\b[^>]*>`, 'gi'); re.lastIndex = openEnd; let depth = 1, t;
+  while ((t = re.exec(html))) { if (t[1]) { if (--depth === 0) return { ...el, end: t.index + t[0].length }; } else if (!t[0].endsWith('/>')) depth++; }
+  return m[4] ? el : null; // written as <audio … />: nothing to close
+}
+
+// A piece cut from a clip looks like the clip: every CSS rule written for #id names the new piece too.
+function shareStyles(html, id, newId) {
+  const hit = new RegExp(`#${escRe(id)}(?![\\w-])`); const all = new RegExp(hit.source, 'g');
+  const bare = (sel) => sel.replace(/\/\*[\s\S]*?\*\//g, ''); // without comments
+  const positive = (sel) => bare(sel).replace(/:not\((?:[^()]|\([^()]*\))*\)/g, ''); // without what it leaves out
+  const both = (prelude) => {
+    // A rule that leaves the clip out (:not(#id)) leaves the new piece out as well.
+    prelude = prelude.replace(new RegExp(`:not\\(\\s*#${escRe(id)}\\s*\\)`, 'g'), (m) => `${m}:not(#${newId})`);
+    const parts = []; let depth = 0, from = 0;
+    for (let i = 0; i < prelude.length; i++) { const ch = prelude[i]; if (ch === '(' || ch === '[') depth++; else if (ch === ')' || ch === ']') depth--; else if (ch === ',' && depth === 0) { parts.push(prelude.slice(from, i)); from = i + 1; } }
+    parts.push(prelude.slice(from));
+    return parts.map((p, i) => (hit.test(positive(p)) ? `${p.replace(/\s+$/, '')}, ${bare(p).trim().replace(all, '#' + newId)}${i === parts.length - 1 ? ' ' : ''}` : p)).join(',');
+  };
+  return html.replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi, (whole, open, css, close) => {
+    if (!hit.test(css)) return whole;
+    let out = '', last = 0; // last: where the text since the previous { } or ; begins (a rule's selectors, when a { follows)
+    for (let i = 0; i < css.length; i++) {
+      const ch = css[i];
+      if (ch === '/' && css[i + 1] === '*') { const e = css.indexOf('*/', i + 2); i = e < 0 ? css.length : e + 1; continue; }
+      if (ch === '"' || ch === "'") { let j = i + 1; while (j < css.length && css[j] !== ch) j += css[j] === '\\' ? 2 : 1; i = j; continue; }
+      if (ch === '{') { const prelude = css.slice(last, i); out += /^\s*@/.test(bare(prelude)) || !hit.test(bare(prelude)) ? prelude : both(prelude); out += '{'; last = i + 1; }
+      else if (ch === '}' || ch === ';') { out += css.slice(last, i + 1); last = i + 1; }
+    }
+    return open + out + css.slice(last) + close;
+  });
+}
+// Other places that name the clip by id and are not changed by a cut: scripts in the page, and style sheets beside it.
+function idNotes(html, dir, id, newId) {
+  const notes = []; const named = new RegExp(`(?:#|["'\\x60])${escRe(id)}(?![\\w-])`);
+  if ([...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].some((m) => named.test(m[1]))) notes.push(`A script in the page names #${id}. If it moves or changes that clip, #${newId} is not covered: ask the agent to include it.`);
+  for (const m of html.matchAll(/<link\b[^>]*?\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')[^>]*>/gi)) {
+    const href = m[1] ?? m[2]; if (!/\.css(\?|$)/i.test(href) || /^([a-z]+:)?\/\//i.test(href)) continue;
+    const abs = safePath(dir, href.split('?')[0]); try { if (abs && new RegExp(`#${escRe(id)}(?![\\w-])`).test(fs.readFileSync(abs, 'utf8'))) notes.push(`${href} styles #${id}. Those rules do not cover #${newId}: ask the agent to include it.`); } catch {}
+  }
+  return notes;
+}
+const duckUnderRe = /(\sdata-duck-under\s*=\s*)(["'])([^"']*)\2/g;
+
+/**
+ * Cut a clip of footage, sound or a picture in two at composition time `at`. The first piece keeps the id and ends
+ * at the cut; the second is a copy right after it in the file, with a new id, that starts at the cut and plays the
+ * file from where the first piece stops. Nothing is heard or seen differently until a piece is moved.
+ * Returns { id, newId, at, notes } or { error }.
+ */
+export function splitClip(dir, id, at, entry = 'index.html', { seconds = null } = {}) {
+  const file = safePath(dir, entry); if (!file || !fs.existsSync(file)) return { error: `No ${entry} in this project` };
+  const comp = parseComposition(file, { maxDepth: 0 });
+  const c = comp.clips.find((x) => x.id === id);
+  if (!c) return { error: `No clip with id ${id} in ${entry}` };
+  if (!['video', 'audio', 'img'].includes(c.tag)) return { error: `#${id} is a <${c.tag}>. The scissors cut footage, sound and pictures. Ask the agent to split a graphic.` };
+  if (c.start === null) return { error: `#${id} has no fixed start time, so it cannot be cut by hand` };
+  let html = fs.readFileSync(file, 'utf8'); const el = findElement(html, id);
+  if (!el) return { error: `Could not find where #${id} ends in ${entry}` };
+  const frame = 1 / (comp.fps || 30); const t = Math.round(Number(at) * 1000) / 1000;
+  // A clip without data-duration runs to the end of its file or of the video, whichever comes first.
+  const inFile = seconds ? c.start + seconds - c.mediaStart : Infinity;
+  const end = c.duration !== null ? c.start + c.duration : Math.min(comp.duration ?? Infinity, inFile);
+  // The timeline draws such a clip to the end of the video, so a click can land after its file is over.
+  if (c.duration === null && Number.isFinite(inFile) && inFile < (comp.duration ?? Infinity) && t > inFile - frame + 1e-6) return { error: `Nothing to cut there: #${id} is over at ${fmt(inFile)}, where its file ends` };
+  if (!Number.isFinite(t) || t < c.start + frame - 1e-6 || t > end - frame + 1e-6) return { error: `The cut has to be inside #${id}, at least one frame from each end` };
+  const ids = new Set([...html.matchAll(/(?<![\w-])id\s*=\s*(["'])([^"']*)\1/g)].map((m) => m[2]));
+  // music → music-2; a piece of an earlier cut (music-2, with music still there) → music-3.
+  const piece = /^(.+)-(\d+)$/.exec(id); const base = piece && ids.has(piece[1]) ? piece[1] : id;
+  let n = 2; while (ids.has(`${base}-${n}`)) n++; const newId = `${base}-${n}`;
+  const media = c.tag !== 'img';
+  // The fade-in stays at the start of the first piece and the fade-out goes with the end of the second.
+  const first = withoutAttr(withAttr(el.attrs, 'data-duration', t - c.start), 'data-fade-out');
+  let second = withAttr(el.attrs.replace(new RegExp(`((?<![\\w-])id\\s*=\\s*)(["'])${escRe(id)}\\2`), `$1"${newId}"`), 'data-start', t);
+  second = c.duration !== null ? withAttr(second, 'data-duration', end - t) : withoutAttr(second, 'data-duration');
+  if (media) second = withoutAttr(withAttr(withoutAttr(second, 'data-playback-start'), 'data-media-start', c.mediaStart + (t - c.start)), 'data-fade-in');
+  const indent = /(?:^|\n)([ \t]*)$/.exec(html.slice(0, el.index))?.[1] ?? '';
+  const copy = `<${el.name}${second}${el.slash}>` + html.slice(el.openEnd, el.end);
+  html = html.slice(0, el.index) + `<${el.name}${first}${el.slash}>` + html.slice(el.openEnd, el.end) + '\n' + indent + copy + html.slice(el.end);
+  // Clips that go down under this one (data-duck-under) go down under the new piece as well.
+  html = html.replace(duckUnderRe, (whole, pre, q, list) => { const names = list.split(/[\s,]+/).filter(Boolean); return names.some((x) => x.replace(/^#/, '') === id) && !names.some((x) => x.replace(/^#/, '') === newId) ? `${pre}${q}${names.join(' ')} ${newId}${q}` : whole; });
+  html = shareStyles(html, id, newId);
+  fs.writeFileSync(file, html);
+  return { id, newId, at: t, notes: idNotes(html, dir, id, newId) };
+}
+
+/** Take a clip out of the composition file: the whole element with this id. Returns { id, tag } or { error }. */
+export function removeClip(dir, id, entry = 'index.html') {
+  const file = safePath(dir, entry); if (!file || !fs.existsSync(file)) return { error: `No ${entry} in this project` };
+  const c = parseComposition(file, { maxDepth: 0 }).clips.find((x) => x.id === id);
+  if (!c) return { error: `No clip with id ${id} in ${entry}` };
+  let html = fs.readFileSync(file, 'utf8'); const el = findElement(html, id);
+  if (!el) return { error: `Could not find where #${id} ends in ${entry}. Remove it in Files, or ask the agent.` };
+  let a = el.index, b = el.end; // a clip alone on its lines takes those lines with it
+  const before = /(?:^|\n)([ \t]*)$/.exec(html.slice(0, a)); const after = /^[ \t]*(\r?\n|$)/.exec(html.slice(b));
+  if (before && after) { a -= before[1].length; b += after[0].length; }
+  html = html.slice(0, a) + html.slice(b);
+  // Lists of clips to go down under lose this id, unless it is the only one (an empty list would mean "every clip").
+  html = html.replace(duckUnderRe, (whole, pre, q, list) => { const names = list.split(/[\s,]+/).filter(Boolean); const left = names.filter((x) => x.replace(/^#/, '') !== id); return left.length && left.length < names.length ? `${pre}${q}${left.join(' ')}${q}` : whole; });
+  fs.writeFileSync(file, html);
+  return { id, tag: c.tag };
+}
+
 /** Resolve a project-relative path safely. Returns null when it escapes the project. */
 export function safePath(dir, rel) {
   const abs = path.resolve(dir, rel || '');

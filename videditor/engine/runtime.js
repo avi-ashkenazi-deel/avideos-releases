@@ -29,13 +29,22 @@
   if (/[?&]alpha=1/.test(location.search)) { document.documentElement.style.background = 'transparent'; if (document.body) document.body.style.background = 'transparent'; else window.addEventListener('DOMContentLoaded', () => { document.body.style.background = 'transparent'; }); }
   const state = { t: 0, playing: false, clock0: 0, t0: 0, raf: null, selected: null, pending: 0 };
 
-  const collectClips = () => Array.from(document.querySelectorAll('[data-start]')).filter((el) => el !== root).map((el) => {
+  // Pieces cut from one sound file that still sit end to end (the scissors in Studio) play as one in the preview: the
+  // first piece's element keeps playing through the cut, at the next piece's volume, so the cut itself is not heard.
+  // c.voice is the clip whose element sounds for c.
+  const fileOf = (el) => el.currentSrc || el.src || (el.querySelector('source') || {}).src || '';
+  const linkPieces = (list) => {
+    const sounds = list.filter((c) => c.tag === 'audio' && fileOf(c.el)).sort((a, b) => a.start - b.start);
+    for (const c of sounds) { const p = sounds.find((x) => x !== c && x.duration !== null && Math.abs(x.start + x.duration - c.start) < 0.002 && Math.abs(x.mediaStart + x.duration - c.mediaStart) < 0.002 && fileOf(x.el) === fileOf(c.el)); c.voice = p ? p.voice || p : c; }
+    return list;
+  };
+  const collectClips = () => linkPieces(Array.from(document.querySelectorAll('[data-start]')).filter((el) => el !== root).map((el) => {
     const start = num(el.dataset.start, 0);
     const isMedia = el.tagName === 'VIDEO' || el.tagName === 'AUDIO';
     let duration = num(el.dataset.duration, null);
     if (duration === null) duration = isMedia && Number.isFinite(el.duration) && el.duration > 0 ? el.duration - num(el.dataset.mediaStart, 0) : (el.tagName === 'IMG' ? 3 : null);
     return { el, id: el.id || null, tag: el.tagName.toLowerCase(), start, duration, track: num(el.dataset.trackIndex, 0), isMedia, mediaStart: num(el.dataset.mediaStart, 0), volume: num(el.dataset.volume, 1), fadeIn: Math.max(0, num(el.dataset.fadeIn, 0)), fadeOut: Math.max(0, num(el.dataset.fadeOut, 0)), text: /^(H[1-6]|P|SPAN|DIV|LI|BUTTON)$/.test(el.tagName) ? (el.textContent || '').trim().slice(0, 80) : '' };
-  });
+  }));
   // Nested compositions: a clip with data-composition-src hosts an iframe running this same runtime.
   const nested = new Map(); // el -> { iframe, ready, pendingSeek }
   const settleWaits = new Map(); // id -> resolve
@@ -86,7 +95,7 @@
     clips = collectClips();
     const ends = clips.filter((c) => c.duration !== null).map((c) => c.start + c.duration);
     const duration = num(root.dataset.duration, null) ?? (ends.length ? Math.max(...ends) : 5);
-    return { id: root.dataset.compositionId || 'composition', duration, width: num(root.dataset.width, root.clientWidth || 1280), height: num(root.dataset.height, root.clientHeight || 720), fps: num(root.dataset.fps, 30), clips: clips.map(({ el, ...c }) => c) };
+    return { id: root.dataset.compositionId || 'composition', duration, width: num(root.dataset.width, root.clientWidth || 1280), height: num(root.dataset.height, root.clientHeight || 720), fps: num(root.dataset.fps, 30), clips: clips.map(({ el, voice, ...c }) => c) };
   };
   const endOf = (c) => (c.duration === null ? Infinity : c.start + c.duration);
   // Ducking (data-duck): the server works out one volume curve per ducked clip from the loudness of the other clips,
@@ -125,8 +134,8 @@
       if (c.isMedia) {
         const want = on ? c.mediaStart + (t - c.start) : c.mediaStart;
         if (!state.playing) { if (Math.abs((c.el.currentTime || 0) - want) > 1 / 120) { armFrame(c); c.el.currentTime = want; } if (!c.el.paused) c.el.pause(); }
-        else if (on) { const g = gainAt(c, t); if (c.el.paused) { c.el.currentTime = want; c.el.volume = g; c.el.play().catch(() => {}); } else if (Math.abs(c.el.volume - g) > 0.003) c.el.volume = g; } // followed every frame, so fades are heard in the preview
-        else if (!on && !c.el.paused) c.el.pause();
+        else if (on) { const el = (c.voice || c).el; const g = gainAt(c, t); if (el.paused) { el.currentTime = want; el.volume = g; el.play().catch(() => {}); } else if (Math.abs(el.volume - g) > 0.003) el.volume = g; } // followed every frame, so fades are heard in the preview
+        else if (!c.el.paused && !clips.some((x) => x !== c && x.voice === c && t >= x.start - 1e-6 && t < endOf(x))) c.el.pause(); // unless a later piece of it is sounding through this element
       }
     }
     if (!state.playing) {

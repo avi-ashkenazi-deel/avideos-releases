@@ -25,8 +25,10 @@ subscription. No accounts, no credits.
   if you like, as it runs. Every remark is pinned to the moment it was said and to the cut on screen (the
   brief also names the cut just before it, for fast cuts). When the video ends, all of it goes to the
   agent in one go. Press R to start it.
-- **Timeline.** Lanes per track; drag a clip to move it, drag an edge to trim. Edits are written straight
-  into `index.html` by element id. Layers panel and a numeric inspector for exact values. Files panel
+- **Timeline.** Lanes per track; drag a clip to move it, drag an edge to trim. The scissors (B) cut footage,
+  sound and pictures in two where you click, and S cuts at the playhead; each piece is a clip of its own to
+  move, trim or remove (Delete). `,` and `.` move the selected clip one frame, and ⌘Z takes back the last
+  edits made by hand. Edits are written straight into `index.html` by element id. Layers panel and a numeric inspector for exact values. Files panel
   with an in-app editor for `index.html`, CSS and `BRIEF.md`.
 - **Renderer.** `lib/render.mjs` drives Chrome through Playwright, frame-exact, no dropped frames:
   - *Parallel*: the film is cut into chunks; several Chrome workers (one per spare core) take chunks from a

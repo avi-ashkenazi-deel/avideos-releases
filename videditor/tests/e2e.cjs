@@ -164,6 +164,26 @@ async function cleanup() {
   assert.match(await page.textContent('.transport .time'), /0:00\.01/, 'frame step moved the stage time by one frame');
   console.log('studio ok');
 
+  // The scissors: a sound on the timeline is cut in two where it is clicked; Delete removes the new piece; ⌘Z walks back.
+  const kit = await (await fetch(`${BASE}/api/projects/${sp.id}/assets`)).json(); const fx = kit.sfx.find((x) => x.seconds >= 1) || kit.sfx[0];
+  const added = await (await fetch(`${BASE}/api/projects/${sp.id}/clips`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ src: fx.rel, start: 1, duration: fx.seconds, track: 10 }) })).json();
+  await page.click('.transport button:has-text("Reload")'); await page.waitForSelector(`.tclip[data-id="${added.id}"]`, { timeout: 20000 });
+  const pieces = async () => (await (await fetch(`${BASE}/api/projects/${sp.id}/composition`)).json()).clips.filter((c) => c.tag === 'audio').map((c) => [c.id, c.start, c.duration, c.mediaStart]);
+  await page.keyboard.press('b'); assert.ok(await page.$('.tl.cutting'), 'B turns the scissors on');
+  const sb = await (await page.$(`.tclip[data-id="${added.id}"]`)).boundingBox();
+  await page.mouse.move(sb.x + sb.width / 2, sb.y + sb.height / 2); await page.waitForSelector('.tl .cutline:not(.hidden)', { timeout: 3000 });
+  await page.mouse.down(); await page.mouse.up();
+  await page.waitForSelector(`.tclip.sel[data-id="${added.id}-2"]`, { timeout: 10000 });
+  let cut = await pieces(); assert.equal(cut.length, 2, 'the sound is two clips now');
+  assert.ok(Math.abs(cut[0][1] + cut[0][2] - cut[1][1]) < 0.002 && Math.abs(cut[1][3] - cut[0][2]) < 0.002 && Math.abs(cut[0][2] + cut[1][2] - fx.seconds) < 0.002, `the second piece starts, in time and in the file, where the first ends: ${JSON.stringify(cut)}`);
+  await page.keyboard.press('Escape'); assert.equal(await page.$('.tl.cutting'), null, 'Esc puts the scissors away');
+  await page.keyboard.press('Delete'); await page.waitForFunction((id) => !document.querySelector(`.tclip[data-id="${id}-2"]`), added.id, { timeout: 10000 });
+  assert.equal((await pieces()).length, 1, 'Delete removed the selected piece');
+  await page.keyboard.press('Control+z'); await page.waitForSelector(`.tclip[data-id="${added.id}-2"]`, { timeout: 10000 }); assert.equal((await pieces()).length, 2, 'undo brought the piece back');
+  await page.keyboard.press('Control+z'); await page.waitForFunction((id) => !document.querySelector(`.tclip[data-id="${id}-2"]`), added.id, { timeout: 10000 });
+  cut = await pieces(); assert.ok(cut.length === 1 && Math.abs(cut[0][2] - fx.seconds) < 0.002, 'a second undo made it one clip again');
+  console.log('scissors ok');
+
   // Studio chat: send a message through the real UI and expect the agent's reply (needs Claude Code on PATH).
   const caps = await (await fetch(BASE + '/api/capabilities')).json();
   if (caps.claude) {

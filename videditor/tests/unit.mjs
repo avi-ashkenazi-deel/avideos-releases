@@ -841,3 +841,135 @@ test('ducking in the preview: the clip follows the curve the server gives it', {
     assert.ok(!asked.some((u) => /duck=1/.test(u)), 'the render page does not ask for curves');
   } finally { await browser.close(); server.closeAllConnections?.(); server.close(); fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+// ---------- the scissors: cutting and removing clips by hand
+const cutPage = `<!doctype html><html><head><style>
+  /* #shot is the main shot */
+  #shot, .x #title:hover { object-position: 50% 20%; color: #shot; }
+  @media (min-width: 10px) { .wrap > .clip:not(#music) { inset: 0 } }
+  #shotgun { color: red }
+</style></head><body>
+<div id="root" data-composition-id="main" data-width="1280" data-height="720" data-duration="20" data-fps="30">
+  <video id="shot" class="clip" data-id="music" data-start="2" data-duration="8" data-media-start="1.5" data-track-index="1" data-fade-in="0.5" data-fade-out="1" playsinline>
+    <source src="assets/a.mp4">
+  </video>
+  <audio id="music" src="assets/m.wav" data-start="0" data-track-index="0" data-volume="0.8" data-duck data-duck-under="shot" data-fade-out="2"></audio>
+  <img id='pic' src="assets/p.png" data-start="10" data-duration="4" data-track-index="2">
+  <div id="title" class="clip" data-start="1" data-duration="3"><div class="in"><div>Hi</div></div></div>
+</div>
+<script>document.getElementById("pic");</script>
+</body></html>`;
+
+test('the scissors cut a clip in two: the pieces play on from where the clip was, and keep its look and its ducking', async () => {
+  const { splitClip } = await import('../lib/composition.mjs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-cut-')); const file = path.join(dir, 'index.html');
+  try {
+    fs.writeFileSync(file, cutPage);
+    const clip = (id) => parseProject(dir).clips.find((c) => c.id === id); const html = () => fs.readFileSync(file, 'utf8');
+    // Footage: the first piece keeps the id, the fade-in and the place in the file; the second starts at the cut.
+    assert.deepEqual(splitClip(dir, 'shot', 5), { id: 'shot', newId: 'shot-2', at: 5, notes: [] });
+    let a = clip('shot'), b = clip('shot-2');
+    assert.deepEqual([a.start, a.duration, a.mediaStart, a.fadeIn, a.fadeOut], [2, 3, 1.5, 0.5, 0]);
+    assert.deepEqual([b.start, b.duration, b.mediaStart, b.fadeIn, b.fadeOut, b.track, b.src], [5, 5, 4.5, 0, 1, 1, 'assets/a.mp4']);
+    assert.match(html(), /<video id="shot" [^>]*>\s*<source src="assets\/a\.mp4">\s*<\/video>\n  <video id="shot-2" [^>]*data-id="music"[^>]*>\s*<source src="assets\/a\.mp4">\s*<\/video>\n  <audio id="music"/, 'the copy is the whole element, right after the first piece');
+    // A piece of a piece is numbered on; a cut lands on a millisecond.
+    assert.deepEqual(splitClip(dir, 'shot-2', 7.33333), { id: 'shot-2', newId: 'shot-3', at: 7.333, notes: [] });
+    assert.deepEqual(splitClip(dir, 'shot', 3).newId, 'shot-4');
+    assert.deepEqual(['shot', 'shot-4', 'shot-2', 'shot-3'].map((id) => [clip(id).start, clip(id).duration, clip(id).mediaStart]), [[2, 1, 1.5], [3, 2, 2.5], [5, 2.333, 4.5], [7.333, 2.667, 6.833]]);
+    assert.equal(clip('shot-3').fadeOut, 1); assert.equal(clip('shot-4').fadeOut, 0); assert.equal(clip('shot-4').fadeIn, 0);
+    // Rules written for #shot name every piece; a comment, a colour and #shotgun are not selectors for it.
+    assert.match(html(), /\/\* #shot is the main shot \*\/\n  #shot, #shot-4, #shot-2, #shot-3, \.x #title:hover \{ object-position: 50% 20%; color: #shot; \}/);
+    assert.match(html(), /#shotgun \{ color: red \}/); assert.doesNotMatch(html(), /#shotgun-|#shot-\d is the/);
+    // The music listens to #shot: it listens to the pieces as well.
+    assert.deepEqual(clip('music').duckUnder, ['shot', 'shot-2', 'shot-3', 'shot-4']);
+    // Sound without data-duration runs to the end of its file: the first piece gets a length, the second still runs to the end.
+    assert.match(splitClip(dir, 'music', 15, 'index.html', { seconds: 12 }).error, /Nothing to cut there: #music is over at 0:12\.00, where its file ends/);
+    assert.deepEqual(splitClip(dir, 'music', 12.5, 'index.html', { seconds: 30 }), { id: 'music', newId: 'music-2', at: 12.5, notes: [] });
+    a = clip('music'); b = clip('music-2');
+    assert.deepEqual([a.start, a.duration, a.mediaStart, a.fadeOut, a.duck], [0, 12.5, 0, 0, 0.2]);
+    assert.deepEqual([b.start, b.duration, b.mediaStart, b.fadeOut, b.duck, b.volume], [12.5, null, 12.5, 2, 0.2, 0.8]);
+    assert.deepEqual(b.duckUnder, a.duckUnder);
+    assert.match(html(), /\.wrap > \.clip:not\(#music\):not\(#music-2\) \{ inset: 0 \}/, 'a rule that leaves the clip out leaves the piece out');
+    // A picture has no place in a file to keep; a script that names the clip is pointed out.
+    const pic = splitClip(dir, 'pic', 11); assert.equal(pic.newId, 'pic-2'); assert.match(pic.notes[0], /script in the page names #pic.*#pic-2 is not covered/);
+    assert.match(html(), /<img id='pic' src="assets\/p\.png" data-start="10" data-duration="1" data-track-index="2">\n  <img id="pic-2" src="assets\/p\.png" data-start="11" data-duration="3" data-track-index="2">/);
+    // What is refused leaves the file as it was.
+    const before = html();
+    assert.match(splitClip(dir, 'title', 2).error, /#title is a <div>\. The scissors cut footage, sound and pictures/);
+    assert.match(splitClip(dir, 'shot', 2.01).error, /at least one frame from each end/); assert.match(splitClip(dir, 'shot', 9).error, /inside #shot/);
+    assert.match(splitClip(dir, 'nope', 2).error, /No clip with id nope/); assert.match(splitClip(dir, 'root', 2).error, /No clip with id root/);
+    assert.equal(html(), before);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('removing a clip takes its whole element out, and its id out of the lists of clips to duck under', async () => {
+  const { splitClip, removeClip } = await import('../lib/composition.mjs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-remove-')); const file = path.join(dir, 'index.html');
+  try {
+    fs.writeFileSync(file, cutPage); splitClip(dir, 'shot', 5);
+    const ids = () => parseProject(dir).clips.map((c) => c.id); const html = () => fs.readFileSync(file, 'utf8');
+    assert.deepEqual(removeClip(dir, 'shot-2'), { id: 'shot-2', tag: 'video' });
+    assert.deepEqual(ids(), ['shot', 'music', 'pic', 'title']); assert.doesNotMatch(html(), /id="shot-2"/);
+    assert.equal((html().match(/<source /g) || []).length, 1, 'what was inside the element went with it');
+    assert.match(html(), /<\/video>\n  <audio id="music"/, 'no empty line is left behind');
+    assert.deepEqual(parseProject(dir).clips.find((c) => c.id === 'music').duckUnder, ['shot']);
+    // A graphic with elements inside it goes as a whole; the last id in a list stays (an empty list would mean every clip).
+    assert.deepEqual(removeClip(dir, 'title'), { id: 'title', tag: 'div' }); assert.doesNotMatch(html(), /class="in"|Hi<\/div>/); assert.match(html(), /<img id='pic'[^>]*>\n<\/div>\n<script>/);
+    assert.deepEqual(removeClip(dir, 'shot'), { id: 'shot', tag: 'video' }); assert.deepEqual(parseProject(dir).clips.find((c) => c.id === 'music').duckUnder, ['shot']);
+    assert.deepEqual(ids(), ['music', 'pic']);
+    const before = html(); assert.match(removeClip(dir, 'root').error, /No clip with id root/); assert.match(removeClip(dir, 'gone').error, /No clip with id gone/); assert.equal(html(), before);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('a cut is not heard: the mix of the pieces is the mix of the clip, sample for sample', { skip: hasFfmpegTest(), timeout: 60000 }, async () => {
+  const { splitClip } = await import('../lib/composition.mjs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-cutmix-'));
+  try {
+    const ff = (...a) => { const r = spawnSync('ffmpeg', ['-y', '-v', 'error', ...a], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); };
+    ff('-f', 'lavfi', '-i', 'aevalsrc=0.3*sin(2*PI*220*t)*(0.6+0.4*sin(2*PI*0.7*t))+0.1*sin(2*PI*3301*t):d=12:s=48000', '-ac', '2', path.join(dir, 'm.wav'));
+    fs.writeFileSync(path.join(dir, 'index.html'), `<div id="root" data-composition-id="x" data-duration="12" data-width="320" data-height="180" data-fps="30">\n  <audio id="m" src="m.wav" data-start="1" data-duration="9" data-media-start="0.5" data-volume="0.8" data-fade-in="1" data-fade-out="1.5"></audio>\n</div>`);
+    const mix = (name) => {
+      const clips = parseProject(dir).clips.map((c) => ({ ...c, file: path.join(dir, c.src), ...soundShape(path.join(dir, c.src)) })); const out = path.join(dir, name);
+      ff('-f', 'lavfi', '-i', 'color=c=black:s=16x16:d=1', ...clips.flatMap((c) => ['-i', c.file]), '-filter_complex', mixFilters(clips, { duration: 12 }), '-map', '[aout]', '-f', 's16le', '-ar', '48000', '-ac', '2', out);
+      const b = fs.readFileSync(out); return new Int16Array(b.buffer, b.byteOffset, b.length / 2);
+    };
+    const whole = mix('whole.pcm');
+    assert.equal(splitClip(dir, 'm', 4.2).newId, 'm-2'); assert.equal(splitClip(dir, 'm-2', 7.033).newId, 'm-3'); // in the fade-in's hold, and off the frame grid
+    const pieces = mix('pieces.pcm');
+    assert.equal(pieces.length, whole.length); assert.ok(whole.some((v) => Math.abs(v) > 5000), 'there is sound to compare');
+    let worst = 0, at = 0; for (let i = 0; i < whole.length; i++) { const d = Math.abs(whole[i] - pieces[i]); if (d > worst) { worst = d; at = i; } }
+    assert.ok(worst <= 1, `the largest difference is ${worst} of 32768, at ${(at / 2 / 48000).toFixed(3)} s`);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('the preview plays through a cut: pieces that still sit end to end sound from one element', { skip: canRenderTest(), timeout: 120000 }, async () => {
+  const http = await import('node:http');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-cutprev-')); const wav = path.join(dir, 'tone.wav');
+  assert.equal(spawnSync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'sine=f=440:d=6', wav]).status, 0);
+  // a | a-2 are one sound cut at 1.2 s (a-2 quieter, so the hand-over shows); b-2 was moved away from b, so it is on its own.
+  const html = `<!doctype html><body style="margin:0"><div data-composition-id="c" data-duration="3" data-width="160" data-height="90" style="position:relative;width:160px;height:90px">
+    <audio id="a" src="/tone.wav" data-start="0.2" data-duration="1" data-media-start="0.5" data-volume="0.8"></audio><audio id="a-2" src="/tone.wav" data-start="1.2" data-duration="1.2" data-media-start="1.5" data-volume="0.4"></audio>
+    <audio id="b" src="/tone.wav" data-start="0.2" data-duration="1" data-volume="0.3"></audio><audio id="b-2" src="/tone.wav" data-start="1.6" data-duration="1" data-media-start="1" data-volume="0.3"></audio>
+  </div><script src="/runtime.js"></script></body>`;
+  const server = http.createServer((req, res) => {
+    if (req.url === '/') { res.writeHead(200, { 'Content-Type': 'text/html' }); return res.end(html); }
+    if (req.url === '/runtime.js') { res.writeHead(200, { 'Content-Type': 'text/javascript' }); return res.end(fs.readFileSync(path.join(here, '..', 'engine', 'runtime.js'))); }
+    if (req.url === '/tone.wav') { const buf = fs.readFileSync(wav); res.writeHead(200, { 'Content-Type': 'audio/wav', 'Content-Length': buf.length }); return res.end(buf); }
+    res.writeHead(404); res.end();
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const browser = await launchBrowser(loadPlaywright());
+  try {
+    const page = await browser.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto(`http://127.0.0.1:${server.address().port}/`); await page.waitForFunction(() => window.__videditor); await page.waitForTimeout(400);
+    const seen = await page.evaluate(() => new Promise((done) => { const out = []; const el = (id) => document.getElementById(id); const st = (id) => (el(id).paused ? null : [el(id).currentTime, el(id).volume]); window.__videditor.play(0); const iv = setInterval(() => { out.push({ t: window.__videditor.time, a: st('a'), a2: st('a-2'), b: st('b'), b2: st('b-2') }); if (!window.__videditor.playing) { clearInterval(iv); done(out); } }, 50); }));
+    const at = (from, to) => seen.filter((s) => s.t > from && s.t < to); assert.ok(seen.length > 40, `sampled ${seen.length} moments`);
+    assert.ok(seen.every((s) => s.a2 === null), 'the second piece never starts its own element');
+    for (const s of at(0.3, 1.15)) assert.ok(s.a && Math.abs(s.a[1] - 0.8) < 0.01, `first piece at its volume at ${s.t.toFixed(2)} s`);
+    for (const s of at(1.3, 2.35)) assert.ok(s.a && Math.abs(s.a[1] - 0.4) < 0.01, `the same element at the second piece's volume at ${s.t.toFixed(2)} s`);
+    const through = at(0.5, 2.3).map((s) => s.a[0] - s.t); assert.ok(Math.max(...through) - Math.min(...through) < 0.08, 'it plays straight on through the cut, without a jump');
+    assert.ok(at(2.5, 3).every((s) => s.a === null), 'and stops where the second piece ends');
+    assert.ok(at(1.3, 1.55).every((s) => s.b === null && s.b2 === null) && at(1.7, 2.5).every((s) => s.b === null && s.b2), 'a piece that was moved plays by itself');
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); server.closeAllConnections?.(); server.close(); fs.rmSync(dir, { recursive: true, force: true }); }
+});

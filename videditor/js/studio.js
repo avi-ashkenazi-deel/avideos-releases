@@ -74,7 +74,7 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
         // A file without sound says so, and why (sound off, footage muted, no sound clip…): never a plain green "ready".
         const silent = [...new Set(renderLog.split('\n').filter((l) => l.startsWith('no sound: ')).map((l) => l.slice(10)))][0] || '';
         if (warns.length) { modal(`${name} rendered, with ${warns.length === 1 ? 'a problem' : `${warns.length} problems`}`, h('div', h('ul', ...warns.map((w) => h('li', w))), silent && !warns.some((w) => w.includes(silent.slice(0, 40))) ? h('p', `It has no sound: ${silent}.`) : null, h('p.hint', 'The file is there, but these parts may be black or silent. Fix them (or ask the agent to) and render again.')), { actions: [{ label: 'Close', value: false }, { label: 'Review anyway', cls: 'primary', value: true }] }).then((go) => { if (go) review(); }); }
-        else { const t = h('div.toast.ok', { class: `toast ok${silent ? ' two' : ''}`, style: { cursor: 'pointer' }, title: silent ? `No sound: ${silent}` : '' }, h('div', `${name} ready${silent ? ', without sound' : ''} · click to review`), silent ? h('div.toast-sub', `No sound: ${silent.length > 150 ? silent.slice(0, 147) + '…' : silent}`) : null); t.addEventListener('click', review); document.getElementById('toasts').append(t); setTimeout(() => t.remove(), silent ? 16000 : 8000); }
+        else { const t = h('div.toast.ok', { class: `toast ok${silent ? ' two' : ''}`, style: { cursor: 'pointer', pointerEvents: 'auto' }, title: silent ? `No sound: ${silent}` : '' }, h('div', `${name} ready${silent ? ', without sound' : ''} · click to review`), silent ? h('div.toast-sub', `No sound: ${silent.length > 150 ? silent.slice(0, 147) + '…' : silent}`) : null); t.addEventListener('click', review); document.getElementById('toasts').append(t); setTimeout(() => t.remove(), silent ? 16000 : 8000); }
       }
       else { toast('Render failed', 'err'); const why = renderLog.split('\n').filter((l) => l.startsWith('failed: ')).pop(); modal('Render failed', h('div', why ? h('p', why.slice(8).replace(/^./, (ch) => ch.toUpperCase())) : null, h('pre.log', renderLog))); }
     });
@@ -219,6 +219,7 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
   async function reloadComp() {
     if (reloading) return reloading; // agent edits can arrive faster than a reload; coalesce
     reloading = (async () => {
+      undoStack.length = 0; // what changed did not come from the timeline, so its undo steps no longer fit
       composition = await api.composition(project.id).catch(() => composition);
       const t = stage.time; const wasPlaying = stage.playing;
       const info = await stage.load(src());
@@ -242,12 +243,22 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
   const clearIO = () => { IO.in = IO.out = null; drawIO(); toast('In/out points cleared', 'ok'); };
   function drawIO() { const dur = stage.duration || composition?.duration || 5; const pps = pxPerSec(); const a = IO.in ?? 0, b = IO.out ?? dur; const on = IO.in !== null || IO.out !== null; ioEl.classList.toggle('hidden', !on); if (on) { ioEl.style.left = `${a * pps}px`; ioEl.style.width = `${Math.max(2, (b - a) * pps)}px`; ioEl.title = `Render range ${fmtTime(a)} – ${fmtTime(b)} (I / O to set, Shift+I to clear)`; } }
   const noteLane = h('div.notelane.hidden'); const snapLine = h('div.snapline.hidden');
-  const tlInner = h('div.tlinner', ruler, noteLane, tracksEl, phead, snapLine);
+  // The scissors (B): while they are on, a click on a clip of footage, sound or a picture cuts it in two there.
+  let cutOn = false; const cutLine = h('div.cutline.hidden');
+  const cutBtn = btn('', { icon: 'scissors', cls: 'icon sm ghost', onClick: () => setCut(!cutOn) });
+  function setCut(on, quiet) {
+    cutOn = on; cutBtn.classList.toggle('active', on); cutBtn.setAttribute('aria-pressed', String(on)); cutBtn.setAttribute('aria-label', `Scissors ${on ? 'on' : 'off'}`);
+    cutBtn.title = on ? 'Scissors are on (B). Click a clip where it should be cut. Esc puts them away.' : 'Scissors (B): click a clip to cut it in two. S cuts at the playhead without them.';
+    tl.classList.toggle('cutting', on); if (!on) cutLine.classList.add('hidden');
+    if (!quiet) toast(on ? 'Scissors on: click a clip where it should be cut' : 'Scissors off', 'ok');
+  }
+  const tlInner = h('div.tlinner', ruler, noteLane, tracksEl, phead, snapLine, cutLine);
   ruler.append(ioEl);
   const tlScroll = h('div.tlscroll', tlInner);
   tlScroll.addEventListener('scroll', () => schedulePaint(), { passive: true });
   const tlGrip = h('div.tlgrip', { title: 'Drag to resize the timeline' });
-  const tl = h('div.tl', tlGrip, tlScroll, h('div.tlcorner', snapBtn, rowsBtn), h('span.hint-tl', 'drag = move · drag edge = trim · ⌥ = no snapping · ⌘/Ctrl + wheel = zoom'));
+  const tl = h('div.tl', tlGrip, tlScroll, h('div.tlcorner', snapBtn, cutBtn, rowsBtn), h('span.hint-tl', 'drag = move · edge = trim · B = scissors · S = cut at playhead · ? = all shortcuts'));
+  setCut(false, true);
   tl.style.height = `${Math.min(Math.max(Number(localStorage.getItem('videditor.tlHeight')) || 240, 140), 700)}px`;
   tlGrip.addEventListener('pointerdown', (e) => { e.preventDefault(); const y0 = e.clientY, h0 = tl.offsetHeight; const mv = (ev) => { const hh = Math.min(Math.max(h0 - (ev.clientY - y0), 140), window.innerHeight * 0.75); tl.style.height = `${hh}px`; }; const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); localStorage.setItem('videditor.tlHeight', String(tl.offsetHeight)); renderTimeline(); }; window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); });
   const PAD = 70;
@@ -442,6 +453,7 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
   function attachDrag(el, c, d) {
     el.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return; e.preventDefault(); e.stopPropagation();
+      if (cutOn) { cutLine.classList.add('hidden'); return cutClip(c, cutTimeAt(el, c, d, e)); }
       const mode = e.target.classList.contains('rh') ? 'end' : e.target.classList.contains('lh') ? 'start' : 'move';
       const pps = pxPerSec(); const x0 = e.clientX; const s0 = c.start, d0 = d; let moved = false;
       const snap = (v) => Math.round(v * stage.fps) / stage.fps; const frame = 1 / stage.fps; const ms3 = (v) => Math.round(v * 1000) / 1000;
@@ -471,11 +483,82 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
         const { s, dd, mediaStart } = dragState; dragState = null;
         if (!moved) { renderTimeline(); selectClip(c.id); return; }
         if (!c.id) { toast('Give this element an id to edit it from the timeline', 'err'); renderTimeline(); return; }
-        try { const r = await api.updateClip(project.id, c.id, { start: s, ...(c.duration !== null || mode !== 'move' ? { duration: dd } : {}), ...(mediaStart !== null && mediaStart !== undefined && s !== s0 ? { mediaStart } : {}) }); composition = r.composition; await stage.reload(true); renderTimeline(); renderLayers(); selectClip(c.id); toast(`#${c.id}: ${fmtTime(s)} – ${fmtTime(s + dd)}`, 'ok'); }
+        try { const r = await api.updateClip(project.id, c.id, { start: s, ...(c.duration !== null || mode !== 'move' ? { duration: dd } : {}), ...(mediaStart !== null && mediaStart !== undefined && s !== s0 ? { mediaStart } : {}) }); await applied(r, mode === 'move' ? `moving #${c.id}` : `trimming #${c.id}`); selectClip(c.id); toast(`#${c.id}: ${fmtTime(s)} – ${fmtTime(s + dd)}`, 'ok'); }
         catch (err) { toast(err.message, 'err'); renderTimeline(); }
       };
       window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
     });
+  }
+
+  // ---------- editing by hand: cut, remove, nudge, undo
+  const canCut = (c) => !!c && (c.tag === 'video' || c.tag === 'audio' || c.tag === 'img');
+  // Every edit made by hand hands back the snapshot from just before it; ⌘Z walks back through them.
+  const undoStack = [];
+  async function applied(r, label) {
+    if (r.undo) { undoStack.push({ file: r.undo, label, entry: activeEntry() }); if (undoStack.length > 40) undoStack.shift(); } // the server keeps the last 120 snapshots, two for each edit
+    composition = r.composition; await stage.reload(true); renderTimeline(); renderLayers();
+  }
+  let undoing = false;
+  async function undoEdit() {
+    if (undoing) return; const u = undoStack.pop(); undoToast?.remove(); undoToast = null;
+    if (!u || u.entry !== activeEntry()) { undoStack.length = 0; return toast('Nothing to undo on the timeline. Older states are under History.'); }
+    undoing = true;
+    try { const r = await api.restore(project.id, u.file); composition = r.composition; await stage.reload(true); if (selected && !composition.clips.some((c) => c.id === selected)) selectClip(null); renderTimeline(); renderLayers(); if (sideTab === 'history') renderHistory(); toast(`Undid ${u.label}`, 'ok'); }
+    catch (err) { toast(err.message, 'err'); } finally { undoing = false; }
+  }
+  // One toast offers Undo at a time: the one for the latest edit, which is the edit ⌘Z would take back.
+  let undoToast = null;
+  const sayEdit = (msg) => { undoToast?.remove(); undoToast = toast(msg, 'ok', { action: { label: 'Undo', onClick: () => undoEdit() } }); };
+  // Where a click with the scissors lands: on a frame, or on the playhead, a beat, a note or the edge of another clip
+  // when one of those is within 8 px (Option switches snapping for that click, as it does for a drag).
+  function cutTimeAt(el, c, d, ev) {
+    const pps = pxPerSec(); const frame = 1 / stage.fps; const raw = (ev.clientX - el.parentElement.getBoundingClientRect().left) / pps;
+    let t = Math.round(raw * stage.fps) / stage.fps;
+    if (snapOn !== ev.altKey) { let best = null; for (const tg of snapTargets(c)) { const dt = Math.abs(tg.t - raw); if (dt <= 8 / pps && tg.t > c.start + frame - 1e-6 && tg.t < c.start + d - frame + 1e-6 && (!best || dt < best.dt)) best = { dt, t: tg.t }; } if (best) t = best.t; }
+    return Math.round(Math.max(c.start + frame, Math.min(c.start + d - frame, t)) * 1000) / 1000;
+  }
+  tracksEl.addEventListener('pointermove', (ev) => {
+    if (!cutOn) return; const el = ev.target.closest?.('.tclip'); const c = el && clipOf.get(el);
+    if (!canCut(c) || !c.id) return cutLine.classList.add('hidden');
+    cutLine.style.left = `${PAD + cutTimeAt(el, c, c.duration ?? ((stage.duration || composition?.duration || 5) - c.start), ev) * pxPerSec()}px`; cutLine.classList.remove('hidden');
+  });
+  tracksEl.addEventListener('pointerleave', () => cutLine.classList.add('hidden'));
+  let cutting = false;
+  async function cutClip(c, t) {
+    if (!c || cutting) return;
+    if (!canCut(c)) return toast(`The scissors cut footage, sound and pictures. Ask the agent to split ${c.id ? '#' + c.id : 'a graphic'}.`, 'err');
+    if (!c.id) return toast('Give this element an id to cut it from the timeline', 'err');
+    cutting = true;
+    try {
+      const r = await api.splitClip(project.id, c.id, t);
+      await applied(r, `the cut of #${c.id}`); selectClip(r.newId);
+      sayEdit(`Cut #${c.id} at ${fmtTime(r.at, { frames: true, fps: stage.fps })}. The new piece is #${r.newId}.`);
+      for (const note of r.notes || []) toast(note, 'two', { ms: 9000 });
+    } catch (err) { toast(err.message, 'err'); } finally { cutting = false; }
+  }
+  // S: cut the selected clip where the playhead is. With nothing selected, the one clip of footage or sound under it.
+  function cutAtPlayhead() {
+    const dur = stage.duration || composition?.duration || 5; const t = Math.round(stage.time * stage.fps) / stage.fps;
+    const under = (c) => c.depth === 0 && c.start !== null && t > c.start + 1e-6 && t < c.start + (c.duration ?? (dur - c.start)) - 1e-6;
+    const all = composition?.clips || []; const sel = all.find((c) => c.id === selected && c.depth === 0);
+    if (sel) return under(sel) ? cutClip(sel, t) : toast(`The playhead is not inside #${sel.id}. Move it to where the cut should be.`, 'err');
+    const hits = all.filter((c) => under(c) && canCut(c) && c.id);
+    if (hits.length === 1) return cutClip(hits[0], t);
+    toast(hits.length ? 'Several clips are under the playhead. Click the one to cut, then press S.' : 'No footage or sound under the playhead to cut.', 'err');
+  }
+  async function removeSelected() {
+    const c = (composition?.clips || []).find((x) => x.id === selected && x.depth === 0); if (!c || cutting) return;
+    cutting = true;
+    try { const r = await api.removeClip(project.id, c.id); selectClip(null); await applied(r, `removing #${c.id}`); sayEdit(`Removed #${c.id}`); }
+    catch (err) { toast(err.message, 'err'); } finally { cutting = false; }
+  }
+  // , and . move the selected clip by a frame (Shift: ten), for placing a sound exactly.
+  async function nudge(frames) {
+    const c = (composition?.clips || []).find((x) => x.id === selected && x.depth === 0); if (!c || c.start === null || cutting) return;
+    const s = Math.max(0, Math.round((c.start + frames / stage.fps) * 1000) / 1000); if (s === c.start) return;
+    cutting = true;
+    try { const r = await api.updateClip(project.id, c.id, { start: s }); await applied(r, `moving #${c.id}`); toast(`#${c.id} starts at ${fmtTime(s, { frames: true, fps: stage.fps })}`, 'ok'); }
+    catch (err) { toast(err.message, 'err'); } finally { cutting = false; }
   }
 
   // ---------- side panel: layers / files
@@ -511,10 +594,10 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
   function renderInspector() {
     const c = (composition?.clips || []).find((x) => x.id === selected);
     inspector.classList.toggle('hidden', !c); if (!c) return;
-    const num = (v, key, more = {}) => h('input.text', { type: 'number', step: '0.1', min: '0', ...more, value: v ?? '', on: { change: async (e) => { if (key === 'volume' && e.target.value === '') return; try { const r = await api.updateClip(project.id, c.id, { [key]: Number(e.target.value) }); composition = r.composition; await stage.reload(true); renderTimeline(); renderLayers(); } catch (err) { toast(err.message, 'err'); } } } });
+    const num = (v, key, more = {}) => h('input.text', { type: 'number', step: '0.1', min: '0', ...more, value: v ?? '', on: { change: async (e) => { if (key === 'volume' && e.target.value === '') return; try { const r = await api.updateClip(project.id, c.id, { [key]: Number(e.target.value) }); await applied(r, `the change to #${c.id}`); } catch (err) { toast(err.message, 'err'); } } } });
     const sound = c.tag === 'audio' || (c.tag === 'video' && c.hasAudio); // a muted video has no sound to set
     // Auto-duck: this clip goes down while other clips are heard (a voice over music) and comes back after.
-    const setDuck = async (level) => { try { const r = await api.updateClip(project.id, c.id, { duck: level }); composition = r.composition; await stage.reload(true); renderTimeline(); renderLayers(); } catch (err) { toast(err.message, 'err'); } };
+    const setDuck = async (level) => { try { const r = await api.updateClip(project.id, c.id, { duck: level }); await applied(r, `the change to #${c.id}`); } catch (err) { toast(err.message, 'err'); } };
     const ducking = typeof c.duck === 'number';
     const duckRow = () => h('div.irow', h('span', 'Auto-duck'), h('label.duck', { title: 'Lower this clip while other sound plays (a voice-over, footage with sound) and bring it back after. For music under a voice.' },
       h('input', { type: 'checkbox', checked: ducking, on: { change: (e) => setDuck(e.target.checked ? 0.2 : null) } }),
@@ -522,6 +605,7 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
       ducking ? h('input.text', { type: 'number', step: '0.05', min: '0', max: '0.95', value: c.duck, title: 'The share of its volume it falls to: 0.2 is a fifth (−14 dB), 0.5 is half', on: { change: (e) => { const v = Number(e.target.value); setDuck(e.target.value === '' || !(v >= 0 && v < 1) ? null : v); } } }) : null));
     inspector.replaceChildren(...[h('div', { style: { display: 'flex', alignItems: 'center', gap: '6px' } }, h('b.mono', `#${c.id}`), h('span.muted.small', `<${c.tag}>`), h('span', { style: { flex: 1 } }), btn('Ask to edit', { cls: 'sm ghost', icon: 'chat', onClick: () => { ctxChip(c.id); ta.focus(); } })), h('div.irow', h('span', 'Start (s)'), num(c.start, 'start')), h('div.irow', h('span', 'Duration (s)'), num(c.duration, 'duration')), h('div.irow', h('span', 'Track'), num(c.track ?? 0, 'track')),
       ...(sound ? [h('div.irow', h('span', 'Volume'), num(c.volume ?? 1, 'volume', { step: '0.05', max: '1', title: '0 is silent, 1 is the file as it is' })), h('div.irow', h('span', 'Fade in (s)'), num(c.fadeIn || 0, 'fadeIn', { title: 'Seconds the sound takes to rise at the start of the clip' })), h('div.irow', h('span', 'Fade out (s)'), num(c.fadeOut || 0, 'fadeOut', { title: 'Seconds the sound takes to fall away at the end of the clip' })), duckRow()] : []),
+      h('div.iacts', canCut(c) ? btn('Cut at playhead', { cls: 'sm ghost', icon: 'scissors', title: 'Cut this clip in two where the playhead is (S). The scissors (B) cut where you click.', onClick: () => cutAtPlayhead() }) : null, btn('Remove', { cls: 'sm ghost', icon: 'trash', title: 'Take this clip out of the video (Delete). ⌘Z brings it back.', onClick: () => removeSelected() })),
       c.text ? h('div.small.muted', `“${c.text}”`) : null].filter(Boolean)); // without the filter a clip with no text showed the word "null"
   }
   async function renderFiles() {
@@ -644,7 +728,7 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
         thumb ? h('img', { src: `/project-files/${project.id}/${thumb}`, style: { width: '96px', cursor: 'zoom-in' }, on: { click: () => modal(src, h('img.zoom', { src: `/project-files/${project.id}/${thumb}` }), { wide: true }) } }) : h('div.noimg', { style: { width: '96px', display: 'grid', placeItems: 'center', color: 'var(--fg-2)', fontSize: '11px' } }, it.kind),
         h('div.vb', h('div.l', h('span.mono.small', { style: { overflow: 'hidden', textOverflow: 'ellipsis' } }, src)), h('div.n', meta || ' '),
           h('div', { style: { display: 'flex', gap: '4px', marginTop: '6px', flexWrap: 'wrap' } },
-            btn('Insert at playhead', { cls: 'sm', icon: 'plus', onClick: async () => { try { const r = await api.insertClip(project.id, { src, start: Math.round(stage.time * 100) / 100, duration: it.kind === 'image' ? 3 : (a?.duration ? Math.min(a.duration, Math.max(0.5, (stage.duration || 5) - stage.time)) : null), track: it.kind === 'audio' ? 9 : 1, muted: it.kind === 'video' }); composition = r.composition; await stage.reload(true); renderTimeline(); renderLayers(); selectClip(r.id); toast(`Added #${r.id}`, 'ok'); } catch (e) { toast(e.message, 'err'); } } }),
+            btn('Insert at playhead', { cls: 'sm', icon: 'plus', onClick: async () => { try { const r = await api.insertClip(project.id, { src, start: Math.round(stage.time * 100) / 100, duration: it.kind === 'image' ? 3 : (a?.duration ? Math.min(a.duration, Math.max(0.5, (stage.duration || 5) - stage.time)) : null), track: it.kind === 'audio' ? 9 : 1, muted: it.kind === 'video' }); await applied(r, `adding #${r.id}`); selectClip(r.id); toast(`Added #${r.id}`, 'ok'); } catch (e) { toast(e.message, 'err'); } } }),
             btn('Mention in chat', { cls: 'sm ghost', icon: 'chat', onClick: () => { ta.value = (ta.value ? ta.value + ' ' : '') + `\`${src}\``; ta.focus(); } }),
             beat ? btn(`Beats ${beat.bpm}`, { cls: 'sm ghost', title: 'Show the beat grid on the timeline', onClick: () => { beatGrid = beatGrid?.src === src ? null : { src, beats: beat.beats, bpm: beat.bpm }; renderTimeline(); } }) : null))));
     }
@@ -653,7 +737,7 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
     const playSfx = (fx) => { sfxPlayer?.pause(); sfxPlayer = new Audio(`/project-files/${project.id}/${fx.rel}`); sfxPlayer.volume = 0.6; sfxPlayer.play().catch(() => {}); };
     const addSfx = async (fx) => {
       const start = Math.round(stage.time * 100) / 100; const room = (stage.duration || 0) - start; // never makes the video longer
-      try { const r = await api.insertClip(project.id, { src: fx.rel, start, duration: room > 0.05 ? Math.min(fx.seconds, room) : fx.seconds, track: 10, volume: 0.6 }); composition = r.composition; await stage.reload(true); renderTimeline(); renderLayers(); selectClip(r.id); toast(`Added #${r.id} at ${fmtTime(start)}`, 'ok'); } catch (e) { toast(e.message, 'err'); }
+      try { const r = await api.insertClip(project.id, { src: fx.rel, start, duration: room > 0.05 ? Math.min(fx.seconds, room) : fx.seconds, track: 10, volume: 0.6 }); await applied(r, `adding #${r.id}`); selectClip(r.id); toast(`Added #${r.id} at ${fmtTime(start)}`, 'ok'); } catch (e) { toast(e.message, 'err'); }
     };
     const sfx = data.sfx?.length ? h('details.sfx', { open: sfxOpen, on: { toggle: (e) => { sfxOpen = e.currentTarget.open; } } }, h('summary', `Sound effects (${data.sfx.length})`),
       h('p.small.muted', 'Play one, or add it at the playhead. You can also ask: "add a pop when the badge appears".'),
@@ -1032,9 +1116,14 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
   root.replaceChildren(h('div.studio', chat, h('div.center', stageWrap, transport, tl), side));
   if (!Array.isArray(project.chat)) project.chat = [];
   renderChat(project.chat);
-  const key = (e) => { if (e.target.matches('input, textarea, select') || e.metaKey || e.ctrlKey) return; const k = e.key.toLowerCase();
-    if (e.key === '?' || (e.key === '/' && e.shiftKey)) return shortcutsSheet('Studio shortcuts', [['Space', 'Play / pause'], ['← →', 'One frame back / forward'], ['Shift+← →', 'One second'], ['Home', 'Go to start'], ['D', 'Draw on the preview'], ['R', 'Run-through: play, talk and draw as it runs; everything goes to the agent at the end'], ['Z', 'Undo last stroke'], ['Esc', 'Deselect / stop drawing'], ['N', 'Snapping on / off (hold Option while dragging to switch it once)'], ['I / O', 'Set in / out point (render range)'], ['Shift+I', 'Clear in / out'], ['+ −', 'Zoom timeline'], ['0', 'Fit timeline'], ['⌘ wheel', 'Zoom timeline around the cursor'], ['Enter', 'Send to the agent (in the chat box)'], ['Shift+Enter', 'New line in the chat box'], ['Enter', 'Confirm a dialog'], ['?', 'This sheet']]);
-    if (k === 'c') { e.preventDefault(); ta.focus(); return; } if (k === 'd') return setNoteTool(N.tool === 'pen' ? null : 'pen'); if (k === 'n') return setSnap(!snapOn); if (k === 'r') return toggleRun(); if (k === 'i' && e.shiftKey) return clearIO(); if (k === 'i') { setIO('in', Math.round(stage.time * 100) / 100); return toast(`In point ${fmtTime(IO.in)}`, 'ok'); } if (k === 'o') { setIO('out', Math.round(stage.time * 100) / 100); return toast(`Out point ${fmtTime(IO.out)}`, 'ok'); } if (k === 'z') return noteLayer.undo(); if (k === '+' || k === '=') return setZoom(zoom * 1.5); if (k === '-') return setZoom(zoom / 1.5); if (k === '0') return setZoom(1); if (e.code === 'Space') { e.preventDefault(); stage.toggle(); } else if (e.key === 'ArrowLeft') { e.preventDefault(); e.shiftKey ? stage.seek(Math.max(0, stage.time - 1)) : step(-1); } else if (e.key === 'ArrowRight') { e.preventDefault(); e.shiftKey ? stage.seek(Math.min(stage.duration, stage.time + 1)) : step(1); } else if (e.key === 'Home') stage.seek(0); else if (e.key === 'Escape') selectClip(null); };
+  const key = (e) => { if (e.target.matches('input, textarea, select') || e.target.isContentEditable) return; const k = e.key.toLowerCase();
+    if ((e.metaKey || e.ctrlKey) && k === 'z' && !e.shiftKey && !e.altKey) { e.preventDefault(); return undoEdit(); }
+    if (e.metaKey || e.ctrlKey) return;
+    if (k === 'b') return setCut(!cutOn); if (k === 's') return cutAtPlayhead();
+    if (e.code === 'Comma' || e.code === 'Period') { e.preventDefault(); return nudge((e.code === 'Comma' ? -1 : 1) * (e.shiftKey ? 10 : 1)); }
+    if ((e.key === 'Delete' || e.key === 'Backspace') && selected) { e.preventDefault(); return removeSelected(); }
+    if (e.key === '?' || (e.key === '/' && e.shiftKey)) return shortcutsSheet('Studio shortcuts', [['Space', 'Play / pause'], ['← →', 'One frame back / forward'], ['Shift+← →', 'One second'], ['Home', 'Go to start'], ['D', 'Draw on the preview'], ['R', 'Run-through: play, talk and draw as it runs; everything goes to the agent at the end'], ['Z', 'Undo last stroke'], ['Esc', 'Deselect / stop drawing / put the scissors away'], ['B', 'Scissors: click a clip to cut it in two'], ['S', 'Cut at the playhead (the selected clip, or the one clip under it)'], [', .', 'Move the selected clip one frame earlier / later (Shift: ten frames)'], ['Delete', 'Remove the selected clip'], ['⌘Z', 'Undo the last edit made on the timeline'], ['N', 'Snapping on / off (hold Option while dragging to switch it once)'], ['I / O', 'Set in / out point (render range)'], ['Shift+I', 'Clear in / out'], ['+ −', 'Zoom timeline'], ['0', 'Fit timeline'], ['⌘ wheel', 'Zoom timeline around the cursor'], ['Enter', 'Send to the agent (in the chat box)'], ['Shift+Enter', 'New line in the chat box'], ['Enter', 'Confirm a dialog'], ['?', 'This sheet']]);
+    if (k === 'c') { e.preventDefault(); ta.focus(); return; } if (k === 'd') return setNoteTool(N.tool === 'pen' ? null : 'pen'); if (k === 'n') return setSnap(!snapOn); if (k === 'r') return toggleRun(); if (k === 'i' && e.shiftKey) return clearIO(); if (k === 'i') { setIO('in', Math.round(stage.time * 100) / 100); return toast(`In point ${fmtTime(IO.in)}`, 'ok'); } if (k === 'o') { setIO('out', Math.round(stage.time * 100) / 100); return toast(`Out point ${fmtTime(IO.out)}`, 'ok'); } if (k === 'z') return noteLayer.undo(); if (k === '+' || k === '=') return setZoom(zoom * 1.5); if (k === '-') return setZoom(zoom / 1.5); if (k === '0') return setZoom(1); if (e.code === 'Space') { e.preventDefault(); stage.toggle(); } else if (e.key === 'ArrowLeft') { e.preventDefault(); e.shiftKey ? stage.seek(Math.max(0, stage.time - 1)) : step(-1); } else if (e.key === 'ArrowRight') { e.preventDefault(); e.shiftKey ? stage.seek(Math.min(stage.duration, stage.time + 1)) : step(1); } else if (e.key === 'Home') stage.seek(0); else if (e.key === 'Escape') { if (cutOn) setCut(false); else selectClip(null); } };
   document.addEventListener('keydown', key);
   new ResizeObserver(() => { renderTimeline(); }).observe(tlScroll);
   loadNotes();

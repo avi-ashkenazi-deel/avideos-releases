@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Store } from './lib/store.mjs';
-import { detectProject, parseProject, clipsAt, describeClip, listFiles, updateClip, updateRoot, createProject, safePath, resolveSrc, readBrand, writeBrand, insertClipHtml, listVariants, createVariant, renameVariant, snapshot, listHistory, restoreSnapshot } from './lib/composition.mjs';
+import { detectProject, parseProject, clipsAt, describeClip, listFiles, updateClip, splitClip, removeClip, updateRoot, createProject, safePath, resolveSrc, readBrand, writeBrand, insertClipHtml, listVariants, createVariant, renameVariant, snapshot, listHistory, restoreSnapshot } from './lib/composition.mjs';
 import { scanMedia, analyzeFile, writeManifest, loadManifest, analysisDirFor, kindOf, probeMedia, ANALYSIS_VERSION } from './lib/analyze.mjs';
 import { hasFfmpeg, probe, hasSound, poster, frameAt, listEncoders } from './lib/media.mjs';
 import { availableFormats, DEFAULT_FORMAT } from './lib/formats.mjs';
@@ -599,7 +599,7 @@ async function api(req, res, url) {
     if ('duck' in b) patch.duck = b.duck === null || b.duck === '' || b.duck === false || !Number.isFinite(Number(b.duck)) ? null : Number(b.duck); // a level turns ducking on, null turns it off
     const entry = entryOf(prj);
     const moved = ['start', 'duration', 'track', 'mediaStart'].some((k) => k in patch); // else only its sound changed
-    snapshot(prj.dir, entry, `before ${moved ? 'moving' : 'changing the sound of'} #${decodeURIComponent(x[2])}`, 'you');
+    const was = snapshot(prj.dir, entry, `before ${moved ? 'moving' : 'changing the sound of'} #${decodeURIComponent(x[2])}`, 'you');
     const attrs = updateClip(prj.dir, decodeURIComponent(x[2]), patch, entry);
     if (!attrs) return err(res, 404, `No clip with id ${x[2]} in ${entry}`);
     // A clip dragged past the end extends the composition so it stays visible.
@@ -608,7 +608,32 @@ async function api(req, res, url) {
     if (comp && Number.isFinite(end) && comp.duration !== null && end > comp.duration + 1e-6) { updateRoot(prj.dir, { 'data-duration': end }, entry); comp = parseProject(prj.dir, entry); }
     snapshot(prj.dir, entry, `${moved ? 'moved' : 'changed the sound of'} #${decodeURIComponent(x[2])}`, 'you');
     store.touch(prj.id); store.save();
-    return send(res, 200, { ok: true, attrs, composition: comp });
+    return send(res, 200, { ok: true, attrs, composition: comp, undo: was?.file || null });
+  }
+  // The scissors: cut a clip of footage, sound or a picture in two at a composition time.
+  if ((x = m(/^\/api\/projects\/([^/]+)\/clips\/([^/]+)\/split$/)) && req.method === 'POST') {
+    const prj = store.project(x[1]); if (!prj?.dir) return err(res, 404, 'Project not found');
+    const b = await readJson(req); const id = decodeURIComponent(x[2]); const entry = entryOf(prj);
+    if (!Number.isFinite(Number(b.at))) return err(res, 400, 'Need "at": the composition time of the cut, in seconds');
+    // A clip without data-duration ends with its file, so a cut past that would leave an empty piece.
+    const clip = parseProject(prj.dir, entry)?.clips.find((c) => c.depth === 0 && c.id === id);
+    const file = clip && clip.duration === null && clip.tag !== 'img' && clip.src ? resolveSrc(prj.dir, prj.assetsDir || null, clip.src, clip.fileAbs) : null;
+    const was = snapshot(prj.dir, entry, `before cutting #${id}`, 'you');
+    const r = splitClip(prj.dir, id, Number(b.at), entry, { seconds: file && fs.existsSync(file) ? probe(file).duration : null });
+    if (r.error) return err(res, /^No clip/.test(r.error) ? 404 : 400, r.error);
+    snapshot(prj.dir, entry, `cut #${id} at ${r.at}s`, 'you');
+    store.touch(prj.id); store.save();
+    return send(res, 200, { ok: true, ...r, composition: parseProject(prj.dir, entry), undo: was?.file || null });
+  }
+  if ((x = m(/^\/api\/projects\/([^/]+)\/clips\/([^/]+)$/)) && req.method === 'DELETE') {
+    const prj = store.project(x[1]); if (!prj?.dir) return err(res, 404, 'Project not found');
+    const id = decodeURIComponent(x[2]); const entry = entryOf(prj);
+    const was = snapshot(prj.dir, entry, `before removing #${id}`, 'you');
+    const r = removeClip(prj.dir, id, entry);
+    if (r.error) return err(res, /^No clip/.test(r.error) ? 404 : 400, r.error);
+    snapshot(prj.dir, entry, `removed #${id}`, 'you');
+    store.touch(prj.id); store.save();
+    return send(res, 200, { ok: true, ...r, composition: parseProject(prj.dir, entry), undo: was?.file || null });
   }
   if ((x = m(/^\/api\/projects\/([^/]+)\/visuals$/)) && req.method === 'GET') {
     const prj = store.project(x[1]); if (!prj?.dir) return err(res, 404, 'Project not found');
@@ -642,13 +667,13 @@ async function api(req, res, url) {
     else if (b.src && kindOf(b.src) === 'image') html = `<img id="${id}" class="clip" src="${esc(b.src)}" data-start="${start}"${dur || ' data-duration="3"'} data-track-index="${track}" style="inset:0;width:100%;height:100%;object-fit:cover">`;
     else if (b.kind === 'text') html = `<p id="${id}" class="clip" data-start="${start}"${dur || ' data-duration="3"'} data-track-index="${track}" style="left:8%;right:8%;top:40%;margin:0;font-size:64px;font-weight:800;color:var(--brand-text,#fff)">${esc(b.text || 'Text')}</p>`;
     else return err(res, 400, 'Need a media src or kind "text"');
-    const entry = entryOf(prj); snapshot(prj.dir, entry, `before inserting ${id}`, 'you');
+    const entry = entryOf(prj); const was = snapshot(prj.dir, entry, `before inserting ${id}`, 'you');
     if (!insertClipHtml(prj.dir, html, entry)) return err(res, 400, `No composition root in ${entry}`);
     const after = parseProject(prj.dir, entry); const end = start + (Number(b.duration) || 3);
     if (after && after.duration !== null && end > after.duration + 1e-6) updateRoot(prj.dir, { 'data-duration': end }, entry);
     snapshot(prj.dir, entry, `inserted ${id}`, 'you');
     store.touch(prj.id); store.save();
-    return send(res, 201, { ok: true, id, composition: parseProject(prj.dir, entryOf(prj)) });
+    return send(res, 201, { ok: true, id, composition: parseProject(prj.dir, entryOf(prj)), undo: was?.file || null });
   }
   if ((x = m(/^\/api\/projects\/([^/]+)\/frame$/))) {
     // A frame of the live composition (not a rendered version), for Live review notes and agents.
