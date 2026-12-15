@@ -206,6 +206,48 @@ async function cleanup() {
   cut = await pieces(); assert.ok(cut.length === 1 && Math.abs(cut[0][2] - fx.seconds) < 0.002, 'a second undo made it one clip again');
   console.log('scissors ok');
 
+  // Footage reaches the preview a part at a time: "the rest of the file" is answered with the next megabyte, and
+  // the browser asks for more when it needs it. A render page is answered to the end of the file, as before.
+  { const fs = require('fs'), path = require('path'); const { PART } = await import('../lib/send.mjs');
+    fs.mkdirSync(path.join(sp.dir, 'assets'), { recursive: true }); fs.writeFileSync(path.join(sp.dir, 'assets', 'e2e-long.wav'), Buffer.alloc(3 * PART + 10, 1));
+    const ask = async (range, referer) => { const r = await fetch(`${BASE}/project-files/${sp.id}/assets/e2e-long.wav`, { headers: { Range: range, ...(referer ? { Referer: referer } : {}) } }); return [r.status, r.headers.get('content-range'), (await r.arrayBuffer()).byteLength]; };
+    const all = 3 * PART + 10; const page0 = `${BASE}/project-files/${sp.id}/index.html?runtime=1`;
+    assert.deepEqual(await ask('bytes=0-', page0), [206, `bytes 0-${PART - 1}/${all}`, PART], 'the preview gets the first part');
+    assert.deepEqual(await ask(`bytes=${PART}-`, page0), [206, `bytes ${PART}-${2 * PART - 1}/${all}`, PART], 'then the next');
+    assert.deepEqual(await ask(`bytes=${3 * PART}-`), [206, `bytes ${3 * PART}-${all - 1}/${all}`, 10], 'and the end of the file');
+    assert.deepEqual(await ask('bytes=100-355', page0), [206, `bytes 100-355/${all}`, 256], 'a request that says where it ends is answered in full');
+    assert.deepEqual(await ask('bytes=0-', page0 + '&render=1'), [206, `bytes 0-${all - 1}/${all}`, all], 'a render page gets the whole file');
+    assert.deepEqual(await ask('bytes=0-', `${BASE}/project-files/${sp.id}/index.html?render=1&runtime=1&alpha=1`), [206, `bytes 0-${all - 1}/${all}`, all], 'wherever render=1 stands in its address'); }
+  // A file that several clips play, larger than a video reads at once: while the preview holds it, the browser's six
+  // connections stay free, and an edit is on the timeline at once. (Each such file used to keep one connection for as
+  // long as the preview was up; with six of them no request was answered any more, and an edit never showed.)
+  if ((await (await fetch(BASE + '/api/capabilities')).json()).ffmpeg) {
+    const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process');
+    const fp = await (await fetch(BASE + '/api/projects', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ create: true, name: 'E2E footage', width: 640, height: 360, fps: 30 }) })).json();
+    fs.mkdirSync(path.join(fp.dir, 'assets'), { recursive: true });
+    assert.equal(spawnSync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=size=640x360:rate=30:duration=40', '-f', 'lavfi', '-i', 'sine=frequency=330:duration=40', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', path.join(fp.dir, 'assets', 'long.mp4')]).status, 0, 'ffmpeg made the footage');
+    for (const n of [2, 3]) fs.copyFileSync(path.join(fp.dir, 'assets', 'long.mp4'), path.join(fp.dir, 'assets', `long${n}.mp4`));
+    const shots = Array.from({ length: 18 }, (_, i) => `  <video id="shot${i + 1}" class="clip" src="assets/long${i % 3 ? (i % 3) + 1 : ''}.mp4" data-start="${i * 2}" data-duration="2" data-media-start="${(i * 5) % 30}" data-track-index="1" muted playsinline></video>`).join('\n');
+    fs.writeFileSync(path.join(fp.dir, 'index.html'), `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><title>E2E footage</title>\n<style>html,body{margin:0;background:#000}#stage{position:relative;width:640px;height:360px;overflow:hidden}.clip{position:absolute;inset:0;width:100%;height:100%}</style>\n</head><body>\n<div id="stage" data-composition-id="footage" data-duration="36" data-width="640" data-height="360" data-fps="30">\n${shots}\n  <audio id="music" class="clip" src="assets/long.mp4" data-start="1" data-duration="20" data-track-index="2"></audio>\n</div>\n</body></html>\n`);
+    await page.goto(`${BASE}/#/studio/${fp.id}`); await page.waitForSelector('.tclip[data-id="music"]', { timeout: 20000 });
+    // Asked from the app's page: the page of a composition runs on the composition's clock, where timers stand still.
+    const previewUp = () => page.waitForFunction(() => { const f = document.querySelector('iframe.stage-frame'); try { const d = f.contentDocument; return d.readyState === 'complete' && !!f.contentWindow.__videditor && d.querySelectorAll('video').length === 18 && [...d.querySelectorAll('video')].every((v) => v.readyState >= 2 && !v.seeking); } catch { return false; } }, null, { timeout: 30000 });
+    const loads = () => page.evaluate(() => window.__e2eReady || 0); await page.evaluate(() => { window.__e2eReady = 0; window.addEventListener('message', (e) => { if (e.data && e.data.__videditor && e.data.type === 'ready') window.__e2eReady++; }); });
+    await previewUp(); await page.waitForTimeout(900);
+    // Six requests that take a second each on the server: back together when each has a connection of its own.
+    const side = await page.evaluate(async (id) => { const t0 = performance.now(); return Promise.all([1, 2, 3, 4, 5, 6].map(async (i) => { await (await fetch(`/api/feedback/wait?projectId=${id}&timeout=1000&since=2999-01-01&i=${i}`, { cache: 'no-store' })).text(); return Math.round(performance.now() - t0); })); }, fp.id);
+    assert.ok(Math.max(...side) < 1900, `six requests are answered side by side while the preview holds its footage (back after ${side.join(', ')} ms)`);
+    // The same by hand: move the music a frame, let the preview load again, move it back.
+    const startOf = () => page.$eval('.tclip[data-id="music"]', (el) => Number(el.dataset.start));
+    await page.click('.tclip[data-id="music"]'); await page.waitForTimeout(200);
+    let n = await loads(); await page.keyboard.press('.');
+    await page.waitForFunction(() => Math.abs(Number(document.querySelector('.tclip[data-id="music"]').dataset.start) - 1.033) < 1e-6, null, { timeout: 3000 });
+    await page.waitForFunction((was) => window.__e2eReady > was, n, { timeout: 30000 }); await previewUp(); await page.waitForTimeout(900);
+    const t0 = Date.now(); await page.keyboard.press(',');
+    await page.waitForFunction(() => Math.abs(Number(document.querySelector('.tclip[data-id="music"]').dataset.start) - 1) < 1e-6, null, { timeout: 3000 });
+    assert.equal(await startOf(), 1, 'the second edit is on the timeline'); console.log(`footage ok: the edit made while the preview held its footage showed after ${Date.now() - t0} ms`);
+  } else console.log('footage in the preview skipped (no ffmpeg)');
+
   // Studio chat: send a message through the real UI and expect the agent's reply (needs Claude Code on PATH).
   const caps = await (await fetch(BASE + '/api/capabilities')).json();
   if (caps.claude) {
