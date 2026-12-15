@@ -996,3 +996,74 @@ test('the preview plays through a cut: pieces that still sit end to end sound fr
     assert.deepEqual(errors, []);
   } finally { await browser.close(); server.closeAllConnections?.(); server.close(); fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('a request for "the rest of the file" is answered with the next part, and every other request as before', async () => {
+  const { byteRange, PART } = await import('../lib/send.mjs');
+  const size = 8 * 1024 * 1024 + 300;
+  // What a <video> sends. The answer says where it stops, and the browser asks for the next part when it needs it.
+  assert.deepEqual(byteRange('bytes=0-', size, PART), { start: 0, end: PART - 1 });
+  assert.deepEqual(byteRange(`bytes=${PART}-`, size, PART), { start: PART, end: 2 * PART - 1 }, 'the next request goes on where the last answer stopped');
+  assert.deepEqual(byteRange('bytes=65536-', size, PART), { start: 65536, end: 65536 + PART - 1 }, 'a part starts where the request starts');
+  assert.deepEqual(byteRange(`bytes=${8 * 1024 * 1024}-`, size, PART), { start: 8 * 1024 * 1024, end: size - 1 }, 'the last part ends with the file');
+  assert.deepEqual(byteRange('bytes=0-', 5000, PART), { start: 0, end: 4999 }, 'a file smaller than a part goes out whole');
+  // A request that says where it ends is answered in full, and so is everything when no part size is given (a render).
+  assert.deepEqual(byteRange(`bytes=0-${size - 1}`, size, PART), { start: 0, end: size - 1 });
+  assert.deepEqual(byteRange('bytes=0-255', size, PART), { start: 0, end: 255 });
+  assert.deepEqual(byteRange('bytes=-1000', size, PART), { start: size - 1000, end: size - 1 }, 'the last 1000 bytes');
+  assert.deepEqual(byteRange(`bytes=-${3 * PART}`, size, PART), { start: size - 3 * PART, end: size - 1 });
+  assert.deepEqual(byteRange('bytes=0-', size), { start: 0, end: size - 1 });
+  assert.deepEqual(byteRange('bytes=4096-', size, 0), { start: 4096, end: size - 1 });
+  // No range, or one this server does not read: the whole file. A range outside the file: 416.
+  for (const h of [undefined, '', 'bytes=0-1,5-9', 'items=0-5', 'bytes=a-b']) assert.equal(byteRange(h, size, PART), null, `"${h}" is answered with the whole file`);
+  assert.equal(byteRange('bytes=0-', 0, PART), null, 'an empty file has no ranges');
+  for (const h of [`bytes=${size}-`, `bytes=0-${size}`, 'bytes=9-3', 'bytes=-']) assert.equal(byteRange(h, size, PART), false, `"${h}" lies outside the file`);
+});
+
+test('footage that many clips play does not keep a connection: other requests are answered while the preview holds it', { skip: canRenderTest(), timeout: 120000 }, async () => {
+  const http = await import('node:http'); const { byteRange, sendStream, PART } = await import('../lib/send.mjs');
+  // One file of about 10 MB, played by twelve clips from three places in it. Each video stops reading when it has
+  // a few seconds in hand. Answered to the end of the file, one request then stays open for as long as the page lives,
+  // on one of the six connections a browser opens to a server; six such files took them all.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-parts-')); const mp4 = path.join(dir, 'footage.mp4');
+  assert.equal(spawnSync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=size=640x360:rate=30:duration=40', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', mp4]).status, 0);
+  const size = fs.statSync(mp4).size; assert.ok(size > 6 * PART, `the footage is several parts long (${size} bytes)`);
+  const clips = Array.from({ length: 12 }, (_, i) => `<video id="c${i + 1}" src="/footage.mp4" data-start="${i * 2}" data-duration="2" data-media-start="${i % 3}" data-track-index="1" muted playsinline style="position:absolute;inset:0;width:100%;height:100%"></video>`).join('');
+  const html = `<!doctype html><body style="margin:0"><div data-composition-id="c" data-duration="24" data-width="640" data-height="360" style="position:relative;width:640px;height:360px">${clips}</div><script src="/runtime.js"></script></body>`;
+  const asked = []; // [range asked for, first byte sent, last byte sent]
+  const server = http.createServer((req, res) => {
+    if (req.url === '/') { res.writeHead(200, { 'Content-Type': 'text/html' }); return res.end(html); }
+    if (req.url === '/runtime.js') { res.writeHead(200, { 'Content-Type': 'text/javascript' }); return res.end(fs.readFileSync(path.join(here, '..', 'engine', 'runtime.js'))); }
+    if (req.url.startsWith('/slow')) return setTimeout(() => res.end('ok'), 1000);
+    if (req.url === '/footage.mp4') { // as the server sends a project's footage to the preview
+      const headers = { 'Content-Type': 'video/mp4', 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-cache' }; const r = byteRange(req.headers.range, size, PART);
+      if (r === false) { res.writeHead(416, { 'Content-Range': `bytes */${size}` }); return res.end(); }
+      if (!r) { res.writeHead(200, { ...headers, 'Content-Length': size }); return sendStream(res, fs.createReadStream(mp4)); }
+      asked.push([req.headers.range, r.start, r.end]);
+      res.writeHead(206, { ...headers, 'Content-Range': `bytes ${r.start}-${r.end}/${size}`, 'Content-Length': r.end - r.start + 1 }); return sendStream(res, fs.createReadStream(mp4, r));
+    }
+    res.writeHead(404); res.end();
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const browser = await launchBrowser(loadPlaywright());
+  try {
+    const page = await browser.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto(`http://127.0.0.1:${server.address().port}/`); await page.waitForFunction(() => window.__videditor);
+    await page.waitForFunction(() => [...document.querySelectorAll('video')].every((v) => v.readyState >= 2 && !v.seeking), null, { timeout: 30000 });
+    await page.waitForTimeout(900); // the videos have what they want and have stopped reading
+    // Six requests that take a second each on the server. With all six connections free they are back together, after
+    // one second; with one connection taken, the sixth waits for another and is back after two. Timed from here: the
+    // page of a composition runs on the composition's clock.
+    const t0 = Date.now(); const back = await Promise.all([1, 2, 3, 4, 5, 6].map((i) => page.evaluate(async (u) => { await (await fetch(u, { cache: 'no-store' })).text(); }, `/slow?${i}`).then(() => Date.now() - t0)));
+    assert.ok(Math.max(...back) < 1800, `six requests are answered side by side while the preview holds its footage (back after ${back.join(', ')} ms)`);
+    // The footage came in parts, and the browser asked for each next part by itself.
+    assert.ok(asked.length > 3 && asked.every(([, a, b]) => b - a + 1 <= PART), `no answer is longer than a part (${asked.length} requests)`);
+    // It plays, through the end of a part and into the next clip, and a clip far from the playhead shows its frame.
+    const at = () => page.evaluate(() => { const v = [...document.querySelectorAll('video')].find((x) => x.style.visibility === 'visible'); return { t: window.__videditor.time, playing: window.__videditor.playing, id: v && v.id, time: v && v.currentTime, ready: v && v.readyState }; });
+    await page.evaluate(() => window.__videditor.play(0.5)); await page.waitForTimeout(2600); const playing = await at(); await page.evaluate(() => window.__videditor.pause());
+    assert.ok(playing.playing && playing.t > 2.6 && playing.id === 'c2', `it played into the second clip (${JSON.stringify(playing)})`);
+    assert.ok(Math.abs(playing.time - (1 + playing.t - 2)) < 0.4, `and the footage is where the clip says (${JSON.stringify(playing)})`);
+    await page.evaluate(() => window.__videditor.seekAndSettle(22.5)); await page.waitForFunction(() => { const v = document.getElementById('c12'); return v.style.visibility === 'visible' && v.readyState >= 2 && !v.seeking && Math.abs(v.currentTime - 2.5) < 0.05; }, null, { timeout: 10000 });
+    assert.ok(asked.some(([h, a]) => /^bytes=\d+-$/.test(h) && asked.some(([, , end]) => end + 1 === a && end + 1 < size)), 'a request goes on where an earlier answer stopped');
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); server.closeAllConnections?.(); server.close(); fs.rmSync(dir, { recursive: true, force: true }); }
+});

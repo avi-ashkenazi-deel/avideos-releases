@@ -30,18 +30,22 @@ const ROOT = path.dirname(fileURLToPath(import.meta.url));
 process.on('unhandledRejection', (e) => console.error(`[videditor] unhandled error: ${e?.stack || e}`));
 const PORT = Number(process.env.VIDEDITOR_PORT || process.env.PORT || 8787);
 import { DATA, PROJECTS, HOME, PACKAGED, LOGS, appVersion } from './lib/paths.mjs';
-import { sendStream } from './lib/send.mjs';
+import { sendStream, byteRange, PART } from './lib/send.mjs';
 const store = new Store(DATA);
 const FFMPEG = hasFfmpeg();
 const PROXIES = path.join(DATA, 'proxies'); // browser-safe copies of footage Chrome cannot decode
 // Serve a media file, swapping in its browser-safe proxy when the original's codec does not play in Chrome.
+// The preview gets footage a part at a time (lib/send.mjs), so that its videos cannot hold every connection the
+// browser has to this server. A render is answered as before: its pages are named ...&render=1, and the browser
+// sends that address along with each request for their footage.
 async function serveMedia(req, res, file, url = null) {
   if (FFMPEG && url?.searchParams.get('vdrender') === '1' && isVideoFile(file) && fs.existsSync(file)) {
     const q = url.searchParams; const px = await ensureRenderProxy(PROXIES, file, { fps: q.get('fps'), w: q.get('w'), h: q.get('h'), zoom: q.get('zoom'), keep: q.get('keep') === '1' }, { onLog: (t) => console.log(`[proxy] ${t}`) });
     if (px) return serveFile(req, res, px);
   }
-  if (FFMPEG && isVideoFile(file) && fs.existsSync(file) && proxyReason(file)) { const px = await ensureProxy(PROXIES, file, { onLog: (t) => console.log(`[proxy] ${t}`) }); if (px) return serveFile(req, res, px); }
-  return serveFile(req, res, file);
+  const part = url?.searchParams.get('vdrender') === '1' || /[?&]render=1(&|$)/.test(req.headers.referer || '') ? 0 : PART;
+  if (FFMPEG && isVideoFile(file) && fs.existsSync(file) && proxyReason(file)) { const px = await ensureProxy(PROXIES, file, { onLog: (t) => console.log(`[proxy] ${t}`) }); if (px) return serveFile(req, res, px, { part }); }
+  return serveFile(req, res, file, { part });
 }
 const jobs = new Map(); // id -> { id, kind, lines: [], done, ok, listeners:Set, versionId }
 const agents = new Map(); // projectId -> running agent handle
@@ -86,7 +90,7 @@ const dataUrlToFile = (dataUrl, file) => {
 const extFor = (mime) => ({ 'image/png': '.png', 'image/jpeg': '.jpg', 'image/webp': '.webp', 'image/gif': '.gif', 'audio/webm': '.webm', 'audio/ogg': '.ogg', 'audio/mp4': '.m4a', 'audio/mpeg': '.mp3', 'audio/wav': '.wav', 'video/webm': '.webm', 'video/mp4': '.mp4' }[String(mime).split(';')[0]] || '');
 const baseUrl = (req) => `http://${req.headers.host || `localhost:${PORT}`}`;
 
-function serveFile(req, res, file, { download = false } = {}) {
+function serveFile(req, res, file, { download = false, part = 0 } = {}) {
   let st; try { st = fs.statSync(file); } catch { return err(res, 404, 'Not found'); }
   if (!st.isFile()) return err(res, 404, 'Not found');
   const type = MIME[path.extname(file).toLowerCase()] || 'application/octet-stream';
@@ -95,13 +99,11 @@ function serveFile(req, res, file, { download = false } = {}) {
   // Let the browser keep files it already has: unchanged files answer 304 with no body (one quick round trip).
   const etag = `W/"${st.size.toString(36)}-${Math.round(st.mtimeMs).toString(36)}"`; headers.ETag = etag;
   if (!req.headers.range && req.headers['if-none-match'] === etag) { res.writeHead(304, headers); return res.end(); }
-  const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
-  if (range && st.size > 0) {
-    let start = range[1] ? Number(range[1]) : 0; let end = range[2] ? Number(range[2]) : st.size - 1;
-    if (!range[1]) { start = Math.max(0, st.size - Number(range[2])); end = st.size - 1; }
-    if (start >= st.size || end >= st.size || start > end) { res.writeHead(416, { 'Content-Range': `bytes */${st.size}` }); return res.end(); }
-    res.writeHead(206, { ...headers, 'Content-Range': `bytes ${start}-${end}/${st.size}`, 'Content-Length': end - start + 1 });
-    return sendStream(res, fs.createReadStream(file, { start, end }));
+  const range = byteRange(req.headers.range, st.size, part);
+  if (range === false) { res.writeHead(416, { 'Content-Range': `bytes */${st.size}` }); return res.end(); }
+  if (range) {
+    res.writeHead(206, { ...headers, 'Content-Range': `bytes ${range.start}-${range.end}/${st.size}`, 'Content-Length': range.end - range.start + 1 });
+    return sendStream(res, fs.createReadStream(file, range));
   }
   res.writeHead(200, { ...headers, 'Content-Length': st.size });
   if (req.method === 'HEAD') return res.end();
