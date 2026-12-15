@@ -48,6 +48,10 @@ async function cleanup() {
   const laneClips = await page.$$eval('.lanes .clip', (els) => els.map((e) => e.textContent));
   assert.ok(laneClips.some((t) => t.includes('#title')), 'composition lane shows #title');
   console.log('lanes ok:', laneClips.length, 'clips');
+  // Pause with a press as long as a person's: the icon must not be redrawn under the pointer while the video plays.
+  { const bb = await (await page.$('button[title="Play / pause (space)"]')).boundingBox(); const press = async () => { await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2); await page.mouse.down(); await page.waitForTimeout(150); await page.mouse.up(); };
+    await press(); await page.waitForFunction(() => !document.querySelector('.review video').paused, null, { timeout: 5000 }); await page.waitForTimeout(600); await press(); await page.waitForTimeout(300);
+    assert.equal(await page.$eval('.review video', (v) => v.paused), true, 'the pause button in Review stops the video'); }
 
   // Seek by clicking a clip, step frames with keyboard
   await page.click('.lanes .clip:has-text("#title")');
@@ -162,6 +166,12 @@ async function cleanup() {
   assert.ok(comp.clips.find((c) => c.id === 'title').start > 0.5, 'drag moved the clip start in index.html');
   await page.keyboard.press('Home'); await page.waitForTimeout(200); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(400);
   assert.match(await page.textContent('.transport .time'), /0:00\.01/, 'frame step moved the stage time by one frame');
+  // Pause with a press as long as a person's. The icon used to be redrawn on every frame, and the click was lost.
+  const pb = await (await page.$('.transport .btn')).boundingBox(); const press = async () => { await page.mouse.move(pb.x + pb.width / 2, pb.y + pb.height / 2); await page.mouse.down(); await page.waitForTimeout(150); await page.mouse.up(); };
+  const clock = () => page.textContent('.transport .time');
+  await press(); await page.waitForTimeout(700); const running = await clock(); await press(); await page.waitForTimeout(300);
+  const stopped = await clock(); await page.waitForTimeout(500);
+  assert.notEqual(running.split(' / ')[0], '0:00.01', 'the play button started the video'); assert.equal(await clock(), stopped, 'the pause button stopped it');
   console.log('studio ok');
 
   // The scissors: a sound on the timeline is cut in two where it is clicked; Delete removes the new piece; ⌘Z walks back.

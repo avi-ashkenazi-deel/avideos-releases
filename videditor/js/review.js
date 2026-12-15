@@ -312,10 +312,11 @@ export async function renderReview(root, { projectId, versionId, navigate, topba
   }
 
   // ---------- player updates
+  let shownPaused = null;
   onPlayer(() => {
     const t = player.time, d = player.duration;
     timeEl.innerHTML = `<b>${fmtTime(t, { frames: true, fps })}</b> / ${fmtTime(d, { frames: true, fps })}`;
-    playBtn.replaceChildren(svg(player.paused ? 'play' : 'pause'));
+    if (shownPaused !== player.paused) { shownPaused = player.paused; playBtn.replaceChildren(svg(player.paused ? 'play' : 'pause')); } // swapped under a pressed mouse, the icon loses the click
     if (d) { played.style.width = `${(t / d) * 100}%`; head.style.left = `${(t / d) * 100}%`; }
     updateGhost();
     for (const el of [...lanes.querySelectorAll('.clip'), ...(ctxBody._clipList?.querySelectorAll('.c') || [])]) el.classList.toggle('on', t >= Number(el.dataset.start) && t < Number(el.dataset.end));

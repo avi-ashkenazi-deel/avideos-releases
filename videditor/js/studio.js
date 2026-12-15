@@ -211,7 +211,10 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
     } catch (e) { setBusy(false); live.live = false; live.error = e.message; renderChat([...project.chat, live]); }
   }
   const step = (n) => { stage.pause(); stage.seek(Math.max(0, Math.min(stage.duration, stage.time + n / stage.fps))); };
-  function updateTime() { timeEl.innerHTML = `<b>${fmtTime(stage.time, { frames: true, fps: stage.fps })}</b> / ${fmtTime(stage.duration, { frames: true, fps: stage.fps })}`; playBtn.replaceChildren(svg(stage.playing ? 'pause' : 'play')); drawPlayhead(); for (const el of tracksEl.querySelectorAll('.tclip')) el.classList.toggle('on', stage.time >= Number(el.dataset.start) && stage.time < Number(el.dataset.end)); if (sideTab === 'layers') renderLayers(false); }
+  // The play / pause icon is swapped only when playing starts or stops. Swapped on every frame, the icon under a
+  // pressed mouse was gone before the mouse came up, and the browser then drops the click: pause did not pause.
+  let shownPlaying = null;
+  function updateTime() { timeEl.innerHTML = `<b>${fmtTime(stage.time, { frames: true, fps: stage.fps })}</b> / ${fmtTime(stage.duration, { frames: true, fps: stage.fps })}`; if (shownPlaying !== stage.playing) { shownPlaying = stage.playing; playBtn.replaceChildren(svg(stage.playing ? 'pause' : 'play')); } drawPlayhead(); for (const el of tracksEl.querySelectorAll('.tclip')) el.classList.toggle('on', stage.time >= Number(el.dataset.start) && stage.time < Number(el.dataset.end)); if (sideTab === 'layers') renderLayers(false); }
   stage.on('time', updateTime); stage.on('play', updateTime); stage.on('pause', updateTime);
   stage.on('ready', () => { hideOverlay(); updateTime(); renderTimeline(); renderLayers(); loadVisuals(); });
   stage.on('select', (m) => selectClip(m.id, { fromStage: true }));
@@ -589,11 +592,16 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
       audio.length ? h('div.lhead', 'Playing') : null, ...audio.map((c) => row(c, false)),
       off.length ? h('details.loff', { open: !visible.length }, h('summary', `Not on screen now (${off.length})`), ...off.map((c) => row(c, true))) : null,
     ].filter(Boolean));
-    renderInspector();
+    renderInspector(force);
   }
-  function renderInspector() {
+  // As the video plays this runs ten times a second (force is false then): the panel is built again only when the
+  // selected clip is different, because a button replaced under the pointer loses its click and a field what is typed.
+  let inspectorKey = '';
+  function renderInspector(force = true) {
     const c = (composition?.clips || []).find((x) => x.id === selected);
-    inspector.classList.toggle('hidden', !c); if (!c) return;
+    inspector.classList.toggle('hidden', !c); if (!c) { inspectorKey = ''; return; }
+    const key = JSON.stringify([c.id, c.tag, c.start, c.duration, c.track, c.volume, c.fadeIn, c.fadeOut, c.duck, c.hasAudio, c.text]);
+    if (!force && key === inspectorKey) return; inspectorKey = key;
     const num = (v, key, more = {}) => h('input.text', { type: 'number', step: '0.1', min: '0', ...more, value: v ?? '', on: { change: async (e) => { if (key === 'volume' && e.target.value === '') return; try { const r = await api.updateClip(project.id, c.id, { [key]: Number(e.target.value) }); await applied(r, `the change to #${c.id}`); } catch (err) { toast(err.message, 'err'); } } } });
     const sound = c.tag === 'audio' || (c.tag === 'video' && c.hasAudio); // a muted video has no sound to set
     // Auto-duck: this clip goes down while other clips are heard (a voice over music) and comes back after.
