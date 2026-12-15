@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Gaps can be closed. Click the empty space between two clips (or before the first one) to select it, then press Delete: every clip after it on that row moves earlier by the length of the gap. The row keeps its order and its other gaps, and the other rows stay where they are. One ⌘Z opens the gap again. The strip under the tracks says from when to when the gap runs and how long it is.
 - Edits made by hand show at once. A cut, a move, a trim, a removal or an undo is on the timeline as soon as it is saved, about a tenth of a second. Before, the timeline waited until the whole preview had loaded again, which takes a second or more with a lot of footage. The preview now catches up afterwards. After a cut, where the picture and the sound stay as they were, it waits for a quiet moment: several cuts in a row share one reload, and a cut made while the video plays no longer stops it. A press on play, or a move of the playhead, made while the preview loads is kept and acted on when it is ready.
 - Nothing covers the clips on the timeline. The shortcut hint used to sit on the lowest row, and a label came up over the clip under the mouse; both hid the sound they were about. They are now one line in a strip under the tracks. The line also says where the scissors would cut and, during a drag, where the clip is, to the frame.
 - Fix: the chip in the chat box that names a clip goes away when that clip is removed or a cut is undone, so the agent is not sent after a clip that is gone.

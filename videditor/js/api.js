@@ -27,6 +27,7 @@ export const api = {
   insertClip: (id, b) => req('POST', `/api/projects/${id}/clips`, b),
   splitClip: (id, clipId, at) => req('POST', `/api/projects/${id}/clips/${encodeURIComponent(clipId)}/split`, { at }),
   removeClip: (id, clipId) => req('DELETE', `/api/projects/${id}/clips/${encodeURIComponent(clipId)}`),
+  closeGap: (id, ids, length) => req('POST', `/api/projects/${id}/ripple`, { ids, by: -length }),
   brand: (id) => req('GET', `/api/projects/${id}/brand`),
   variants: (id) => req('GET', `/api/projects/${id}/variants`),
   createVariant: (id, name, from) => req('POST', `/api/projects/${id}/variants`, { name, from }),

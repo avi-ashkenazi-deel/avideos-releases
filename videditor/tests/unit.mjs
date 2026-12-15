@@ -921,6 +921,29 @@ test('removing a clip takes its whole element out, and its id out of the lists o
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
+test('closing a gap moves the clips after it by the same amount, and writes nothing unless all of them can move', async () => {
+  const { shiftClips } = await import('../lib/composition.mjs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-gap-')); const file = path.join(dir, 'index.html');
+  try {
+    fs.writeFileSync(file, `<!doctype html><html><body><div id="root" data-composition-id="c" data-duration="30" data-width="1280" data-height="720">
+  <audio id="vo1" src="a.wav" data-start="0" data-duration="4"></audio>
+  <audio id='vo2' src="a.wav" data-duration="3" data-start='6.5' data-media-start="4"></audio>
+  <audio id="vo3" src="a.wav" data-start="12" data-duration="2" data-fade-out="0.5" />
+  <audio id="music" src="m.wav" data-start="1" data-duration="29"></audio>
+</div></body></html>`);
+    const starts = () => Object.fromEntries(parseProject(dir).clips.map((c) => [c.id, c.start])); const html = () => fs.readFileSync(file, 'utf8');
+    // The gap from 4 to 6.5 on the voice row: the two clips after it move 2.5 s earlier; the gap between them stays as long as it was.
+    assert.deepEqual(shiftClips(dir, ['vo2', 'vo3', 'vo2'], -2.5), { moved: [{ id: 'vo2', start: 4 }, { id: 'vo3', start: 9.5 }], by: -2.5 });
+    assert.deepEqual(starts(), { vo1: 0, vo2: 4, vo3: 9.5, music: 1 });
+    assert.match(html(), /<audio id='vo2' src="a.wav" data-duration="3" data-start="4" data-media-start="4"><\/audio>/, 'only the start changed');
+    assert.match(html(), /<audio id="vo3" src="a.wav" data-start="9.5" data-duration="2" data-fade-out="0.5" \/>/);
+    assert.equal(shiftClips(dir, ['vo3'], -1 / 3).moved[0].start, 9.167, 'to the millisecond');
+    const before = html();
+    assert.match(shiftClips(dir, ['vo3', 'gone'], -1).error, /No clip with id gone/); assert.match(shiftClips(dir, ['vo3', 'root'], -1).error, /No clip with id root/);
+    assert.match(shiftClips(dir, ['vo3', 'music'], -2).error, /#music would start before 0:00/); assert.equal(html(), before, 'a move that one clip cannot make moves none');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
 test('a cut is not heard: the mix of the pieces is the mix of the clip, sample for sample', { skip: hasFfmpegTest(), timeout: 60000 }, async () => {
   const { splitClip } = await import('../lib/composition.mjs');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-cutmix-'));

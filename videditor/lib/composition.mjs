@@ -430,6 +430,27 @@ export function splitClip(dir, id, at, entry = 'index.html', { seconds = null } 
 }
 
 /** Take a clip out of the composition file: the whole element with this id. Returns { id, tag } or { error }. */
+/**
+ * Moves several clips by the same amount, in one write: `by` seconds, negative for earlier. This is what closing a gap
+ * does to the clips after it. Nothing is written unless every clip can move.
+ */
+export function shiftClips(dir, ids, by, entry = 'index.html') {
+  const file = safePath(dir, entry); if (!file || !fs.existsSync(file)) return { error: `No ${entry} in this project` };
+  const clips = parseComposition(file, { maxDepth: 0 }).clips; const moved = [];
+  for (const id of [...new Set(ids)]) {
+    const c = clips.find((x) => x.id === id); if (!c || c.start === null) return { error: `No clip with id ${id} in ${entry}` };
+    const start = Math.round((c.start + by) * 1000) / 1000;
+    if (start < 0) return { error: `#${id} would start before 0:00` };
+    moved.push({ id, start });
+  }
+  let html = fs.readFileSync(file, 'utf8');
+  for (const mv of moved) {
+    const el = findElement(html, mv.id); if (!el) return { error: `Could not find #${mv.id} in ${entry}` };
+    html = html.slice(0, el.index) + `<${el.name}${withAttr(el.attrs, 'data-start', mv.start)}${el.slash}>` + html.slice(el.openEnd);
+  }
+  fs.writeFileSync(file, html);
+  return { moved, by };
+}
 export function removeClip(dir, id, entry = 'index.html') {
   const file = safePath(dir, entry); if (!file || !fs.existsSync(file)) return { error: `No ${entry} in this project` };
   const c = parseComposition(file, { maxDepth: 0 }).clips.find((x) => x.id === id);

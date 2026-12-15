@@ -27,7 +27,8 @@ subscription. No accounts, no credits.
   agent in one go. Press R to start it.
 - **Timeline.** Lanes per track; drag a clip to move it, drag an edge to trim. The scissors (B) cut footage,
   sound and pictures in two where you click, and S cuts at the playhead; each piece is a clip of its own to
-  move, trim or remove (Delete). `,` and `.` move the selected clip one frame, and ⌘Z takes back the last
+  move, trim or remove (Delete). Click the empty space between two clips and press Delete to close that gap:
+  the rest of the row moves earlier. `,` and `.` move the selected clip one frame, and ⌘Z takes back the last
   edits made by hand. Edits are written straight into `index.html` by element id. Layers panel and a numeric inspector for exact values. Files panel
   with an in-app editor for `index.html`, CSS and `BRIEF.md`.
 - **Renderer.** `lib/render.mjs` drives Chrome through Playwright, frame-exact, no dropped frames:
