@@ -34,6 +34,7 @@ export const api = {
   history: (id, all) => req('GET', `/api/projects/${id}/history${all ? '?all=1' : ''}`),
   restore: (id, file) => req('POST', `/api/projects/${id}/history`, { file }),
   visuals: (id) => req('GET', `/api/projects/${id}/visuals`),
+  duck: (id, entry) => req('GET', `/project-files/${id}/${String(entry || 'index.html').split('/').map(encodeURIComponent).join('/')}?duck=1`), // the volume curves of clips with data-duck
   renderPlan: (id) => req('GET', `/api/projects/${id}/render-plan`),
   revealVersion: (id) => req('POST', `/api/versions/${id}/reveal`),
   renderStatus: (id, { sound = false } = {}) => req('GET', `/api/projects/${id}/render-status${sound ? '?sound=1' : ''}`),

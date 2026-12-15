@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Auto-ducking: music lowers itself under a voice and comes back after. Select the music, tick Auto-duck in Studio (Layers) and set how far it goes down, or ask the agent ("duck the music under the voice-over"). In the file it is `data-duck="0.2"` on the clip. ChopChop listens to the other clips: the music is already down when the first word comes, stays down through short pauses, and returns after two quiet seconds. Built-in sound effects do not move it; `data-duck-under="vo"` names the clips it listens to. The timeline draws the dips, and the preview and the export play the same curve
 - Export: a video with an odd width or height (1728 × 1117, a canvas sized to a screen recording) now exports. MP4, WebM and MOV cannot store an odd size, and the render failed with "width not divisible by 2". The odd last column or row of pixels is left out, nothing is resized, and the render log and the version say the real size. GIF and PNG sequences keep every pixel
 - Export: an encoder that fails no longer stops ChopChop. When ffmpeg gave up in the middle of a render (that odd size, a full disk), the whole server went down with it and the tab lost its connection. Now that one render fails, with ffmpeg's reason in the log
 - Export: a short render of small or plain frames (half a second of a 640-wide title card) no longer fails with "Output file does not contain any stream". ffmpeg was left to guess the frame format and could not when there was little to read

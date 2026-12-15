@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { duckLevel } from './duck.mjs';
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
 const TAG_RE = /<([a-zA-Z][\w-]*)\b([^>]*?)\/?>/g;
@@ -83,6 +84,8 @@ export function parseComposition(file, { offset = 0, depth = 0, maxDepth = 3, ho
       compositionId: a['data-composition-id'] || null, depth, file: path.relative(process.cwd(), file), fileAbs: file,
       mediaStart: num(a['data-media-start'] ?? a['data-playback-start']) ?? 0, volume: num(a['data-volume']) ?? 1, fadeIn: Math.max(0, num(a['data-fade-in']) ?? 0), fadeOut: Math.max(0, num(a['data-fade-out']) ?? 0),
       muted: 'muted' in a, hasAudio: tag === 'audio' || (tag === 'video' && !('muted' in a)),
+      // Auto-ducking: the level this clip falls to while other clips are heard (lib/duck.mjs), and the ids it listens to.
+      duck: isMedia ? duckLevel(a['data-duck']) : null, duckUnder: isMedia && a['data-duck-under'] ? a['data-duck-under'].split(/[\s,]+/).map((x) => x.replace(/^#/, '')).filter(Boolean) : null,
     };
     if (clip.duration === null && (tag === 'img')) clip.duration = 3;
     comp.clips.push(clip);
@@ -235,6 +238,8 @@ export function updateClip(dir, id, patch, entry = 'index.html') {
   if ('volume' in patch) set('data-volume', Math.max(0, Math.min(1, patch.volume)));
   // A fade of 0 seconds is no fade: the attribute goes away instead of staying as data-fade-in="0".
   for (const [key, name] of [['fadeIn', 'data-fade-in'], ['fadeOut', 'data-fade-out']]) if (key in patch) { if (patch[key] > 0) set(name, patch[key]); else attrs = attrs.replace(new RegExp(`\\s${name}=(["'])[^"']*\\1`), ''); }
+  // Ducking: a level from 0 up to 1 sets data-duck; anything else (null, 1) takes it away, written with a value or bare.
+  if ('duck' in patch) { attrs = attrs.replace(/\sdata-duck(=(["'])[^"']*\2)?(?=[\s/]|$)/, ''); if (typeof patch.duck === 'number' && patch.duck >= 0 && patch.duck < 1) set('data-duck', patch.duck); }
   html = html.slice(0, m.index) + `<${m[1]}${attrs}${m[3]}>` + html.slice(m.index + m[0].length);
   fs.writeFileSync(file, html);
   return parseAttrs(attrs);

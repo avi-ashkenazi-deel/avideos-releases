@@ -89,10 +89,20 @@
     return { id: root.dataset.compositionId || 'composition', duration, width: num(root.dataset.width, root.clientWidth || 1280), height: num(root.dataset.height, root.clientHeight || 720), fps: num(root.dataset.fps, 30), clips: clips.map(({ el, ...c }) => c) };
   };
   const endOf = (c) => (c.duration === null ? Infinity : c.start + c.duration);
-  // How loud a media clip is at composition time t: its data-volume, rising over data-fade-in seconds from the
-  // clip's start and falling over data-fade-out seconds to its end (straight lines, the same as the render's mix).
+  // Ducking (data-duck): the server works out one volume curve per ducked clip from the loudness of the other clips,
+  // and the render mixes with that same curve. It is asked for once the page is up; a render is silent and skips it.
+  let ducks = {};
+  if (!inRender && document.querySelector('[data-duck]')) fetch(location.pathname + '?duck=1').then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.clips) ducks = j.clips; }).catch(() => {});
+  const duckAt = (c, t) => {
+    const p = c.id && ducks[c.id] && ducks[c.id].points; if (!p || !p.length || t <= p[0][0]) return 1;
+    for (let i = 1; i < p.length; i++) if (t < p[i][0]) return p[i - 1][1] + ((p[i][1] - p[i - 1][1]) * (t - p[i - 1][0])) / (p[i][0] - p[i - 1][0] || 1);
+    return p[p.length - 1][1];
+  };
+  // How loud a media clip is at composition time t: its data-volume, lowered under the other clips when it has
+  // data-duck, rising over data-fade-in seconds from the clip's start and falling over data-fade-out seconds to its
+  // end (straight lines, the same as the render's mix).
   const gainAt = (c, t) => {
-    let g = Math.max(0, Math.min(1, c.volume));
+    let g = Math.max(0, Math.min(1, c.volume)) * duckAt(c, t);
     if (c.fadeIn > 0) g *= Math.max(0, Math.min(1, (t - c.start) / c.fadeIn));
     if (c.fadeOut > 0 && c.duration !== null) g *= Math.max(0, Math.min(1, (c.start + c.duration - t) / c.fadeOut));
     return g;

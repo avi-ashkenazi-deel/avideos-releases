@@ -270,6 +270,7 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
   ruler.addEventListener('pointerdown', (e) => { const seekAt = (ev) => { const r = ruler.getBoundingClientRect(); stage.pause(); stage.seek(Math.max(0, Math.min(stage.duration, (ev.clientX - r.left) / pxPerSec()))); }; seekAt(e); const mv = (ev) => seekAt(ev); const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); }; window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); });
   function renderTimeline() {
     if (dragState) return;
+    loadDucks();
     const dur = stage.duration || composition?.duration || 5; const pps = pxPerSec();
     tlInner.style.width = `${PAD + dur * pps + 16}px`;
     ruler.replaceChildren(ioEl); drawIO(); const secPx = pps; const stepS = secPx > 400 ? 0.1 : secPx > 160 ? 0.25 : secPx > 70 ? 0.5 : secPx > 30 ? 1 : secPx > 12 ? 2 : secPx > 6 ? 5 : 10;
@@ -327,6 +328,17 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
     schedulePaint();
     if (Object.values(visuals).some((v) => v.pending)) visTimer = setTimeout(loadVisuals, 2500);
   }
+  // Ducking (data-duck): the volume curves the preview and the render play, drawn as dips in the waveform. Asked for
+  // again whenever a sound clip changes, because one clip's curve depends on where the others are.
+  let ducks = {}; let duckSig = '';
+  function loadDucks() {
+    const sounds = (composition?.clips || []).filter((c) => c.tag === 'audio' || c.tag === 'video');
+    const sig = sounds.some((c) => typeof c.duck === 'number') ? JSON.stringify(sounds.map((c) => [c.id, c.src, c.start, c.duration, c.mediaStart, c.volume, c.fadeIn, c.fadeOut, c.duck, c.duckUnder, c.hasAudio])) : '';
+    if (sig === duckSig) return; duckSig = sig;
+    if (!sig) { ducks = {}; schedulePaint(); return; }
+    api.duck(project.id, activeEntry()).then((r) => { if (duckSig === sig) { ducks = r.clips || {}; schedulePaint(); } }).catch(() => {});
+  }
+  const duckAt = (c, t) => { const p = c.id && ducks[c.id]?.points; if (!p?.length || t <= p[0][0]) return 1; for (let i = 1; i < p.length; i++) if (t < p[i][0]) return p[i - 1][1] + ((p[i][1] - p[i - 1][1]) * (t - p[i - 1][0])) / (p[i][0] - p[i - 1][0] || 1); return p[p.length - 1][1]; };
   let paintRaf = 0;
   function schedulePaint() { if (!paintRaf) paintRaf = requestAnimationFrame(() => { paintRaf = 0; paintClips(); }); }
   function paintClips() { for (const el of tracksEl.querySelectorAll('.tclip.media, .tclip.audio')) paintClip(el); }
@@ -361,12 +373,13 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
       if (c.tag === 'video') { g.fillStyle = 'rgba(10,12,16,.6)'; g.fillRect(0, waveTop, cw, waveH); }
       g.fillStyle = c.tag === 'audio' ? 'rgba(95,211,141,.8)' : 'rgba(255,255,255,.85)';
       const mid = waveTop + waveH / 2; const amp = (waveH / 2 - 1) * Math.max(0.05, Math.min(1, c.volume ?? 1));
-      // Fades (data-fade-in / data-fade-out) taper the waveform the way they taper the sound. s = seconds into the clip.
+      // Fades (data-fade-in / data-fade-out) taper the waveform the way they taper the sound, and a ducked clip
+      // (data-duck) narrows where it goes down under the others. s = seconds into the clip.
       const cd = c.duration ?? Infinity; const fadeAt = (s) => (c.fadeIn > 0 ? Math.max(0, Math.min(1, s / c.fadeIn)) : 1) * (c.fadeOut > 0 && Number.isFinite(cd) ? Math.max(0, Math.min(1, (cd - s) / c.fadeOut)) : 1);
       for (let x = 0; x < cw; x++) {
         const a = Math.floor((ms + (x0 + x) / pps) * wv.rate); const b = Math.max(a + 1, Math.floor((ms + (x0 + x + 1) / pps) * wv.rate));
         let pk = 0; for (let i = a; i < b && i < wv.peaks.length; i++) if (wv.peaks[i] > pk) pk = wv.peaks[i];
-        const bar = Math.max(0.5, (pk / 255) * amp * fadeAt((x0 + x) / pps)); g.fillRect(x, mid - bar, 1, bar * 2);
+        const s = (x0 + x) / pps; const bar = Math.max(0.5, (pk / 255) * amp * fadeAt(s) * duckAt(c, c.start + s)); g.fillRect(x, mid - bar, 1, bar * 2);
       }
       el.classList.add(c.tag === 'audio' ? 'wav' : 'pic');
     }
@@ -500,8 +513,15 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
     inspector.classList.toggle('hidden', !c); if (!c) return;
     const num = (v, key, more = {}) => h('input.text', { type: 'number', step: '0.1', min: '0', ...more, value: v ?? '', on: { change: async (e) => { if (key === 'volume' && e.target.value === '') return; try { const r = await api.updateClip(project.id, c.id, { [key]: Number(e.target.value) }); composition = r.composition; await stage.reload(true); renderTimeline(); renderLayers(); } catch (err) { toast(err.message, 'err'); } } } });
     const sound = c.tag === 'audio' || (c.tag === 'video' && c.hasAudio); // a muted video has no sound to set
+    // Auto-duck: this clip goes down while other clips are heard (a voice over music) and comes back after.
+    const setDuck = async (level) => { try { const r = await api.updateClip(project.id, c.id, { duck: level }); composition = r.composition; await stage.reload(true); renderTimeline(); renderLayers(); } catch (err) { toast(err.message, 'err'); } };
+    const ducking = typeof c.duck === 'number';
+    const duckRow = () => h('div.irow', h('span', 'Auto-duck'), h('label.duck', { title: 'Lower this clip while other sound plays (a voice-over, footage with sound) and bring it back after. For music under a voice.' },
+      h('input', { type: 'checkbox', checked: ducking, on: { change: (e) => setDuck(e.target.checked ? 0.2 : null) } }),
+      ducking ? h('span', 'down to') : h('span', 'under other sound'),
+      ducking ? h('input.text', { type: 'number', step: '0.05', min: '0', max: '0.95', value: c.duck, title: 'The share of its volume it falls to: 0.2 is a fifth (−14 dB), 0.5 is half', on: { change: (e) => { const v = Number(e.target.value); setDuck(e.target.value === '' || !(v >= 0 && v < 1) ? null : v); } } }) : null));
     inspector.replaceChildren(...[h('div', { style: { display: 'flex', alignItems: 'center', gap: '6px' } }, h('b.mono', `#${c.id}`), h('span.muted.small', `<${c.tag}>`), h('span', { style: { flex: 1 } }), btn('Ask to edit', { cls: 'sm ghost', icon: 'chat', onClick: () => { ctxChip(c.id); ta.focus(); } })), h('div.irow', h('span', 'Start (s)'), num(c.start, 'start')), h('div.irow', h('span', 'Duration (s)'), num(c.duration, 'duration')), h('div.irow', h('span', 'Track'), num(c.track ?? 0, 'track')),
-      ...(sound ? [h('div.irow', h('span', 'Volume'), num(c.volume ?? 1, 'volume', { step: '0.05', max: '1', title: '0 is silent, 1 is the file as it is' })), h('div.irow', h('span', 'Fade in (s)'), num(c.fadeIn || 0, 'fadeIn', { title: 'Seconds the sound takes to rise at the start of the clip' })), h('div.irow', h('span', 'Fade out (s)'), num(c.fadeOut || 0, 'fadeOut', { title: 'Seconds the sound takes to fall away at the end of the clip' }))] : []),
+      ...(sound ? [h('div.irow', h('span', 'Volume'), num(c.volume ?? 1, 'volume', { step: '0.05', max: '1', title: '0 is silent, 1 is the file as it is' })), h('div.irow', h('span', 'Fade in (s)'), num(c.fadeIn || 0, 'fadeIn', { title: 'Seconds the sound takes to rise at the start of the clip' })), h('div.irow', h('span', 'Fade out (s)'), num(c.fadeOut || 0, 'fadeOut', { title: 'Seconds the sound takes to fall away at the end of the clip' })), duckRow()] : []),
       c.text ? h('div.small.muted', `“${c.text}”`) : null].filter(Boolean)); // without the filter a clip with no text showed the word "null"
   }
   async function renderFiles() {

@@ -702,3 +702,142 @@ test('a composition with an odd size exports (one row or column short), and an e
     assert.deepEqual(fs.readdirSync(dir).filter((f) => /\.part|parts\.txt/.test(f)), [], 'no half-made pieces are left behind');
   } finally { site.close(); fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+// ---- auto-ducking (data-duck): a clip that lowers itself under the others
+
+test('ducking is read from the composition, and set and removed by updateClip', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-duck-'));
+  try {
+    fs.writeFileSync(path.join(dir, 'index.html'), `<div data-composition-id="c" data-duration="10" data-width="100" data-height="50"><audio id="music" src="m.mp3" data-start="0" data-duck="0.3" data-duck-under="#vo, interview"></audio><audio id="bed" src="b.mp3" data-start="0" data-duck></audio><audio id="off" src="o.mp3" data-start="0" data-duck="1"></audio><audio id="vo" src="v.mp3" data-start="1"></audio><h1 id="t" data-start="0" data-duck="0.5">x</h1></div>`);
+    const duck = () => Object.fromEntries(parseProject(dir).clips.map((c) => [c.id, c.duck]));
+    assert.deepEqual(duck(), { music: 0.3, bed: 0.2, off: null, vo: null, t: null }, 'a level, the default for a bare attribute, nothing for 1 or for a clip that is not sound');
+    assert.deepEqual(parseProject(dir).clips.find((c) => c.id === 'music').duckUnder, ['vo', 'interview']);
+    assert.equal(parseProject(dir).clips.find((c) => c.id === 'bed').duckUnder, null);
+    const tag = (id) => new RegExp(`<audio id="${id}"[^>]*>`).exec(fs.readFileSync(path.join(dir, 'index.html'), 'utf8'))[0];
+    updateClip(dir, 'vo', { duck: 0.25 }); assert.equal(tag('vo'), '<audio id="vo" src="v.mp3" data-start="1" data-duck="0.25">');
+    updateClip(dir, 'bed', { duck: 0.4 }); assert.equal(tag('bed'), '<audio id="bed" src="b.mp3" data-start="0" data-duck="0.4">', 'a bare attribute is replaced, not doubled');
+    updateClip(dir, 'music', { duck: null }); assert.equal(tag('music'), '<audio id="music" src="m.mp3" data-start="0" data-duck-under="#vo, interview">', 'only data-duck goes');
+    updateClip(dir, 'vo', { duck: 1 }); updateClip(dir, 'bed', { duck: 0 });
+    assert.deepEqual(duck(), { music: null, bed: 0, off: null, vo: null, t: null }, '1 is no ducking; 0 is silence under the others');
+    updateClip(dir, 'bed', { volume: 0.5 }); assert.equal(duck().bed, 0, 'another change leaves it alone');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('ducking: when the others are heard, how long the clip stays down, and the curve it follows', async () => {
+  const { DUCK, heardMask, duckSpans, duckPoints, gainAt, duckExpr } = await import('../lib/duck.mjs');
+  // Heard: above −40 dB and within 18 dB of the clip's own loud moments.
+  const level = Float32Array.from([0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.02, 0.03, 0.2, 0.004, 0, 0.2]);
+  assert.deepEqual([...heardMask(level)], [1, 1, 1, 1, 1, 1, 0, 1, 1, 0, 0, 1], 'the hiss between two sentences (a tenth of the voice) is a pause');
+  assert.deepEqual([...heardMask(Float32Array.from([0.004, 0.006, 0.009, 0.005]))], [0, 0, 0, 0], 'a clip that is quiet all the way through is never sound');
+  assert.deepEqual([...heardMask(Float32Array.from([0.02, 0.03, 0.02, 0.002]))], [1, 1, 1, 0], 'a quiet voice still counts');
+  // One value per 1/20 s. Phrases: 2–5 s and 5.15–6 s (a breath apart), 7.5–9.5 s, a click at 10 s, 15–17 s.
+  const mask = new Uint8Array(400); const on = (a, b) => mask.fill(1, a * 20, b * 20);
+  on(2, 5); on(5.15, 6); on(7.5, 9.5); on(10, 10.05); on(15, 17);
+  const spans = duckSpans(mask);
+  assert.deepEqual(spans, [[2, 9.5], [15, 17]], 'pauses shorter than two seconds keep it down, a click is ignored, a long pause lets it back');
+  assert.deepEqual(duckSpans(new Uint8Array(100)), []); assert.deepEqual(duckSpans(new Uint8Array(100).fill(1)), [[0, 5]]);
+  const pts = duckPoints(spans, 0.2);
+  assert.deepEqual(pts, [[1.7, 1], [2, 0.2], [9.8, 0.2], [10.7, 1], [14.7, 1], [15, 0.2], [17.3, 0.2], [18.2, 1]], 'down just before the sound, held a moment after it, then back up slowly');
+  assert.ok(DUCK.gap >= DUCK.attack + DUCK.hold + DUCK.release, 'a pause that lets the music back is long enough for it to get there');
+  const near = (a, b) => Math.abs(a - b) < 1e-4;
+  for (const [t, g] of [[0, 1], [1.7, 1], [1.85, 0.6], [2, 0.2], [6, 0.2], [9.8, 0.2], [10.25, 0.6], [10.7, 1], [12, 1], [16, 0.2], [30, 1]]) assert.ok(near(gainAt(pts, t), g), `at ${t} s the gain is ${gainAt(pts, t)}, expected ${g}`);
+  assert.equal(gainAt([], 3), 1); assert.equal(gainAt(null, 3), 1);
+  // The render's expression is the same curve, in the clip's own time (here the clip starts at 1 s).
+  const expr = duckExpr(pts, 1);
+  assert.equal(expr, 'clip(1-2.666667*max(t-0.7,0)+2.666667*max(t-1,0)+0.888889*max(t-8.8,0)-0.888889*max(t-9.7,0)-2.666667*max(t-13.7,0)+2.666667*max(t-14,0)+0.888889*max(t-16.3,0)-0.888889*max(t-17.2,0),0,1)');
+  const asFfmpeg = new Function('t', 'max', 'clip', `return ${expr};`); const clip = (x, a, b) => Math.min(b, Math.max(a, x));
+  for (let t = 0; t <= 25; t += 0.05) assert.ok(Math.abs(asFfmpeg(t - 1, Math.max, clip) - gainAt(pts, t)) < 1e-4, `the expression and the curve agree at ${t.toFixed(2)} s`);
+  assert.equal(duckExpr([[-0.3, 1], [0, 0.5], [2, 0.5], [3, 1]], 0), 'clip(1-1.666667*max(t+0.3,0)+1.666667*max(t-0,0)+0.5*max(t-2,0)-0.5*max(t-3,0),0,1)', 'a dip that begins before the clip does');
+  assert.equal(duckExpr([]), '1');
+});
+
+test('ducking: which clips move the music', async () => {
+  const { duckPlan } = await import('../lib/duck.mjs');
+  // Loudness per 1/20 s, made up: each clip is "on" for the given seconds of its own file.
+  const sounds = { 'vo.wav': [[1, 3]], 'talk.mp4': [[0, 2]], 'pop.wav': [[0, 0.2]], 'pad.wav': [[0, 30]], 'quiet.wav': [[0, 30]] };
+  const loudness = async (file, from, seconds) => { const name = path.basename(file); if (!sounds[name]) return null; return Float32Array.from({ length: Math.round(seconds * 20) }, (_, i) => { const s = from + (i + 0.5) / 20; return sounds[name].some(([a, b]) => s >= a && s < b) ? (name === 'quiet.wav' ? 0.003 : 0.2) : 0; }); };
+  const clip = (id, src, start, more = {}) => ({ id, tag: 'audio', src, file: '/x/' + path.basename(src), start, duration: null, mediaStart: 0, volume: 1, fadeIn: 0, fadeOut: 0, duck: null, duckUnder: null, seconds: 30, ...more });
+  const music = clip('music', 'assets/music.wav', 0, { duck: 0.25, duration: 30 });
+  const all = [music, clip('vo', 'assets/vo.wav', 4), clip('talk', 'library/talk.mp4', 20, { tag: 'video', duration: 2 }), clip('pop', 'assets/sfx/pop.wav', 12), clip('pad', 'assets/pad.wav', 0, { duck: 0.5 }), clip('quiet', 'assets/quiet.wav', 0), clip('silenced', 'assets/vo.wav', 10, { volume: 0 })];
+  let plan = await duckPlan(all, { duration: 30, loudness });
+  const m = plan.curves.find((c) => c.clip === music);
+  assert.deepEqual(m.spans, [[5, 7], [20, 22]], 'the voice-over and the footage with sound; not the sound effect, the other ducked clip, the clip too quiet to hear or the one at volume 0');
+  assert.deepEqual(m.under.map((c) => c.id), ['vo', 'talk', 'quiet', 'silenced']); assert.deepEqual(plan.notes, []);
+  assert.deepEqual(m.points, [[4.7, 1], [5, 0.25], [7.3, 0.25], [8.2, 1], [19.7, 1], [20, 0.25], [22.3, 0.25], [23.2, 1]]);
+  assert.deepEqual(plan.curves.find((c) => c.clip.id === 'pad').spans, [[5, 7], [20, 22]], 'two ducked clips both go under the voice, not under each other');
+  // Named clips only: the sound effect can be named, and an id that is not there is said.
+  plan = await duckPlan(all.map((c) => (c === music ? { ...c, duckUnder: ['pop', 'talk', 'nobody'] } : c)), { duration: 30, loudness });
+  assert.deepEqual(plan.curves[0].spans, [[12, 12.2], [20, 22]]); assert.deepEqual(plan.notes, ['#music is set to duck under #nobody, but no clip with sound has that id']);
+  // A voice that fades in counts from where it can be heard; its data-media-start and data-duration are followed.
+  plan = await duckPlan([music, clip('vo', 'assets/vo.wav', 10, { mediaStart: 2, duration: 0.5 })], { duration: 30, loudness });
+  assert.deepEqual(plan.curves[0].spans, [[10, 10.5]]);
+  plan = await duckPlan([music, clip('vo', 'assets/vo.wav', 4, { fadeIn: 26 })], { duration: 30, loudness }); // heard from 5 s; the slow fade passes −40 dB at 5.3 s
+  assert.deepEqual(plan.curves[0].spans, [[5.3, 7]], 'the start of a slow fade is too quiet to duck under');
+  // A voice before the music starts or after it ends moves nothing; one that cannot be measured is said.
+  plan = await duckPlan([{ ...music, start: 10, duration: 5 }, clip('vo', 'assets/vo.wav', 0), clip('late', 'assets/vo.wav', 20), clip('odd', 'assets/odd.wav', 11)], { duration: 30, loudness });
+  assert.deepEqual(plan.curves[0].spans, []); assert.deepEqual(plan.notes, ['#music does not duck under #odd: the sound could not be measured']);
+  assert.deepEqual(await duckPlan([clip('vo', 'assets/vo.wav', 0)], { duration: 30, loudness }), { curves: [], notes: [] });
+});
+
+test('ducking in the render: the music is down under the voice and back in the pause, as the curve says', { skip: hasFfmpegTest(), timeout: 60000 }, async () => {
+  const { duckPlan, loudnessOf } = await import('../lib/duck.mjs'); const { duckLine } = await import('../lib/render.mjs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-duckmix-'));
+  try {
+    const ff = (...a) => { const r = spawnSync('ffmpeg', ['-y', '-v', 'error', ...a], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); };
+    const musicFile = path.join(dir, 'music.wav'), voiceFile = path.join(dir, 'voice.wav');
+    ff('-f', 'lavfi', '-i', 'sine=f=220:d=16:r=44100', '-af', 'volume=4', '-ac', '2', musicFile);
+    // The "voice": a 1 kHz tone from 2 to 5 s and 5.4 to 6 s of its file, a click at 9 s, and again from 11 to 12 s.
+    ff('-f', 'lavfi', '-i', 'aevalsrc=0.3*sin(2*PI*1000*t)*(between(t\\,2\\,5)+between(t\\,5.4\\,6)+between(t\\,9\\,9.05)+between(t\\,11\\,12)):d=13:s=48000', voiceFile);
+    const lv = await loudnessOf(voiceFile, 2, 1); assert.equal(lv.length, 20); assert.ok(lv.every((v) => Math.abs(v - 0.3 / Math.SQRT2) < 0.01), 'loudness is measured from where the clip starts in its file');
+    assert.equal(await loudnessOf(path.join(dir, 'none.wav')), null);
+    const clips = [
+      { id: 'music', tag: 'audio', src: 'music.wav', file: musicFile, start: 0, duration: 16, mediaStart: 0, volume: 0.8, fadeIn: 0, fadeOut: 0, duck: 0.25, duckUnder: null, ...soundShape(musicFile) },
+      { id: 'vo', tag: 'audio', src: 'voice.wav', file: voiceFile, start: 1, duration: null, mediaStart: 0, volume: 1, fadeIn: 0, fadeOut: 0, duck: null, duckUnder: null, ...soundShape(voiceFile) },
+    ];
+    const plan = await duckPlan(clips, { duration: 16 }); const curve = plan.curves[0];
+    assert.deepEqual(curve.spans, [[3, 7], [12, 13]]); assert.equal(duckLine(curve), 'ducking: #music goes down to 25% under #vo, 2 times');
+    clips[0].duckPoints = curve.points;
+    const graph = mixFilters(clips, { duration: 16 });
+    assert.match(graph, /volume=0\.8,asetnsamples=n=256:p=0,volume=eval=frame:volume='clip\(1-2\.5\*max\(t-2\.7,0\)\+2\.5\*max\(t-3,0\)/); assert.doesNotMatch(graph.split(';')[1], /asetnsamples/, 'only the ducked clip is touched');
+    const out = path.join(dir, 'mix.wav'); ff('-f', 'lavfi', '-i', 'color=c=black:s=16x16:d=1', ...clips.flatMap((c) => ['-i', c.file]), '-filter_complex', graph, '-map', '[aout]', out);
+    // How loud the music alone (220 Hz) is around a moment, against its level before the voice.
+    const music = (at) => Number(/max_volume: (-?[\d.]+) dB/.exec(spawnSync('ffmpeg', ['-v', 'info', '-ss', String(at - 0.05), '-t', '0.1', '-i', out, '-af', 'bandpass=f=220:width_type=h:w=80,bandpass=f=220:width_type=h:w=80,volumedetect', '-f', 'null', '-'], { encoding: 'utf8' }).stderr)?.[1]);
+    const full = music(1.5); const near = (at, want, what) => { const got = music(at) - full; assert.ok(Math.abs(got - want) < 1, `${what}: ${got.toFixed(1)} dB at ${at} s, expected about ${want} dB`); };
+    const part = (at, what) => { const got = music(at) - full; assert.ok(got < -1.5 && got > -8, `${what}: ${got.toFixed(1)} dB at ${at} s, expected part of the way down`); };
+    near(2.5, 0, 'full before the dip starts'); part(2.85, 'on its way down just before the voice');
+    near(3.2, -12, 'down to a quarter when the voice starts'); near(5.2, -12, 'still down in the breath between two phrases'); near(7.2, -12, 'held a moment after the voice');
+    part(7.75, 'on its way back'); near(8.5, 0, 'back up in the long pause'); near(10.02, 0, 'a click does not move it');
+    near(12.5, -12, 'down again for the next phrase'); near(14.5, 0, 'and back at the end');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('ducking in the preview: the clip follows the curve the server gives it', { skip: canRenderTest(), timeout: 120000 }, async () => {
+  const http = await import('node:http');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-duckprev-')); const wav = path.join(dir, 'tone.wav');
+  assert.equal(spawnSync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'sine=f=440:d=4', wav]).status, 0);
+  const points = [[0.7, 1], [1, 0.25], [1.8, 0.25], [2.4, 1]]; const asked = [];
+  const html = `<!doctype html><body style="margin:0"><div data-composition-id="c" data-duration="3" data-width="160" data-height="90" style="position:relative;width:160px;height:90px"><audio id="music" src="/tone.wav" data-start="0" data-duration="3" data-volume="0.8" data-duck="0.25"></audio><audio id="plain" src="/tone.wav" data-start="0" data-duration="3" data-volume="0.5"></audio></div><script src="/runtime.js"></script></body>`;
+  const server = http.createServer((req, res) => {
+    asked.push(req.url); const u = new URL(req.url, 'http://x');
+    if (u.pathname === '/' && u.searchParams.get('duck') === '1') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ clips: { music: { level: 0.25, points } } })); }
+    if (u.pathname === '/') { res.writeHead(200, { 'Content-Type': 'text/html' }); return res.end(html); }
+    if (u.pathname === '/runtime.js') { res.writeHead(200, { 'Content-Type': 'text/javascript' }); return res.end(fs.readFileSync(path.join(here, '..', 'engine', 'runtime.js'))); }
+    if (u.pathname === '/tone.wav') { const buf = fs.readFileSync(wav); res.writeHead(200, { 'Content-Type': 'audio/wav', 'Content-Length': buf.length }); return res.end(buf); }
+    res.writeHead(404); res.end();
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const browser = await launchBrowser(loadPlaywright()); const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const page = await browser.newPage(); await page.goto(base + '/'); await page.waitForFunction(() => window.__videditor); await page.waitForTimeout(300);
+    assert.ok(asked.includes('/?duck=1'), 'the page asks for its curves');
+    const seen = await page.evaluate(() => new Promise((done) => { const out = []; const a = document.getElementById('music'), b = document.getElementById('plain'); window.__videditor.play(0); const iv = setInterval(() => { out.push([window.__videditor.time, a.volume, b.volume]); if (!window.__videditor.playing) { clearInterval(iv); done(out); } }, 50); }));
+    const want = (t) => 0.8 * (t <= 0.7 ? 1 : t < 1 ? 1 - (0.75 * (t - 0.7)) / 0.3 : t < 1.8 ? 0.25 : t < 2.4 ? 0.25 + (0.75 * (t - 1.8)) / 0.6 : 1);
+    const during = seen.filter(([t]) => t > 0.1 && t < 2.9);
+    assert.ok(during.length > 20, `sampled ${during.length} moments`);
+    for (const [t, v, plain] of during) { assert.ok(Math.abs(v - want(t)) < 0.06, `at ${t.toFixed(2)} s the volume is ${v.toFixed(3)}, expected ${want(t).toFixed(3)}`); assert.ok(Math.abs(plain - 0.5) < 0.01, 'a clip without data-duck is left alone'); }
+    assert.ok(during.some(([t, v]) => t < 0.6 && v > 0.79) && during.some(([, v]) => v < 0.21) && during.some(([t, v]) => t > 2.5 && v > 0.79), 'full, then down, then back');
+    // A render is silent (ffmpeg mixes the sound), so its page does not ask.
+    asked.length = 0; const quiet = await browser.newPage(); await quiet.goto(base + '/?runtime=1&render=1'); await quiet.waitForFunction(() => window.__videditor); await quiet.waitForTimeout(300);
+    assert.ok(!asked.some((u) => /duck=1/.test(u)), 'the render page does not ask for curves');
+  } finally { await browser.close(); server.closeAllConnections?.(); server.close(); fs.rmSync(dir, { recursive: true, force: true }); }
+});

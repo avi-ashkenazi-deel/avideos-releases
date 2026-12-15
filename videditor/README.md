@@ -214,7 +214,9 @@ agent says so and repeats these steps.
 ```
 
 Sound: `data-volume` (0..1), `data-fade-in` / `data-fade-out` (seconds) on any `<audio>` or `<video>`; Studio has the
-same three fields for a selected clip. Every project also gets a small set of built-in sound effects in
+same three fields for a selected clip. `data-duck="0.2"` on the music lowers it to that share of its volume while
+other clips are heard (a voice-over, footage with sound) and brings it back after: Auto-duck in Studio, drawn as
+dips in the timeline, and the same curve in the preview and the export. Every project also gets a small set of built-in sound effects in
 `assets/sfx/` (pop, click, whoosh, ding, impact and more): add them from the Assets tab, or ask the agent.
 
 Full rules in `skills/videditor/SKILL.md` (that file is also what the agent reads). Any folder with such an

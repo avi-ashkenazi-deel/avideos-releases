@@ -9,6 +9,7 @@ import { createRequire } from 'node:module';
 import { parseProject, resolveSrc } from './composition.mjs';
 import { encoderArgs, availableFormats, DEFAULT_FORMAT } from './formats.mjs';
 import { listEncoders } from './media.mjs';
+import { duckPlan, duckExpr, soundLength } from './duck.mjs';
 
 const require = createRequire(import.meta.url);
 
@@ -79,7 +80,11 @@ async function squeezeWindow(page, cdp) {
 }
 
 // true / false, or a sentence when the file could not be checked (so "could not look" never reads as "no sound").
-function hasAudioStream(file) {
+// What ffprobe said about a file, kept until the file changes: the preview asks about every sound clip on each reload.
+const probes = new Map();
+const probed = (kind, file, look) => { let st; try { st = fs.statSync(file); } catch { return look(); } const key = `${kind}|${file}|${st.size}|${Math.round(st.mtimeMs)}`; if (probes.has(key)) return probes.get(key); const v = look(); if (v !== null && typeof v !== 'string') { probes.set(key, v); if (probes.size > 2000) probes.delete(probes.keys().next().value); } return v; };
+function hasAudioStream(file) { return probed('sound', file, () => readAudioStream(file)); }
+function readAudioStream(file) {
   const r = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=codec_type', '-of', 'csv=p=0', file], { encoding: 'utf8' });
   if (r.error) return r.error.code === 'ENOENT' ? 'ffprobe is not installed' : `ffprobe did not start: ${r.error.message}`;
   if (r.status !== 0) return `ffprobe could not read it: ${(r.stderr || '').trim().split('\n').pop() || `exit ${r.status}`}`;
@@ -128,7 +133,8 @@ function videoSize(file) {
 }
 
 /** What ffmpeg needs to know about a sound file to mix it right: { channels, seconds }, or null when it cannot be read. */
-export function soundShape(file) {
+export function soundShape(file) { return probed('shape', file, () => readSoundShape(file)); }
+function readSoundShape(file) {
   const r = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=channels:format=duration', '-of', 'json', file], { encoding: 'utf8' });
   try { const j = JSON.parse(r.stdout); const channels = Number(j.streams?.[0]?.channels) || null; const seconds = Number(j.format?.duration) || null; return channels || seconds ? { channels, seconds } : null; } catch { return null; }
 }
@@ -141,19 +147,29 @@ export function soundShape(file) {
  * - one channel is copied to both sides at full level, as a browser plays it. Without this the mix takes the
  *   layout of its first clip, so one mono sound effect ahead of the music made the whole video mono.
  * - a clip without data-duration lasts to the end of its file, so that is where its fade-out ends.
+ * - duckPoints ([[time on the timeline, gain], …] from duckPlan) lowers the clip under the others.
  */
 export function mixFilters(clips, { duration, start = 0, end = duration } = {}) {
   const n = (v) => String(Math.round(v * 1000) / 1000);
   const one = clips.map((a, i) => {
-    const left = duration - a.start; const inFile = a.seconds ? a.seconds - (a.mediaStart || 0) : null;
-    const d = Math.max(0, a.duration ?? (inFile !== null ? Math.min(inFile, left) : left)); const ms = Math.round(a.start * 1000);
+    const d = soundLength(a, duration); const ms = Math.round(a.start * 1000);
     const fi = Math.min(Math.max(0, a.fadeIn || 0), d); const fo = Math.min(Math.max(0, a.fadeOut || 0), d);
     const fades = `${fi > 0 ? `,afade=t=in:st=0:d=${n(fi)}` : ''}${fo > 0 ? `,afade=t=out:st=${n(d - fo)}:d=${n(fo)}` : ''}`;
     const stereo = a.channels === 1 ? 'pan=stereo|c0=c0|c1=c0' : 'aformat=channel_layouts=stereo';
-    return `[${i + 1}:a]atrim=start=${a.mediaStart || 0}:duration=${n(d)},asetpts=PTS-STARTPTS,${stereo},volume=${a.volume ?? 1}${fades},adelay=${ms}|${ms}[a${i}]`;
+    // Ducking: the clip's volume curve, in steps of 256 samples (5 ms) so that a ramp is smooth, not a staircase.
+    const duck = a.duckPoints?.length ? `,asetnsamples=n=256:p=0,volume=eval=frame:volume='${duckExpr(a.duckPoints, a.start)}'` : '';
+    return `[${i + 1}:a]atrim=start=${a.mediaStart || 0}:duration=${n(d)},asetpts=PTS-STARTPTS,${stereo},volume=${a.volume ?? 1}${duck}${fades},adelay=${ms}|${ms}[a${i}]`;
   });
   const cut = start || end !== duration ? `,atrim=start=${start}:end=${end},asetpts=PTS-STARTPTS` : '';
   return [...one, `${clips.map((_, i) => `[a${i}]`).join('')}amix=inputs=${clips.length}:normalize=0:duration=longest,apad=whole_dur=${duration}${cut}[aout]`].join(';');
+}
+
+/** One line for the render log about a ducked clip: how far it goes down, under what, how often. */
+export function duckLine(c) {
+  const who = c.clip.id ? `#${c.clip.id}` : path.basename(c.clip.file || c.clip.src || 'a clip'); const pct = `${Math.round(c.level * 100)}%`;
+  if (!c.under.length) return `ducking: ${who} has data-duck, but there is no other sound for it to go under`;
+  const names = c.under.map((u) => (u.id ? `#${u.id}` : path.basename(u.file || u.src || ''))); const under = `${names.slice(0, 3).join(', ')}${names.length > 3 ? ` and ${names.length - 3} more` : ''}`;
+  return c.spans.length ? `ducking: ${who} goes down to ${pct} under ${under}, ${c.spans.length === 1 ? 'once' : `${c.spans.length} times`}` : `ducking: ${who} stays up: ${under} ${names.length === 1 ? 'is' : 'are'} never loud enough while it plays`;
 }
 
 /**
@@ -401,6 +417,12 @@ export async function renderProject({ pageUrl, dir, assetsDir = null, out, fps: 
     const shapes = new Map(); // file -> { channels, seconds }
     const audioClips = sound.use.map((a) => { if (!shapes.has(a.file)) shapes.set(a.file, soundShape(a.file)); return { ...a, ...(shapes.get(a.file) || {}) }; });
     const wantAudio = audio && !!enc.format.acodec && audioClips.length > 0;
+    // Clips with data-duck get their volume curve, the one the preview plays.
+    if (wantAudio) {
+      const duck = await duckPlan(audioClips, { duration: info.duration });
+      for (const c of duck.curves) { c.clip.duckPoints = c.points; log(duckLine(c)); }
+      for (const note of duck.notes) log(`⚠ ${note}`);
+    }
     log(`audio tracks: ${wantAudio ? audioClips.map((a) => path.basename(a.file)).join(', ') : audioClips.length ? 'muted' : 'none'}`);
     if (audio && enc.format.acodec) for (const l of sound.lost) log(`⚠ no sound from ${l}`);
     // A silent file always says why, in words the Studio toast, the chat and the version can show.

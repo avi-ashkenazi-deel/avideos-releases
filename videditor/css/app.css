@@ -403,6 +403,10 @@ label.field > span { display: block; font-size: 12px; color: var(--fg-1); margin
 .inspector .irow { display: grid; grid-template-columns: 70px 1fr; align-items: center; gap: 8px; font-size: 12px; }
 .inspector .irow span { color: var(--fg-2); }
 .inspector input { padding: 4px 8px; }
+.inspector .duck { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.inspector .duck input[type=checkbox] { padding: 0; margin: 0; flex: none; }
+.inspector .duck span { white-space: nowrap; }
+.inspector .duck input.text { min-width: 0; flex: 1; }
 @media (max-width: 1100px) { .studio { grid-template-columns: 300px minmax(0, 1fr); } .studio .side { display: none; } }
 .studio > * { min-width: 0; }
 .studio .chat { overflow: hidden; }

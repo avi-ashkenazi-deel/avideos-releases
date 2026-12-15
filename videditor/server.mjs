@@ -15,7 +15,8 @@ import { scanMedia, analyzeFile, writeManifest, loadManifest, analysisDirFor, ki
 import { hasFfmpeg, probe, hasSound, poster, frameAt, listEncoders } from './lib/media.mjs';
 import { availableFormats, DEFAULT_FORMAT } from './lib/formats.mjs';
 import { buildPrompt } from './lib/prompt.mjs';
-import { renderProject, loadPlaywright, captureFrame, soundPlan, silentReason, footageAsks } from './lib/render.mjs';
+import { renderProject, loadPlaywright, captureFrame, soundPlan, silentReason, footageAsks, soundShape } from './lib/render.mjs';
+import { duckPlan } from './lib/duck.mjs';
 import { ensureProxy, proxyReason, isVideoFile, ensureRenderProxy } from './lib/proxy.mjs';
 import { engineInfo, transcribeFile, readCached, writeCached, mapToComposition, fileMarkdown, compositionMarkdown } from './lib/transcribe.mjs';
 import { readVisuals, makeStrip, makeWave } from './lib/visuals.mjs';
@@ -211,6 +212,15 @@ function soundPreview(prj) {
     const plan = soundPlan(comp.clips, (c) => resolveSrc(prj.dir, prj.assetsDir || null, c.src, c.fileAbs), { loose: comp.loose });
     return { tracks: [...new Set(plan.use.map((c) => path.basename(c.file)))], problems: plan.lost, silent: silentReason(plan) };
   } catch { return null; }
+}
+// The volume curves of a composition's ducked clips (data-duck), as the preview plays them and the timeline draws
+// them: { clips: { id: { level, points: [[time, gain], …] } } }. The render works out the same curves for its mix.
+async function duckCurves(prj, entry) {
+  const comp = parseProject(prj.dir, entry); const clips = comp?.clips || [];
+  if (!FFMPEG || !clips.some((c) => typeof c.duck === 'number' && c.hasAudio)) return { clips: {} };
+  const heard = soundPlan(clips, (c) => resolveSrc(prj.dir, prj.assetsDir || null, c.src, c.fileAbs)).use.map((c) => ({ ...c, ...(soundShape(c.file) || {}) }));
+  const plan = await duckPlan(heard, { duration: comp.duration });
+  return { clips: Object.fromEntries(plan.curves.filter((c) => c.clip.id).map((c) => [c.clip.id, { level: c.level, points: c.points }])) };
 }
 // One render item: the active composition (or a given entry), optionally a time range, in a format/size.
 async function renderItem(prj, job, { quality = 'looks', fps, notes, scale = 1, label = null, format = DEFAULT_FORMAT, crf, maxBitrate, audio = true, alpha = false, entry = null, range = null, name = null, workers = 'auto' } = {}) {
@@ -586,6 +596,7 @@ async function api(req, res, url) {
     const prj = store.project(x[1]); if (!prj?.dir) return err(res, 404, 'Project not found');
     const b = await readJson(req);
     const patch = {}; for (const k of ['start', 'duration', 'track', 'mediaStart', 'volume', 'fadeIn', 'fadeOut']) if (k in b && b[k] !== null && b[k] !== '' && Number.isFinite(Number(b[k]))) patch[k] = Number(b[k]);
+    if ('duck' in b) patch.duck = b.duck === null || b.duck === '' || b.duck === false || !Number.isFinite(Number(b.duck)) ? null : Number(b.duck); // a level turns ducking on, null turns it off
     const entry = entryOf(prj);
     const moved = ['start', 'duration', 'track', 'mediaStart'].some((k) => k in patch); // else only its sound changed
     snapshot(prj.dir, entry, `before ${moved ? 'moving' : 'changing the sound of'} #${decodeURIComponent(x[2])}`, 'you');
@@ -877,6 +888,7 @@ const server = http.createServer(async (req, res) => {
       const relPath = decodeURIComponent(pf[2] || 'index.html');
       if (/^library\//.test(relPath)) { if (!prj.assetsDir) return err(res, 404, 'No asset folder linked'); const la = safePath(prj.assetsDir, relPath.slice('library/'.length)); if (!la) return err(res, 403, 'Forbidden'); return await serveMedia(req, res, la, url); }
       const abs = safePath(prj.dir, relPath); if (!abs) return err(res, 403, 'Forbidden');
+      if (url.searchParams.get('duck') === '1' && /\.html?$/i.test(abs)) return send(res, 200, await duckCurves(prj, relPath), { 'Cache-Control': 'no-store' });
       if (url.searchParams.get('runtime') === '1' && /\.html?$/i.test(abs)) {
         // Serve the composition with the seekable runtime injected (Studio preview and renderer).
         let html; try { html = fs.readFileSync(abs, 'utf8'); } catch { return err(res, 404, 'Not found'); }
