@@ -116,6 +116,11 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
     if (!quiet) { renderTimeline(); toast(mode === 'kind' ? 'Rows grouped by kind' : 'One row per layer', 'ok'); }
   }
   setRowMode(rowMode, true);
+  // One line in a strip under the tracks: the shortcuts, or what is under the pointer (which clip, from when to when,
+  // or where the scissors would cut). Nothing is drawn over the tracks, where it would cover the sound it describes.
+  const TL_HINT = 'drag = move · edge = trim · B = scissors · S = cut at playhead · ? = all shortcuts';
+  const tlInfo = h('span.tlinfo', TL_HINT);
+  const sayInfo = (text) => { const t = text || TL_HINT; if (tlInfo.textContent !== t) tlInfo.textContent = t; tlInfo.classList.toggle('on', !!text); };
   const transport = h('div.transport', playBtn, btn('', { icon: 'stepBack', cls: 'icon ghost', title: 'Back one frame (←)', onClick: () => step(-1) }), btn('', { icon: 'stepFwd', cls: 'icon ghost', title: 'Forward one frame (→)', onClick: () => step(1) }), timeEl,
     h('span.sep'), runBtn, toolBtn('pen', 'pen', 'Draw on the preview (D)'), btn('', { icon: 'undo', cls: 'icon sm ghost', title: 'Undo stroke (Z)', onClick: () => noteLayer.undo() }), sendNoteBtn, autoSend,
     h('span.spacer'), zoomCtl, btn('Reload', { cls: 'ghost sm', title: 'Reload the composition from disk', onClick: () => reloadComp() }));
@@ -219,9 +224,11 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
   stage.on('ready', () => { hideOverlay(); updateTime(); renderTimeline(); renderLayers(); loadVisuals(); });
   stage.on('select', (m) => selectClip(m.id, { fromStage: true }));
   let reloading = null;
+  let stageDirty = false; let stageLazy = false; let stageTimer = 0; let stageJob = null; // the preview catching up with edits made by hand (refreshStage)
   async function reloadComp() {
     if (reloading) return reloading; // agent edits can arrive faster than a reload; coalesce
     reloading = (async () => {
+      stageDirty = false; clearTimeout(stageTimer); // this loads everything again, so a reload that was waiting is not needed
       undoStack.length = 0; // what changed did not come from the timeline, so its undo steps no longer fit
       composition = await api.composition(project.id).catch(() => composition);
       const t = stage.time; const wasPlaying = stage.playing;
@@ -260,7 +267,7 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
   const tlScroll = h('div.tlscroll', tlInner);
   tlScroll.addEventListener('scroll', () => schedulePaint(), { passive: true });
   const tlGrip = h('div.tlgrip', { title: 'Drag to resize the timeline' });
-  const tl = h('div.tl', tlGrip, tlScroll, h('div.tlcorner', snapBtn, cutBtn, rowsBtn), h('span.hint-tl', 'drag = move · edge = trim · B = scissors · S = cut at playhead · ? = all shortcuts'));
+  const tl = h('div.tl', tlGrip, tlScroll, h('div.tlcorner', snapBtn, cutBtn, rowsBtn), tlInfo);
   setCut(false, true);
   tl.style.height = `${Math.min(Math.max(Number(localStorage.getItem('videditor.tlHeight')) || 240, 140), 700)}px`;
   tlGrip.addEventListener('pointerdown', (e) => { e.preventDefault(); const y0 = e.clientY, h0 = tl.offsetHeight; const mv = (ev) => { const hh = Math.min(Math.max(h0 - (ev.clientY - y0), 140), window.innerHeight * 0.75); tl.style.height = `${hh}px`; }; const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); localStorage.setItem('videditor.tlHeight', String(tl.offsetHeight)); renderTimeline(); }; window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); });
@@ -294,7 +301,7 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
     const tracks = new Map(); for (const c of clips) { const k = c.track ?? 0; if (!tracks.has(k)) tracks.set(k, []); tracks.get(k).push(c); }
     const keys = [...tracks.keys()].sort((a, b) => b - a); if (!keys.length) keys.push(0);
     // Clips that overlap in time cannot share a row: each goes to the first row that is free. Past `max` rows they
-    // share the row that frees up first (tooltips still name them).
+    // share the row that frees up first (the strip under the tracks names the one under the pointer).
     const endOf = (c) => c.start + (c.duration ?? (dur - c.start));
     const pack = (list, max) => { const rows = []; for (const c of [...list].sort((x, y) => x.start - y.start || (y.track ?? 0) - (x.track ?? 0))) { let row = rows.find((r) => r.end <= c.start + 1e-6); if (!row) { if (rows.length < max) { row = { end: 0, clips: [] }; rows.push(row); } else row = rows.reduce((x, y) => (x.end <= y.end ? x : y)); } row.end = Math.max(row.end, endOf(c)); row.clips.push(c); } return rows; };
     const isPic = (c) => c.tag === 'video' || c.tag === 'img'; const isSound = (c) => c.tag === 'audio';
@@ -312,7 +319,7 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
       const area = h('div.tarea');
       for (const c of row.clips) {
         const d = c.duration ?? (dur - c.start);
-        const el = h('div.tclip', { class: `tclip ${c.tag === 'video' || c.tag === 'img' ? 'media' : c.tag === 'audio' ? 'audio' : ''} ${c.id && c.id === selected ? 'sel' : ''}`, 'data-id': c.id || '', 'data-start': c.start, 'data-end': c.start + d, style: { left: `${c.start * pps}px`, width: `${Math.max(14, d * pps)}px` }, title: `${c.id ? '#' + c.id : c.tag} ${fmtTime(c.start)}–${fmtTime(c.start + d)} · layer ${c.track ?? 0}${c.text ? ` “${c.text}”` : ''}` }, h('span.lh'), h('span.lbl', c.id ? `#${c.id}` : c.tag, c.text ? ` “${c.text}”` : ''), h('span.rh'));
+        const el = h('div.tclip', { class: `tclip ${c.tag === 'video' || c.tag === 'img' ? 'media' : c.tag === 'audio' ? 'audio' : ''} ${c.id && c.id === selected ? 'sel' : ''}`, 'data-id': c.id || '', 'data-start': c.start, 'data-end': c.start + d, style: { left: `${c.start * pps}px`, width: `${Math.max(14, d * pps)}px` } }, h('span.lh'), h('span.lbl', c.id ? `#${c.id}` : c.tag, c.text ? ` “${c.text}”` : ''), h('span.rh'));
         clipOf.set(el, c);
         attachDrag(el, c, d);
         area.append(el);
@@ -477,6 +484,7 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
         showSnap(hit ? hit.t : null);
         el.style.left = `${s * pps}px`; el.style.width = `${Math.max(14, dd * pps)}px`; dragState.s = s; dragState.dd = dd;
         dragState.mediaStart = footage && mode === 'start' ? ms3(ms0 + (s - s0)) : null;
+        sayInfo(`${c.id ? '#' + c.id : c.tag} ${tc(s)} – ${tc(s + dd)}`);
         paintClip(el, dragState.mediaStart ?? undefined);
         const now = performance.now(); if (now - lastSeek > 40) { lastSeek = now; stage.seek(mode === 'end' ? s + dd - 0.001 : s); }
       };
@@ -486,7 +494,7 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
         const { s, dd, mediaStart } = dragState; dragState = null;
         if (!moved) { renderTimeline(); selectClip(c.id); return; }
         if (!c.id) { toast('Give this element an id to edit it from the timeline', 'err'); renderTimeline(); return; }
-        try { const r = await api.updateClip(project.id, c.id, { start: s, ...(c.duration !== null || mode !== 'move' ? { duration: dd } : {}), ...(mediaStart !== null && mediaStart !== undefined && s !== s0 ? { mediaStart } : {}) }); await applied(r, mode === 'move' ? `moving #${c.id}` : `trimming #${c.id}`); selectClip(c.id); toast(`#${c.id}: ${fmtTime(s)} – ${fmtTime(s + dd)}`, 'ok'); }
+        try { const r = await api.updateClip(project.id, c.id, { start: s, ...(c.duration !== null || mode !== 'move' ? { duration: dd } : {}), ...(mediaStart !== null && mediaStart !== undefined && s !== s0 ? { mediaStart } : {}) }); applied(r, mode === 'move' ? `moving #${c.id}` : `trimming #${c.id}`); selectClip(c.id); toast(`#${c.id}: ${fmtTime(s)} – ${fmtTime(s + dd)}`, 'ok'); }
         catch (err) { toast(err.message, 'err'); renderTimeline(); }
       };
       window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
@@ -497,16 +505,38 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
   const canCut = (c) => !!c && (c.tag === 'video' || c.tag === 'audio' || c.tag === 'img');
   // Every edit made by hand hands back the snapshot from just before it; ⌘Z walks back through them.
   const undoStack = [];
-  async function applied(r, label) {
+  // The timeline shows an edit as soon as the server has saved it. The preview follows: it loads the whole composition
+  // again, which takes a second or more when there is a lot of footage, so nothing waits for it.
+  function applied(r, label, { lazy = false } = {}) {
     if (r.undo) { undoStack.push({ file: r.undo, label, entry: activeEntry() }); if (undoStack.length > 40) undoStack.shift(); } // the server keeps the last 120 snapshots, two for each edit
-    composition = r.composition; await stage.reload(true); renderTimeline(); renderLayers();
+    composition = r.composition; renderTimeline(); renderLayers(); refreshStage(lazy); dropStaleChip();
+  }
+  // The chip in the chat box names a clip. When that clip is gone (removed, or a cut undone), so is the chip.
+  const dropStaleChip = () => { if (ctx._id && !(composition?.clips || []).some((c) => c.id === ctx._id)) { ctx.classList.add('hidden'); ctx._id = null; } };
+  // One reload of the preview runs at a time; edits that arrive during it share the next one. A cut leaves the picture
+  // and the sound as they were, so its reload is `lazy`: it waits for a quiet moment (nothing playing, no clip being
+  // dragged, the mouse and the keys at rest for a moment), and several cuts in a row share one. A reload makes the
+  // page slow to answer while it runs, so it should not land between two cuts.
+  let lastInput = 0; const noteInput = () => { lastInput = performance.now(); };
+  for (const type of ['pointermove', 'pointerdown', 'keydown', 'wheel']) window.addEventListener(type, noteInput, { capture: true, passive: true });
+  const QUIET = 1500;
+  function refreshStage(lazy = false) {
+    stageLazy = stageDirty ? stageLazy && lazy : lazy; stageDirty = true;
+    clearTimeout(stageTimer); stageTimer = setTimeout(stageTick, stageLazy ? 300 : 0);
+  }
+  function stageTick() {
+    if (!stageDirty || stageJob) return; // a reload that is running starts the next one when it ends
+    if (reloading || (stageLazy && (stage.playing || dragState || performance.now() - lastInput < QUIET))) { stageTimer = setTimeout(stageTick, 300); return; }
+    stageDirty = false;
+    stageJob = stage.reload(true).then((info) => { if (info && selected) stage.select(selected); })
+      .finally(() => { stageJob = null; if (stageDirty) { clearTimeout(stageTimer); stageTimer = setTimeout(stageTick, stageLazy ? 300 : 0); } });
   }
   let undoing = false;
   async function undoEdit() {
     if (undoing) return; const u = undoStack.pop(); undoToast?.remove(); undoToast = null;
     if (!u || u.entry !== activeEntry()) { undoStack.length = 0; return toast('Nothing to undo on the timeline. Older states are under History.'); }
     undoing = true;
-    try { const r = await api.restore(project.id, u.file); composition = r.composition; await stage.reload(true); if (selected && !composition.clips.some((c) => c.id === selected)) selectClip(null); renderTimeline(); renderLayers(); if (sideTab === 'history') renderHistory(); toast(`Undid ${u.label}`, 'ok'); }
+    try { const r = await api.restore(project.id, u.file); composition = r.composition; if (selected && !composition.clips.some((c) => c.id === selected)) selectClip(null); renderTimeline(); renderLayers(); refreshStage(); dropStaleChip(); if (sideTab === 'history') renderHistory(); toast(`Undid ${u.label}`, 'ok'); }
     catch (err) { toast(err.message, 'err'); } finally { undoing = false; }
   }
   // One toast offers Undo at a time: the one for the latest edit, which is the edit ⌘Z would take back.
@@ -520,12 +550,17 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
     if (snapOn !== ev.altKey) { let best = null; for (const tg of snapTargets(c)) { const dt = Math.abs(tg.t - raw); if (dt <= 8 / pps && tg.t > c.start + frame - 1e-6 && tg.t < c.start + d - frame + 1e-6 && (!best || dt < best.dt)) best = { dt, t: tg.t }; } if (best) t = best.t; }
     return Math.round(Math.max(c.start + frame, Math.min(c.start + d - frame, t)) * 1000) / 1000;
   }
+  const tc = (t) => fmtTime(t, { frames: true, fps: stage.fps });
   tracksEl.addEventListener('pointermove', (ev) => {
-    if (!cutOn) return; const el = ev.target.closest?.('.tclip'); const c = el && clipOf.get(el);
-    if (!canCut(c) || !c.id) return cutLine.classList.add('hidden');
-    cutLine.style.left = `${PAD + cutTimeAt(el, c, c.duration ?? ((stage.duration || composition?.duration || 5) - c.start), ev) * pxPerSec()}px`; cutLine.classList.remove('hidden');
+    if (dragState) return; // the drag writes its own line
+    const el = ev.target.closest?.('.tclip'); const c = el && clipOf.get(el);
+    if (!c) { cutLine.classList.add('hidden'); return sayInfo(''); }
+    const d = c.duration ?? ((stage.duration || composition?.duration || 5) - c.start); const name = c.id ? '#' + c.id : c.tag;
+    if (!cutOn || !canCut(c) || !c.id) { cutLine.classList.add('hidden'); return sayInfo(`${name} ${tc(c.start)} – ${tc(c.start + d)} · layer ${c.track ?? 0}${c.text ? ` “${c.text}”` : ''}`); }
+    const t = cutTimeAt(el, c, d, ev);
+    cutLine.style.left = `${PAD + t * pxPerSec()}px`; cutLine.classList.remove('hidden'); sayInfo(`Cut ${name} at ${tc(t)}`);
   });
-  tracksEl.addEventListener('pointerleave', () => cutLine.classList.add('hidden'));
+  tracksEl.addEventListener('pointerleave', () => { cutLine.classList.add('hidden'); if (!dragState) sayInfo(''); });
   let cutting = false;
   async function cutClip(c, t) {
     if (!c || cutting) return;
@@ -534,7 +569,7 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
     cutting = true;
     try {
       const r = await api.splitClip(project.id, c.id, t);
-      await applied(r, `the cut of #${c.id}`); selectClip(r.newId);
+      applied(r, `the cut of #${c.id}`, { lazy: true }); selectClip(r.newId);
       sayEdit(`Cut #${c.id} at ${fmtTime(r.at, { frames: true, fps: stage.fps })}. The new piece is #${r.newId}.`);
       for (const note of r.notes || []) toast(note, 'two', { ms: 9000 });
     } catch (err) { toast(err.message, 'err'); } finally { cutting = false; }
@@ -552,7 +587,7 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
   async function removeSelected() {
     const c = (composition?.clips || []).find((x) => x.id === selected && x.depth === 0); if (!c || cutting) return;
     cutting = true;
-    try { const r = await api.removeClip(project.id, c.id); selectClip(null); await applied(r, `removing #${c.id}`); sayEdit(`Removed #${c.id}`); }
+    try { const r = await api.removeClip(project.id, c.id); selectClip(null); applied(r, `removing #${c.id}`); sayEdit(`Removed #${c.id}`); }
     catch (err) { toast(err.message, 'err'); } finally { cutting = false; }
   }
   // , and . move the selected clip by a frame (Shift: ten), for placing a sound exactly.
@@ -560,7 +595,7 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
     const c = (composition?.clips || []).find((x) => x.id === selected && x.depth === 0); if (!c || c.start === null || cutting) return;
     const s = Math.max(0, Math.round((c.start + frames / stage.fps) * 1000) / 1000); if (s === c.start) return;
     cutting = true;
-    try { const r = await api.updateClip(project.id, c.id, { start: s }); await applied(r, `moving #${c.id}`); toast(`#${c.id} starts at ${fmtTime(s, { frames: true, fps: stage.fps })}`, 'ok'); }
+    try { const r = await api.updateClip(project.id, c.id, { start: s }); applied(r, `moving #${c.id}`); toast(`#${c.id} starts at ${fmtTime(s, { frames: true, fps: stage.fps })}`, 'ok'); }
     catch (err) { toast(err.message, 'err'); } finally { cutting = false; }
   }
 
@@ -602,10 +637,10 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
     inspector.classList.toggle('hidden', !c); if (!c) { inspectorKey = ''; return; }
     const key = JSON.stringify([c.id, c.tag, c.start, c.duration, c.track, c.volume, c.fadeIn, c.fadeOut, c.duck, c.hasAudio, c.text]);
     if (!force && key === inspectorKey) return; inspectorKey = key;
-    const num = (v, key, more = {}) => h('input.text', { type: 'number', step: '0.1', min: '0', ...more, value: v ?? '', on: { change: async (e) => { if (key === 'volume' && e.target.value === '') return; try { const r = await api.updateClip(project.id, c.id, { [key]: Number(e.target.value) }); await applied(r, `the change to #${c.id}`); } catch (err) { toast(err.message, 'err'); } } } });
+    const num = (v, key, more = {}) => h('input.text', { type: 'number', step: '0.1', min: '0', ...more, value: v ?? '', on: { change: async (e) => { if (key === 'volume' && e.target.value === '') return; try { const r = await api.updateClip(project.id, c.id, { [key]: Number(e.target.value) }); applied(r, `the change to #${c.id}`); } catch (err) { toast(err.message, 'err'); } } } });
     const sound = c.tag === 'audio' || (c.tag === 'video' && c.hasAudio); // a muted video has no sound to set
     // Auto-duck: this clip goes down while other clips are heard (a voice over music) and comes back after.
-    const setDuck = async (level) => { try { const r = await api.updateClip(project.id, c.id, { duck: level }); await applied(r, `the change to #${c.id}`); } catch (err) { toast(err.message, 'err'); } };
+    const setDuck = async (level) => { try { const r = await api.updateClip(project.id, c.id, { duck: level }); applied(r, `the change to #${c.id}`); } catch (err) { toast(err.message, 'err'); } };
     const ducking = typeof c.duck === 'number';
     const duckRow = () => h('div.irow', h('span', 'Auto-duck'), h('label.duck', { title: 'Lower this clip while other sound plays (a voice-over, footage with sound) and bring it back after. For music under a voice.' },
       h('input', { type: 'checkbox', checked: ducking, on: { change: (e) => setDuck(e.target.checked ? 0.2 : null) } }),
@@ -736,7 +771,7 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
         thumb ? h('img', { src: `/project-files/${project.id}/${thumb}`, style: { width: '96px', cursor: 'zoom-in' }, on: { click: () => modal(src, h('img.zoom', { src: `/project-files/${project.id}/${thumb}` }), { wide: true }) } }) : h('div.noimg', { style: { width: '96px', display: 'grid', placeItems: 'center', color: 'var(--fg-2)', fontSize: '11px' } }, it.kind),
         h('div.vb', h('div.l', h('span.mono.small', { style: { overflow: 'hidden', textOverflow: 'ellipsis' } }, src)), h('div.n', meta || ' '),
           h('div', { style: { display: 'flex', gap: '4px', marginTop: '6px', flexWrap: 'wrap' } },
-            btn('Insert at playhead', { cls: 'sm', icon: 'plus', onClick: async () => { try { const r = await api.insertClip(project.id, { src, start: Math.round(stage.time * 100) / 100, duration: it.kind === 'image' ? 3 : (a?.duration ? Math.min(a.duration, Math.max(0.5, (stage.duration || 5) - stage.time)) : null), track: it.kind === 'audio' ? 9 : 1, muted: it.kind === 'video' }); await applied(r, `adding #${r.id}`); selectClip(r.id); toast(`Added #${r.id}`, 'ok'); } catch (e) { toast(e.message, 'err'); } } }),
+            btn('Insert at playhead', { cls: 'sm', icon: 'plus', onClick: async () => { try { const r = await api.insertClip(project.id, { src, start: Math.round(stage.time * 100) / 100, duration: it.kind === 'image' ? 3 : (a?.duration ? Math.min(a.duration, Math.max(0.5, (stage.duration || 5) - stage.time)) : null), track: it.kind === 'audio' ? 9 : 1, muted: it.kind === 'video' }); applied(r, `adding #${r.id}`); selectClip(r.id); toast(`Added #${r.id}`, 'ok'); } catch (e) { toast(e.message, 'err'); } } }),
             btn('Mention in chat', { cls: 'sm ghost', icon: 'chat', onClick: () => { ta.value = (ta.value ? ta.value + ' ' : '') + `\`${src}\``; ta.focus(); } }),
             beat ? btn(`Beats ${beat.bpm}`, { cls: 'sm ghost', title: 'Show the beat grid on the timeline', onClick: () => { beatGrid = beatGrid?.src === src ? null : { src, beats: beat.beats, bpm: beat.bpm }; renderTimeline(); } }) : null))));
     }
@@ -745,7 +780,7 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
     const playSfx = (fx) => { sfxPlayer?.pause(); sfxPlayer = new Audio(`/project-files/${project.id}/${fx.rel}`); sfxPlayer.volume = 0.6; sfxPlayer.play().catch(() => {}); };
     const addSfx = async (fx) => {
       const start = Math.round(stage.time * 100) / 100; const room = (stage.duration || 0) - start; // never makes the video longer
-      try { const r = await api.insertClip(project.id, { src: fx.rel, start, duration: room > 0.05 ? Math.min(fx.seconds, room) : fx.seconds, track: 10, volume: 0.6 }); await applied(r, `adding #${r.id}`); selectClip(r.id); toast(`Added #${r.id} at ${fmtTime(start)}`, 'ok'); } catch (e) { toast(e.message, 'err'); }
+      try { const r = await api.insertClip(project.id, { src: fx.rel, start, duration: room > 0.05 ? Math.min(fx.seconds, room) : fx.seconds, track: 10, volume: 0.6 }); applied(r, `adding #${r.id}`); selectClip(r.id); toast(`Added #${r.id} at ${fmtTime(start)}`, 'ok'); } catch (e) { toast(e.message, 'err'); }
     };
     const sfx = data.sfx?.length ? h('details.sfx', { open: sfxOpen, on: { toggle: (e) => { sfxOpen = e.currentTarget.open; } } }, h('summary', `Sound effects (${data.sfx.length})`),
       h('p.small.muted', 'Play one, or add it at the playhead. You can also ask: "add a pop when the badge appears".'),
@@ -1151,5 +1186,5 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
     es.addEventListener('done', finish); es.onerror = finish;
   }
   if (prompt && !chatState?.running) { ta.value = prompt; history.replaceState(null, '', `#/studio/${project.id}`); setTimeout(send, 400); }
-  root._cleanup = () => { document.removeEventListener('keydown', key); stage.destroy(); root._cleanupExtra?.(); };
+  root._cleanup = () => { document.removeEventListener('keydown', key); for (const type of ['pointermove', 'pointerdown', 'keydown', 'wheel']) window.removeEventListener(type, noteInput, { capture: true }); clearTimeout(stageTimer); stage.destroy(); root._cleanupExtra?.(); };
 }

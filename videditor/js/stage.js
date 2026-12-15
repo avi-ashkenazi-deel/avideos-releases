@@ -20,12 +20,35 @@ export class Stage {
     this._loadResolve?.(null);
     return new Promise((resolve) => {
       this._loadResolve = resolve;
-      this._onReady = (info) => { if (this._loadSeq !== token) return; this._onReady = null; this._loadResolve = null; resolve(info); };
+      this._onReady = (info) => {
+        if (this._loadSeq !== token) return; this._onReady = null; this._loadResolve = null; resolve(info);
+        // Play was pressed while the frame loaded: start now, after the caller has put the time back.
+        if (this._playAsked) setTimeout(() => { if (this._playAsked && !this._onReady) this.play(); }, 0);
+      };
+      this._release();
       this.iframe.src = src;
-      setTimeout(() => { if (this._loadSeq === token && this._onReady) { this._onReady = null; this._loadResolve = null; resolve(null); } }, 10000);
+      setTimeout(() => { if (this._loadSeq === token && this._onReady) { this._onReady = null; this._loadResolve = null; this._playAsked = false; resolve(null); } }, 10000);
     });
   }
-  reload(keepTime = true) { const t = this.time; return this.load(this.iframe.src.replace(/([?&])_=\d+/, '$1_=' + Date.now()) + (/[?&]_=/.test(this.iframe.src) ? '' : '&_=' + Date.now())).then((info) => { if (keepTime) this.seek(Math.min(t, info?.duration ?? t)); return info; }); }
+  // Lets go of the footage the frame is fetching, before the frame is replaced. A browser opens six connections to this
+  // server at most. A frame that is still fetching its videos holds all six, and the request for the next frame then
+  // waits for one of them, while they wait for the frame to go away: the preview, and every edit after it, stood still
+  // for half a minute. It happened when one reload followed another closely.
+  _release() {
+    const sweep = (doc) => {
+      for (const m of doc.querySelectorAll('video, audio')) { try { m.pause(); m.removeAttribute('src'); for (const s of m.querySelectorAll('source')) s.remove(); m.load(); } catch {} }
+      for (const f of doc.querySelectorAll('iframe')) { try { if (f.contentDocument) sweep(f.contentDocument); } catch {} }
+    };
+    try { const doc = this.iframe.contentDocument; if (doc) sweep(doc); } catch {}
+  }
+  // Reloads the frame and puts the time back: where it was, or where the playhead was moved to while the frame loaded.
+  reload(keepTime = true) {
+    const t = this.time; this._seekAsked = null;
+    return this.load(this.iframe.src.replace(/([?&])_=\d+/, '$1_=' + Date.now()) + (/[?&]_=/.test(this.iframe.src) ? '' : '&_=' + Date.now())).then((info) => {
+      const want = this._seekAsked ?? t; this._seekAsked = null;
+      if (keepTime) this.seek(Math.min(want, info?.duration ?? want)); return info;
+    });
+  }
   post(msg) { this.iframe.contentWindow?.postMessage({ __videditor: true, ...msg }, '*'); }
   _handle(m) {
     switch (m.type) {
@@ -39,11 +62,12 @@ export class Stage {
       case 'select': this.emit('select', m); break;
     }
   }
-  seek(t) { const id = ++this._seq; this.time = t; this.emit('time', t); return new Promise((resolve) => { this._pending.set(id, resolve); this.post({ type: 'seek', t, id }); setTimeout(() => { if (this._pending.has(id)) { this._pending.delete(id); resolve(t); } }, 3000); }); }
+  seek(t) { const id = ++this._seq; this.time = t; if (this._onReady) this._seekAsked = t; this.emit('time', t); return new Promise((resolve) => { this._pending.set(id, resolve); this.post({ type: 'seek', t, id }); setTimeout(() => { if (this._pending.has(id)) { this._pending.delete(id); resolve(t); } }, 3000); }); }
   refreshInfo() { const id = ++this._seq; return new Promise((resolve) => { this._pending.set(id, resolve); this.post({ type: 'info', id }); setTimeout(() => resolve(this.info), 2000); }); }
-  play() { const d = this.duration; const t = d && this.time >= d - 1 / this.fps ? 0 : this.time; this.post({ type: 'play', t }); }
-  pause() { this.post({ type: 'pause' }); }
-  toggle() { this.playing ? this.pause() : this.play(); }
+  // While the frame loads it cannot hear messages: a press on play is kept and acted on when the frame is ready.
+  play() { if (this._onReady) { this._playAsked = true; return; } this._playAsked = false; const d = this.duration; const t = d && this.time >= d - 1 / this.fps ? 0 : this.time; this.post({ type: 'play', t }); }
+  pause() { this._playAsked = false; this.post({ type: 'pause' }); }
+  toggle() { this.playing || this._playAsked ? this.pause() : this.play(); }
   select(id) { this.post({ type: 'select', id }); }
   get duration() { return this.info?.duration || 0; }
   get fps() { return this.info?.fps || 30; }

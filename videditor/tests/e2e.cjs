@@ -182,13 +182,25 @@ async function cleanup() {
   await page.keyboard.press('b'); assert.ok(await page.$('.tl.cutting'), 'B turns the scissors on');
   const sb = await (await page.$(`.tclip[data-id="${added.id}"]`)).boundingBox();
   await page.mouse.move(sb.x + sb.width / 2, sb.y + sb.height / 2); await page.waitForSelector('.tl .cutline:not(.hidden)', { timeout: 3000 });
+  // What is under the pointer is told in the strip under the tracks; nothing is drawn over the clips themselves.
+  assert.match(await page.textContent('.tl .tlinfo'), new RegExp(`^Cut #${added.id} at \\d+:\\d\\d\\.\\d\\d$`), 'the strip says where the scissors would cut');
+  assert.equal(await page.$('.tl .tclip[title]'), null, 'no tooltip comes up over a clip'); assert.equal(await page.$('.tl .hint-tl'), null, 'no hint lies on the tracks');
+  { const strip = await (await page.$('.tl .tlinfo')).boundingBox(); const area = await (await page.$('.tl .tlscroll')).boundingBox(); assert.ok(area.y + area.height <= strip.y + 0.5, 'the strip has its own room under the tracks'); }
+  // The timeline shows the cut as soon as it is saved. It does not wait for the preview, which loads again later, by itself.
+  let previewLoads = 0; const countLoad = (f) => { if (/project-files/.test(f.url())) previewLoads++; }; page.on('framenavigated', countLoad);
   await page.mouse.down(); await page.mouse.up();
   await page.waitForSelector(`.tclip.sel[data-id="${added.id}-2"]`, { timeout: 10000 });
+  assert.equal(previewLoads, 0, 'the new piece is on the timeline before the preview has loaded again');
+  { const inPreview = () => page.frames().find((f) => /project-files/.test(f.url()))?.evaluate((id) => !!document.getElementById(id), `${added.id}-2`).catch(() => false);
+    for (let i = 0; i < 48 && !(await inPreview()); i++) await page.waitForTimeout(250);
+    assert.ok(await inPreview(), 'the preview caught up with the cut by itself'); assert.equal(previewLoads, 1, 'with one reload'); }
+  page.off('framenavigated', countLoad);
   let cut = await pieces(); assert.equal(cut.length, 2, 'the sound is two clips now');
   assert.ok(Math.abs(cut[0][1] + cut[0][2] - cut[1][1]) < 0.002 && Math.abs(cut[1][3] - cut[0][2]) < 0.002 && Math.abs(cut[0][2] + cut[1][2] - fx.seconds) < 0.002, `the second piece starts, in time and in the file, where the first ends: ${JSON.stringify(cut)}`);
   await page.keyboard.press('Escape'); assert.equal(await page.$('.tl.cutting'), null, 'Esc puts the scissors away');
   await page.keyboard.press('Delete'); await page.waitForFunction((id) => !document.querySelector(`.tclip[data-id="${id}-2"]`), added.id, { timeout: 10000 });
   assert.equal((await pieces()).length, 1, 'Delete removed the selected piece');
+  assert.equal(await page.$('.ctx:not(.hidden)'), null, 'the chip in the chat box that named the removed piece is gone');
   await page.keyboard.press('Control+z'); await page.waitForSelector(`.tclip[data-id="${added.id}-2"]`, { timeout: 10000 }); assert.equal((await pieces()).length, 2, 'undo brought the piece back');
   await page.keyboard.press('Control+z'); await page.waitForFunction((id) => !document.querySelector(`.tclip[data-id="${id}-2"]`), added.id, { timeout: 10000 });
   cut = await pieces(); assert.ok(cut.length === 1 && Math.abs(cut[0][2] - fx.seconds) < 0.002, 'a second undo made it one clip again');
