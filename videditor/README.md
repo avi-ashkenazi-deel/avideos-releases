@@ -43,7 +43,9 @@ subscription. No accounts, no credits.
     so each seek costs ~30 ms instead of up to half a second; the frame is captured only once the browser
     has presented it. A copy is as large as the render draws the clip (the exported frame; more for a clip
     the page crops or enlarges; the file's own size for a clip the page gives no size), never larger than
-    the file. Copies unused for 30 days are deleted.
+    the file. A clip with transparency (a WebM with an alpha channel, ProRes 4444) gets a VP9 copy that
+    keeps it, so a transition that lets the layer below show through renders as it previews. Copies unused
+    for 30 days are deleted.
   - Benchmarked against HyperFrames 0.9.15 on the same machine and compositions (1080p30, CRF 18): UI
     motion 14.6 s vs 22.5 s, JavaScript animation 9.2 s vs 23.5 s, footage 16.3 s vs 24.3 s, with frame
     positions identical to the pixel. `VD_PROFILE=1` logs where render time goes; `VD_NO_REUSE=1` turns

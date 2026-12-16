@@ -441,6 +441,39 @@ test('a damaged render copy is made again instead of being served', { skip: canR
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
+const canAlphaTest = () => { try { return /\blibvpx-vp9\b/.test(spawnSync('ffmpeg', ['-hide_banner', '-encoders'], { encoding: 'utf8' }).stdout || '') ? false : 'ffmpeg is not installed, or has no VP9 (libvpx)'; } catch { return 'ffmpeg is not installed'; } };
+test('a see-through clip stays see-through in its render copy and in its browser-safe copy', { skip: canAlphaTest(), timeout: 120000 }, async () => {
+  const { ensureRenderProxy, ensureProxy, videoInfo } = await import('../lib/proxy.mjs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-alpha-')); const cache = path.join(dir, 'proxies');
+  const webm = path.join(dir, 'wipe.webm'), vp8 = path.join(dir, 'wipe8.webm'), mov = path.join(dir, 'wipe.mov'), plain = path.join(dir, 'plain.mp4');
+  try {
+    const ff = (...a) => { const r = spawnSync('ffmpeg', ['-y', '-v', 'error', ...a], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); };
+    // The left half of the picture is see-through, the right half solid.
+    const half = ['-f', 'lavfi', '-i', "color=white:s=160x90:r=10:d=1,format=yuva420p,geq=lum=235:cb=128:cr=128:a='255*gte(X,80)'"];
+    ff(...half, '-c:v', 'libvpx-vp9', '-pix_fmt', 'yuva420p', '-auto-alt-ref', '0', webm);
+    ff(...half, '-c:v', 'libvpx', '-pix_fmt', 'yuva420p', '-auto-alt-ref', '0', vp8);
+    ff(...half, '-f', 'lavfi', '-i', 'sine=frequency=330:duration=1:sample_rate=44100', '-c:v', 'prores_ks', '-profile:v', '4444', '-pix_fmt', 'yuva444p10le', '-c:a', 'pcm_s16le', mov);
+    ff('-f', 'lavfi', '-i', 'testsrc=size=160x90:rate=10', '-t', '1', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', plain);
+    assert.deepEqual([webm, vp8, mov, plain].map((f) => videoInfo(f).alpha), [true, true, true, false]);
+    // How solid the first frame of a copy is on the left and on the right: 0 is fully see-through, 255 solid.
+    const solid = (f) => { const r = spawnSync('ffmpeg', ['-v', 'error', '-c:v', 'libvpx-vp9', '-i', f, '-frames:v', '1', '-vf', 'format=rgba', '-f', 'rawvideo', '-'], { maxBuffer: 1 << 26 }); assert.equal(r.status, 0, String(r.stderr)); return [20, 140].map((x) => r.stdout[(45 * 160 + x) * 4 + 3]); };
+    const kept = (f, what) => { assert.match(f || '', /\.webm$/, what); const [left, right] = solid(f); assert.ok(left <= 8 && right >= 247, `${what}: left ${left}, right ${right}`); };
+    const size = { fps: 10, w: 160, h: 90 }; const said = []; const onLog = (t) => said.push(t);
+    const copy = await ensureRenderProxy(cache, webm, size, { onLog });
+    kept(copy, 'the render copy of a VP9 clip'); assert.match(said[0], /render copy of wipe\.webm ready in .* \(transparency kept\)/);
+    kept(await ensureRenderProxy(cache, vp8, size), 'the render copy of a VP8 clip');
+    kept(await ensureRenderProxy(cache, mov, size), 'the render copy of a ProRes 4444 clip');
+    const safe = await ensureProxy(cache, mov);
+    kept(safe, 'the copy of a ProRes 4444 clip that the preview plays');
+    assert.match(spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=codec_name', '-of', 'csv=p=0', safe], { encoding: 'utf8' }).stdout, /^opus/, 'and it keeps its sound');
+    assert.match(await ensureRenderProxy(cache, plain, size), /\.mp4$/, 'a clip without transparency gets the copy it always got');
+    // A good copy is used as it is; one that was cut short is made again.
+    said.length = 0; assert.equal(await ensureRenderProxy(cache, webm, size, { onLog }), copy); assert.deepEqual(said, []);
+    fs.writeFileSync(copy, fs.readFileSync(copy).subarray(0, 300));
+    kept(await ensureRenderProxy(cache, webm, size, { onLog }), 'the copy made again'); assert.match(said[0], /render copy of wipe\.webm was damaged; making it again/);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
 test('sound fades: read from the composition, set and removed by updateClip', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-fade-'));
   try {
