@@ -259,6 +259,46 @@ async function cleanup() {
     console.log('studio chat ok');
   } else console.log('studio chat skipped (no claude on PATH)');
 
+  // ChatGPT: the Studio chat through OpenAI's Codex program, on a computer that has no Claude Code. This part starts
+  // its own server (own folder, own port) with tests/fake-codex.mjs in Codex's place: no install and no account needed.
+  { const fs = require('fs'), os = require('os'), path = require('path'); const { spawn } = require('child_process');
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-e2e-chatgpt-')); const port = 18900 + Math.floor(Math.random() * 900); const G = `http://localhost:${port}`;
+    const server = spawn(process.execPath, [path.resolve(__dirname, '..', 'server.mjs')], { env: { ...process.env, VIDEDITOR_HOME: home, VIDEDITOR_PORT: String(port), VIDEDITOR_NO_DEMO: '1', VIDEDITOR_AGENT: '', VIDEDITOR_CODEX_BIN: path.resolve(__dirname, 'fake-codex.mjs'), VIDEDITOR_CLAUDE_BIN: path.join(home, 'no-claude'), FAKE_CODEX_DIR: path.join(home, 'codex') }, stdio: 'ignore' });
+    try {
+      for (let i = 0; i < 100; i++) { try { await fetch(G + '/api/build'); break; } catch { await new Promise((r) => setTimeout(r, 100)); } }
+      const gp = await (await fetch(G + '/api/projects', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ create: true, name: 'E2E ChatGPT', width: 640, height: 360, fps: 30 }) })).json();
+      fs.writeFileSync(path.join(gp.dir, 'index.html'), '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><title>E2E ChatGPT</title>\n<style>html,body{margin:0;background:#101418;color:#fff;font-family:sans-serif}#stage{position:relative;width:640px;height:360px;overflow:hidden}.clip{position:absolute;inset:0;margin:0;display:grid;place-items:center}</style>\n</head><body>\n<div id="stage" data-composition-id="chatgpt" data-duration="5" data-width="640" data-height="360" data-fps="30">\n  <h1 id="title" class="clip" data-start="0" data-duration="5" data-track-index="1">Hello</h1>\n</div>\n</body></html>\n');
+      await fetch(`${G}/api/projects/${gp.id}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ autoRender: false }) });
+      const gpage = await ctx.newPage(); const gerrors = []; gpage.on('pageerror', (e) => gerrors.push(e.message));
+      await gpage.addInitScript(() => localStorage.setItem('videditor.author', 'E2E Bot')); // another address: its own storage
+      await gpage.goto(`${G}/#/studio/${gp.id}`);
+      const title = () => gpage.evaluate(() => { try { return document.querySelector('iframe.stage-frame').contentDocument.querySelector('#title').textContent; } catch { return null; } });
+      await gpage.waitForFunction(() => { try { return !!document.querySelector('iframe.stage-frame').contentWindow.__videditor; } catch { return false; } }, null, { timeout: 30000 });
+      assert.equal(await title(), 'Hello');
+      // The picker under the message box: ChatGPT is picked already, because it is the agent this computer has.
+      assert.deepEqual(await gpage.$$eval('.chat select.pick option', (os) => os.map((o) => [o.textContent, o.selected])), [['Claude Code (not installed)', false], ['ChatGPT (Codex)', true]]);
+      const send = async (text) => { await gpage.fill('.chat .compose textarea', text); await gpage.click('.chat .compose .roundbtn.btn.primary'); };
+      const reply = (re) => gpage.waitForFunction((src) => { const last = [...document.querySelectorAll('.chat .msg.agent')].pop(); return !!last && !last.querySelector('.gen') && new RegExp(src).test(last.textContent); }, re.source, { timeout: 30000 });
+      await send('[edit] make the title say "Hello ChatGPT"');
+      await reply(/title text → Hello ChatGPT/);
+      const steps = await gpage.$$eval('.chat .msg.agent', (els) => [...els.pop().querySelectorAll('.step:not(.note)')].map((el) => [el.querySelector('.verb')?.textContent, el.querySelector('.what')?.textContent]));
+      assert.deepEqual(steps, [['Ran', 'cat index.html'], ['Edited', 'index.html']], 'what Codex did shows as steps, each once');
+      await gpage.waitForFunction(() => { try { return document.querySelector('iframe.stage-frame').contentDocument.querySelector('#title').textContent === 'Hello ChatGPT'; } catch { return false; } }, null, { timeout: 15000 });
+      assert.equal(await gpage.$$eval('.chat .msg.agent', (els) => !!els.pop().querySelector('.errcard')), false);
+      await send('what did I ask before?');
+      await reply(/ok \(1 earlier message in this conversation\)/); // the same conversation: Codex has the first message
+      await send('[signin] hello');
+      await gpage.waitForFunction(() => /ChatGPT is not signed in on this computer[\s\S]*codex login/.test([...document.querySelectorAll('.chat .msg.agent .errcard')].pop()?.textContent || ''), null, { timeout: 30000 });
+      assert.doesNotMatch(await gpage.$$eval('.chat .msg.agent .errcard', (els) => els.pop().textContent), /Claude/, 'the error is about ChatGPT, not about the other agent');
+      await gpage.click('.chat .msg.agent .errcard button:has-text("Run diagnostics")');
+      await gpage.waitForFunction(() => /"agent": "ChatGPT \(Codex\)"/.test(document.querySelector('.modal pre')?.textContent || ''), null, { timeout: 30000 });
+      assert.match(await gpage.textContent('.modal'), /ChatGPT \(Codex\) diagnostics/);
+      assert.deepEqual(gerrors, [], 'no page errors');
+      await gpage.close();
+      console.log('chatgpt ok: picked without a setting, edited the composition, kept the conversation, and said how to sign in');
+    } finally { server.kill('SIGKILL'); await new Promise((r) => server.on('close', r)); fs.rmSync(home, { recursive: true, force: true }); }
+  }
+
   // Leave Studio first: its preview reloads when the agent finishes, and cleanup deletes the project it is showing.
   await page.goto(BASE + '/#/'); await page.waitForSelector('.card.new');
   await cleanup();

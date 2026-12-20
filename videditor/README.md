@@ -6,8 +6,8 @@ ChopChop is a self-hosted take on two tools: an agent-first video editor in the 
 [HyperFrames Studio](https://hyperframes.studio) (the video *is* HTML; an agent writes it; a renderer
 turns it into MP4) and a review workspace in the spirit of [Flask](https://flask.do) (talk, draw and
 point at the frame; the agent reads the notes and ships the next version). Everything runs on your
-machine: a zero-dependency Node server, your installed Chrome, ffmpeg, and Claude Code on your own
-subscription. No accounts, no credits.
+machine: a zero-dependency Node server, your installed Chrome, ffmpeg, and an agent on your own
+subscription: Claude Code (a Claude account) or Codex (a ChatGPT account). No other accounts, no credits.
 
 ## What's inside
 
@@ -17,8 +17,9 @@ subscription. No accounts, no credits.
   keyframes or Web Animations; media are `<video>` / `<audio>` tags. `engine/runtime.js` makes the
   page deterministic: for any time `t` it sets every clip's visibility, every animation's current time
   and every media element's position, so the preview, the timeline and the renderer all agree.
-- **Agent chat.** Type what you want. The server runs **Claude Code** (`claude -p …`) inside the project
-  folder with a skill that teaches it the format (`skills/videditor/SKILL.md`). You see every file it
+- **Agent chat.** Type what you want. The server runs **Claude Code** (`claude -p …`) or, for a ChatGPT
+  account, **Codex** (`codex exec …`) inside the project folder with a skill that teaches it the format
+  (`skills/videditor/SKILL.md`). The picker under the message box says which; see [Claude or ChatGPT](#claude-or-chatgpt). You see every file it
   edits as it works; the preview reloads live. Click an element in the preview to talk about it
   ("About `#title`: make it bigger").
 - **Run-through.** Press Run-through (R): the video plays from the start and you just talk, drawing
@@ -95,13 +96,14 @@ subscription. No accounts, no credits.
 - Each note records which clips were on screen. Versions, side-by-side / wipe **compare**, open/done,
   threads, tags, reference images.
 - The **Send** menu hands the open notes to the agent, copies a brief for any other agent, copies the
-  link, or shows the file in Finder. **Copy prompt** builds a brief for any agent. The **MCP server** (`mcp.mjs`) lets Claude Code read
+  link, or shows the file in Finder. **Copy prompt** builds a brief for any agent. The **MCP server** (`mcp.mjs`) lets Claude Code or Codex read
   feedback, fetch annotated frames, post replies, **render the next version** and wait for new notes.
 
 ## Install (command line, for now)
 
 ChopChop runs on your Mac and opens in your browser. One command installs it (Node, ffmpeg, Chrome and
-Claude Code if missing; needs Homebrew). No GitHub account needed: the repository is public.
+Claude Code if missing; needs Homebrew). No GitHub account needed: the repository is public. To edit with a
+ChatGPT account instead, put `CHOPCHOP_AGENT=chatgpt` in front of `bash` (it installs Codex; `both` installs the two).
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/avi-ashkenazi-deel/avideos-releases/Videditor/videditor/install.sh | bash
@@ -118,15 +120,15 @@ It downloads only ChopChop's folder to `~/.chopchop` and adds the **`chopchop`**
 | `chopchop logs` | the last lines of the log |
 
 Your videos, renders and notes live in **`~/ChopChop`**; updates never touch it. Run `claude` once to sign in to
-Claude Code. Everything you push to the `Videditor` branch reaches people the next time they run `chopchop`.
+Claude Code, or `codex login` to sign in with ChatGPT. Everything you push to the `Videditor` branch reaches people the next time they run `chopchop`.
 
 ## Mac app (later: download, drag to Applications, updates itself)
 
 ChopChop ships as a Mac app: download, drag to Applications, open. It runs in its own window and carries
 everything it needs: its own engine, ffmpeg, a headless Chrome for rendering, and whisper for turning voice
 notes into text on the Mac (voice never leaves the machine). The one thing people install themselves is
-**Claude Code** (`npm i -g @anthropic-ai/claude-code`, then `claude` once to sign in), because the agent
-runs on their own account. Their videos, renders and notes live in **`~/ChopChop`**; updates never touch it.
+the agent, because it runs on their own account: **Claude Code** (`npm i -g @anthropic-ai/claude-code`, then
+`claude` once to sign in) or, for ChatGPT, **Codex** (`npm i -g @openai/codex`, then `codex login`). Their videos, renders and notes live in **`~/ChopChop`**; updates never touch it.
 
 **Updates.** The app checks for a new version when it opens and every few hours, downloads it in the
 background, checks its checksum (and, on signed builds, that it is signed by the same developer), then shows
@@ -163,7 +165,8 @@ Your own checkout stays a developer copy (browser at localhost:8787, `git pull` 
 
 ## Run it
 
-Requirements: Node 22+, ffmpeg, Google Chrome (or Edge), Claude Code (`npm i -g @anthropic-ai/claude-code`).
+Requirements: Node 22+, ffmpeg, Google Chrome (or Edge), and an agent: Claude Code
+(`npm i -g @anthropic-ai/claude-code`) or Codex for ChatGPT (`npm i -g @openai/codex`, version 0.115 or newer).
 
 ```bash
 cd videditor
@@ -175,7 +178,8 @@ The first start creates a demo project and renders it (a few seconds). Open it i
 title on the timeline, ask the agent to change something, press **Render**, then open **Review**.
 
 Env: `VIDEDITOR_PORT`, `VIDEDITOR_DATA` (default `videditor/data`), `VIDEDITOR_NO_DEMO=1`,
-`VIDEDITOR_CLAUDE_BIN` (path to the `claude` binary if it is not on PATH).
+`VIDEDITOR_CLAUDE_BIN` and `VIDEDITOR_CODEX_BIN` (path to the `claude` / `codex` binary if it is not on PATH),
+`VIDEDITOR_AGENT` (`claude` or `chatgpt`: the agent for projects where none was picked).
 
 Optional, so the agent can also work from the Review side (answer notes, render):
 
@@ -183,9 +187,31 @@ Optional, so the agent can also work from the Review side (answer notes, render)
 claude mcp add videditor -- node /absolute/path/to/videditor/mcp.mjs
 ```
 
+```bash
+codex mcp add videditor -- node /absolute/path/to/videditor/mcp.mjs
+```
+
+### Claude or ChatGPT
+
+The Studio chat works with either. Each runs on this computer, signed in to your own account.
+
+| | Claude | ChatGPT |
+|---|---|---|
+| Program | Claude Code | Codex (0.115 or newer) |
+| Install | `npm i -g @anthropic-ai/claude-code` | `npm i -g @openai/codex` |
+| Sign in, once | `claude`, then `/login` | `codex login` |
+
+- **Which one a project uses.** The picker under the message box. A project where nothing was picked uses the
+  one that is installed (Claude Code when both are), so a computer with only ChatGPT works without a setting.
+- **A conversation stays with its agent.** Switching the picker starts a new conversation; the files are kept.
+- **What Codex may do.** It can write in the project folder only (its own sandbox), and it can use the network.
+- **Jam** boards are read through Claude Code's connector, so that part needs Claude Code.
+- If a message fails, the error card says what to do, and **Run diagnostics** shows the version, the sign-in and a
+  one-line test of the agent that is picked.
+
 Optional, so the agent can bring files in from Jam (boards, decks and design files):
 
-1. In Jam, open **Connect AI** and copy the Claude Code command it shows.
+1. In Jam, open **Connect AI** and copy the Claude Code command it shows (Jam works with Claude Code, not with Codex).
 2. Run that command in a terminal. It adds Jam to Claude Code for your user, under the name `dugma-jam`.
 3. In Studio, paste a board link in the chat and say what you need, for example "use the hero image from
    this board as the opening shot". The agent lists the board's images and videos, saves the ones you asked
@@ -235,7 +261,7 @@ videditor/
 │   ├── analyze.mjs     media analysis: probe, cuts, keyframes, contact sheet, tempo/beats, MEDIA.md
 │   ├── render.mjs      Chrome + ffmpeg frame-exact renderer
 │   ├── sfx.mjs         the built-in sound effects, made from sine waves and noise (no recordings)
-│   ├── agent.mjs       Claude Code runner (stream-json) and the agent system prompt
+│   ├── agent.mjs       the agent runners (Claude Code; Codex for ChatGPT) and the agent system prompt
 │   ├── prompt.mjs      review brief for agents
 │   ├── store.mjs       JSON-file store (projects, versions, feedback, chat)
 │   └── media.mjs       ffprobe / ffmpeg helpers
@@ -259,8 +285,8 @@ node server.mjs &  node tests/e2e.cjs
 
 ## Limits and next steps
 
-- The agent is Claude Code only for now (your subscription). A direct Claude API mode would be a small
-  addition in `lib/agent.mjs`.
+- The agent is Claude Code or Codex, each on your own subscription. A mode that calls a model API directly
+  with a key would be a small addition in `lib/agent.mjs`.
 - `<video>` clips need a Chrome build with H.264 (your installed Chrome has it; the bundled Playwright
   Chromium does not), which is why the renderer prefers Chrome.
 - Nested compositions (`data-composition-src`) play through an iframe per scene; the nested file should

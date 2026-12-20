@@ -3,6 +3,7 @@
 // feedback, fetch annotated frames, post replies, and register new versions.
 // Zero dependencies: speaks MCP JSON-RPC over newline-delimited stdio.
 //   claude mcp add videditor -- node /path/to/videditor/mcp.mjs
+//   codex mcp add videditor -- node /path/to/videditor/mcp.mjs
 // Env: VIDEDITOR_URL (default http://localhost:8787)
 import readline from 'node:readline';
 import fs from 'node:fs';

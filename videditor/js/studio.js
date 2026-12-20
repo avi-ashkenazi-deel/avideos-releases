@@ -12,6 +12,8 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
   let [project, composition, caps] = await Promise.all([api.project(projectId), api.composition(projectId).catch(() => null), api.capabilities().catch(() => ({}))]);
   if (!project.dir) { root.replaceChildren(h('div.empty', h('h2', 'This project has no composition'), h('p.muted', 'It was created for review only. Make a new video to use Studio.'), btn('Back', { onClick: () => navigate(`#/p/${project.id}`) }))); return; }
   let selected = null; let agentJob = null;
+  // The agent this project's chat uses: the one picked for it, else the one the server found installed (Claude Code or ChatGPT).
+  const agentKind = () => project.agent || caps.defaultAgent || 'claude';
 
   // ---------- stage
   const stageWrap = h('div.stage-wrap');
@@ -204,14 +206,14 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
   }
   async function sendNotesToAgent(ids, summary) {
     if (agentJob) { // busy: the server queues it and starts it when the current run finishes
-      try { await api.agent(project.id, '', { author: getAuthor(), fromNotes: ids, agent: project.agent || 'claude' }); await syncChat(); toast('Queued: the agent picks it up when it finishes', 'ok'); } catch (e) { toast(e.message, 'err'); }
+      try { await api.agent(project.id, '', { author: getAuthor(), fromNotes: ids, agent: agentKind() }); await syncChat(); toast('Queued: the agent picks it up when it finishes', 'ok'); } catch (e) { toast(e.message, 'err'); }
       return;
     }
     const live = { role: 'agent', text: '', tools: [], at: new Date().toISOString(), live: true, status: 'reading your note' };
     project.chat.push({ role: 'user', text: `🎙 ${summary || 'Voice note'}`, at: new Date().toISOString(), author: getAuthor() });
     renderChat([...project.chat, live]); setBusy(true);
     try {
-      const { jobId } = await api.agent(project.id, '', { author: getAuthor(), fromNotes: ids, agent: project.agent || 'claude' });
+      const { jobId } = await api.agent(project.id, '', { author: getAuthor(), fromNotes: ids, agent: agentKind() });
       followJob(jobId, live);
     } catch (e) { setBusy(false); live.live = false; live.error = e.message; renderChat([...project.chat, live]); }
   }
@@ -910,7 +912,7 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
   const stopBtn = h('button.roundbtn.stop.hidden', { title: 'Stop the agent', 'aria-label': 'Stop', on: { click: async () => { try { await api.agentCancel(project.id); toast('Stopping…'); } catch (e) { toast(e.message, 'err'); } } } }, svg('stop'));
   const setBusy = (on) => { stopBtn.classList.toggle('hidden', !on); sendBtn.title = on ? 'Queue this message (Enter): it runs when the agent finishes' : 'Send (Enter)'; ta.placeholder = on ? 'Agent is working… type the next request and it will queue' : 'Ask the agent to make or change something…'; };
   const agentSel = h('select.pick', { title: 'Which coding agent edits the composition (runs on this computer, on your own account)', on: { change: async () => { try { project = await api.updateProject(project.id, { agent: agentSel.value }); toast(`Using ${caps.agents?.[agentSel.value]?.label || agentSel.value}`, 'ok'); } catch (e) { toast(e.message, 'err'); } } } },
-    Object.entries(caps.agents || { claude: { label: 'Claude Code', available: caps.claude } }).map(([k, v]) => h('option', { value: k, selected: (project.agent || 'claude') === k }, `${v.label}${v.available ? '' : ' (not installed)'}`)));
+    Object.entries(caps.agents || { claude: { label: 'Claude Code', available: caps.claude } }).map(([k, v]) => h('option', { value: k, selected: agentKind() === k }, `${v.label}${v.available ? '' : ' (not installed)'}`)));
   const fitPick = () => { const cv = fitPick.cv || (fitPick.cv = document.createElement('canvas').getContext('2d')); cv.font = getComputedStyle(agentSel).font || '12px sans-serif'; agentSel.style.width = `${Math.ceil(cv.measureText(agentSel.selectedOptions[0]?.textContent || '').width) + 30}px`; };
   agentSel.addEventListener('change', fitPick); requestAnimationFrame(fitPick);
   const newChatBtn = h('button.pick.iconpick', { title: 'New conversation (the agent forgets this chat; files are kept)', 'aria-label': 'New conversation', on: { click: async () => { if (await modal('Start a new conversation?', h('p.muted', 'The agent forgets this chat. The composition files are kept.'), { actions: [{ label: 'New conversation', cls: 'primary', value: true }] })) { await api.agentReset(project.id); project.chat = []; renderChat([]); } } } }, svg('plus'));
@@ -1006,15 +1008,16 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
     if (atBottom || list.some((m) => m.live)) msgs.scrollTop = msgs.scrollHeight;
   }
   async function runDiagnostics() {
-    const pre = h('pre', 'Running claude --version and a one-line prompt in the project folder… (up to 90s)');
-    const close = modal('Claude Code diagnostics', h('div', h('p.small.muted', 'This is what the ChopChop server sees when it runs Claude Code on this computer. Paste it to whoever is helping you.'), pre), { wide: true, actions: [{ label: 'Copy', icon: 'copy', onClick: async () => { await copyText(pre.textContent); toast('Copied', 'ok'); return false; } }] });
-    try { const d = await api.diagnose(project.id); pre.textContent = JSON.stringify(d, null, 2); } catch (e) { pre.textContent = e.message; }
+    const kind = agentSel.value || agentKind(); const name = caps.agents?.[kind]?.label || 'Claude Code';
+    const pre = h('pre', `Checking the version of ${name} and sending it a one-line prompt in the project folder… (up to 90s)`);
+    const close = modal(`${name} diagnostics`, h('div', h('p.small.muted', `This is what the ChopChop server sees when it runs ${name} on this computer. Paste it to whoever is helping you.`), pre), { wide: true, actions: [{ label: 'Copy', icon: 'copy', onClick: async () => { await copyText(pre.textContent); toast('Copied', 'ok'); return false; } }] });
+    try { const d = await api.diagnose(project.id, kind); pre.textContent = JSON.stringify(d, null, 2); } catch (e) { pre.textContent = e.message; }
     return close;
   }
   async function send() {
     const text = ta.value.trim(); if (!text && !pending.length) return;
-    const kind = agentSel.value || project.agent || 'claude'; const cap = caps.agents?.[kind] || { label: 'Claude Code', available: caps.claude, install: 'npm install -g @anthropic-ai/claude-code' };
-    if (!cap.available) { toast(`${cap.label} was not found on this computer`, 'err'); return msgs.append(h('div.msg.agent', h('div.errcard', `${cap.label} is not installed or not on PATH. Install it with: ${cap.install}   sign in once, then restart the ChopChop server.`))); }
+    const kind = agentSel.value || agentKind(); const cap = caps.agents?.[kind] || { label: 'Claude Code', available: caps.claude, install: 'npm install -g @anthropic-ai/claude-code' };
+    if (!cap.available) { toast(`${cap.label} was not found on this computer`, 'err'); return msgs.append(h('div.msg.agent', h('div.errcard', `${cap.label} is not installed or not on PATH. In a terminal, install it: ${cap.install}   then sign in${cap.signIn ? `: ${cap.signIn}` : ' once'}   and restart ChopChop.${Object.entries(caps.agents || {}).some(([k, v]) => k !== kind && v.available) ? ` Or pick ${Object.entries(caps.agents).filter(([k, v]) => k !== kind && v.available).map(([, v]) => v.label).join(' or ')} under the message box.` : ''}`))); }
     const author = await ensureAuthor();
     const message = ctx._id ? `About the clip #${ctx._id}: ${text}` : text;
     const sent = pending.splice(0); let images;

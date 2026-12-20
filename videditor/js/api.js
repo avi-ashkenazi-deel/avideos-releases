@@ -43,7 +43,7 @@ export const api = {
   renderStop: (id) => req('POST', `/api/projects/${id}/render/stop`, {}),
   transcript: (id, entry) => req('GET', `/api/projects/${id}/transcript${entry ? `?entry=${encodeURIComponent(entry)}` : ''}`),
   transcribeAgain: (id, rel) => req('POST', `/api/projects/${id}/transcribe`, { rel }),
-  diagnose: (projectId) => req('GET', `/api/agent/diagnose${projectId ? `?projectId=${projectId}` : ''}`),
+  diagnose: (projectId, agent) => req('GET', `/api/agent/diagnose?${new URLSearchParams({ ...(projectId ? { projectId } : {}), ...(agent ? { agent } : {}) })}`),
   saveBrand: (id, b) => req('PUT', `/api/projects/${id}/brand`, b),
   composition: (id, t) => req('GET', `/api/projects/${id}/composition${t !== undefined ? `?t=${t}` : ''}`),
   files: (id) => req('GET', `/api/projects/${id}/files`),

@@ -2,7 +2,7 @@
 # ChopChop installer (Mac). Run:
 #   curl -fsSL https://raw.githubusercontent.com/avi-ashkenazi-deel/avideos-releases/Videditor/videditor/install.sh | bash
 #
-# Installs what is missing (Node 22+, ffmpeg, Google Chrome, Claude Code; needs Homebrew), downloads
+# Installs what is missing (Node 22+, ffmpeg, Google Chrome, an agent; needs Homebrew), downloads
 # ChopChop into ~/.chopchop and adds the `chopchop` command. `chopchop` gets the latest version each
 # time it starts. Your videos, renders and notes live in ~/ChopChop and are never touched by updates.
 #
@@ -10,6 +10,8 @@
 #   CHOPCHOP_REPO    git URL to install from   (default https://github.com/avi-ashkenazi-deel/avideos-releases.git)
 #   CHOPCHOP_BRANCH  branch                     (default Videditor)
 #   CHOPCHOP_DIR     where the code goes        (default ~/.chopchop)
+#   CHOPCHOP_AGENT   the agent that edits the video: claude (Claude Code, for a Claude account), chatgpt (Codex,
+#                    for a ChatGPT account), both or none. Default: claude, unless one of the two is installed already
 #   CHOPCHOP_SKIP_DEPS=1   do not check or install tools
 #   CHOPCHOP_NO_START=1    do not start it at the end
 set -euo pipefail
@@ -44,8 +46,21 @@ if [ "${CHOPCHOP_SKIP_DEPS:-}" != "1" ]; then
     if [ -d "/Applications/Google Chrome.app" ] || [ -d "$HOME/Applications/Google Chrome.app" ] || [ -d "/Applications/Microsoft Edge.app" ]; then ok "Chrome found (renders use it)"
     else warn "installing Google Chrome (renders use it)"; brew install --cask google-chrome >/dev/null || warn "could not install Chrome; get it from google.com/chrome"; fi
   fi
-  if ! have claude; then warn "installing Claude Code (the agent)"; npm install -g @anthropic-ai/claude-code >/dev/null 2>&1 || warn "could not install Claude Code; run: npm install -g @anthropic-ai/claude-code"; fi
-  have claude && ok "Claude Code $(claude --version 2>/dev/null | head -1)"
+  # The agent that edits the video. One is enough: Claude Code runs on a Claude account, Codex on a ChatGPT account.
+  want_claude=0; want_codex=0
+  case "${CHOPCHOP_AGENT:-}" in
+    claude) want_claude=1;;
+    chatgpt|codex|openai) want_codex=1;;
+    both) want_claude=1; want_codex=1;;
+    none) ;;
+    "") if ! have claude && ! have codex; then want_claude=1; fi;;
+    *) warn "CHOPCHOP_AGENT=${CHOPCHOP_AGENT} is not claude, chatgpt, both or none: installing Claude Code"; want_claude=1;;
+  esac
+  if [ "$want_claude" = 1 ] && ! have claude; then warn "installing Claude Code (the agent)"; npm install -g @anthropic-ai/claude-code >/dev/null 2>&1 || warn "could not install Claude Code; run: npm install -g @anthropic-ai/claude-code"; fi
+  if [ "$want_codex" = 1 ] && ! have codex; then warn "installing Codex (the agent for a ChatGPT account)"; npm install -g @openai/codex >/dev/null 2>&1 || warn "could not install Codex; run: npm install -g @openai/codex"; fi
+  if have claude; then ok "Claude Code $(claude --version 2>/dev/null | head -1)"; fi
+  if have codex; then ok "Codex $(codex --version 2>/dev/null | head -1) (for ChatGPT)"; fi
+  if ! have claude && ! have codex; then warn "no agent is installed: the Studio chat needs Claude Code or Codex"; fi
 else ok "skipped (CHOPCHOP_SKIP_DEPS=1)"; fi
 
 step "2/3  ChopChop"
@@ -77,5 +92,6 @@ esac
 
 printf "\n${g}${b}ChopChop is installed.${n}\n"
 printf "  Start it any time with ${b}chopchop${n} (it gets the latest version first). Stop with ${b}chopchop stop${n}.\n"
-have claude && printf "  First time: run ${b}claude${n} once in Terminal to sign in to Claude Code.\n"
+if have claude; then printf "  First time: run ${b}claude${n} once in Terminal to sign in to Claude Code.\n"; fi
+if have codex; then printf "  To edit with ChatGPT: run ${b}codex login${n} once in Terminal to sign in.\n"; fi
 if [ "${CHOPCHOP_NO_START:-}" != "1" ]; then echo; "$APP/bin/chopchop" start --no-update; fi

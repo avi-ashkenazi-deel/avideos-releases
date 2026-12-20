@@ -22,7 +22,7 @@ import { engineInfo, transcribeFile, readCached, writeCached, mapToComposition, 
 import { readVisuals, makeStrip, makeWave } from './lib/visuals.mjs';
 import { revealFile } from './lib/reveal.mjs';
 import { ensureSfxKit, sfxCatalog, sfxNames, sfxRel } from './lib/sfx.mjs';
-import { runAgent, AGENTS, systemPrompt, diagnoseClaude, connectors } from './lib/agent.mjs';
+import { runAgent, AGENTS, isAgent, pickAgent, systemPrompt, diagnose, connectors } from './lib/agent.mjs';
 import { trackBuild } from './lib/build.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -461,6 +461,9 @@ function ensureProjectFiles(prj) {
 }
 function findBin(name) { if (name.includes('/')) return fs.existsSync(name); return (process.env.PATH || '').split(path.delimiter).some((d) => fs.existsSync(path.join(d, name)) || fs.existsSync(path.join(d, name + '.cmd'))); }
 const CLAUDE_BIN = process.env.VIDEDITOR_CLAUDE_BIN || 'claude';
+// The agent a project's chat uses: the one picked for it, else the first one installed on this computer.
+const hasAgent = (kind) => findBin(AGENTS[kind].bin());
+const agentOf = (prj) => pickAgent(prj?.agent, hasAgent);
 
 function seedDemo() {
   if (process.env.VIDEDITOR_NO_DEMO || store.db.projects.length) return;
@@ -516,7 +519,7 @@ async function api(req, res, url) {
       const b = await readJson(req); const patch = {};
       if (b.name) patch.name = String(b.name).slice(0, 120);
       if (b.tags) patch.tags = b.tags;
-      if (b.agent && AGENTS[b.agent] && b.agent !== prj.agent) { patch.agent = b.agent; patch.agentSessionId = null; }
+      if (isAgent(b.agent) && b.agent !== prj.agent) { patch.agent = b.agent; patch.agentSessionId = null; }
       if ('autoRender' in b) patch.autoRender = !!b.autoRender;
       if ('revealOnRender' in b) patch.revealOnRender = !!b.revealOnRender;
       if ('dir' in b) { if (b.dir) { const d = detectProject(b.dir); if (!d.ok) return err(res, 400, d.reason); patch.dir = d.dir; } else patch.dir = null; }
@@ -708,16 +711,17 @@ async function api(req, res, url) {
   }
   if ((x = m(/^\/api\/projects\/([^/]+)\/chat$/)) && req.method === 'GET') {
     const prj = store.project(x[1]); if (!prj) return err(res, 404, 'Project not found');
-    return send(res, 200, { chat: prj.chat || [], running: agents.get(prj.id)?.jobId || null, queued: (agentQueues.get(prj.id) || []).length, sessionId: prj.agentSessionId || null, claude: findBin(CLAUDE_BIN), agent: prj.agent || 'claude' });
+    return send(res, 200, { chat: prj.chat || [], running: agents.get(prj.id)?.jobId || null, queued: (agentQueues.get(prj.id) || []).length, sessionId: prj.agentSessionId || null, claude: findBin(CLAUDE_BIN), agent: agentOf(prj) });
   }
   if ((x = m(/^\/api\/projects\/([^/]+)\/agent$/)) && req.method === 'POST') {
-    // The Studio chat: hands the message to Claude Code running in the project folder.
+    // The Studio chat: hands the message to the agent (Claude Code, or ChatGPT through Codex) running in the project folder.
     const prj = store.project(x[1]); if (!prj) return err(res, 404, 'Project not found');
     if (!prj.dir) return err(res, 400, 'Project has no composition folder');
     const b = await readJson(req);
-    if (b.agent && AGENTS[b.agent] && b.agent !== prj.agent) { prj.agent = b.agent; prj.agentSessionId = null; store.save(); }
-    const kind = AGENTS[prj.agent] ? prj.agent : 'claude';
-    if (!findBin(AGENTS[kind].bin())) return err(res, 501, `${AGENTS[kind].label} was not found on PATH (looked for "${AGENTS[kind].bin()}"). Install it with: ${AGENTS[kind].install}`);
+    // A conversation belongs to the agent it started with: another agent starts its own.
+    if (isAgent(b.agent) && b.agent !== prj.agent) { if (prj.agent || b.agent !== agentOf(prj)) prj.agentSessionId = null; prj.agent = b.agent; store.save(); }
+    const kind = agentOf(prj);
+    if (!hasAgent(kind)) return err(res, 501, `${AGENTS[kind].label} was not found on PATH (looked for "${AGENTS[kind].bin()}"). Install it with: ${AGENTS[kind].install}   then sign in: ${AGENTS[kind].signIn}`);
     let message = String(b.message || '').trim().slice(0, 20000);
     let noteIds = [];
     if (b.fromFeedback || b.fromNotes) {
@@ -728,13 +732,13 @@ async function api(req, res, url) {
       else { version = store.version(b.fromFeedback) || store.latestVersion(prj.id); if (!version) return err(res, 400, 'No version to take feedback from'); notes = store.feedback({ versionId: version.id }); if (!notes.some((f) => !f.replyTo && f.status !== 'done')) return err(res, 400, 'No open notes on this version'); }
       noteIds = notes.filter((f) => !f.replyTo && f.status !== 'done').map((f) => f.id);
       const brief = buildPrompt({ project: prj, version, feedback: notes, composition: parseProject(prj.dir, entryOf(prj)), baseUrl: baseUrl(req), dataDir: DATA });
-      message = `Apply the review feedback below to the composition in this folder. Open the annotated frames (Read the image files) to see what each note points at. Change only what the notes ask for, keep everything else as it is, and follow MOTION.md. Do not render. When done, list what you changed per note (clip id, attribute, from → to).${b.message ? `\n\nExtra instruction from the reviewer: ${String(b.message).trim()}` : ''}\n\n${brief}`.slice(0, 60000);
+      message = `Apply the review feedback below to the composition in this folder. Open the annotated frames (${kind === 'codex' ? 'they are image files: look at each one' : 'Read the image files'}) to see what each note points at. Change only what the notes ask for, keep everything else as it is, and follow MOTION.md. Do not render. When done, list what you changed per note (clip id, attribute, from → to).${b.message ? `\n\nExtra instruction from the reviewer: ${String(b.message).trim()}` : ''}\n\n${brief}`.slice(0, 60000);
     }
     // Images pasted, dropped or picked in the chat: saved into the project so the agent can open them and use them.
     let images = [];
     try { images = saveChatImages(prj, b.images); } catch (e) { return err(res, 400, e.message); }
     const typed = message;
-    if (images.length) message = `${message || `Look at the attached image${images.length > 1 ? 's' : ''}.`}\n\n${chatImagesNote(images)}`;
+    if (images.length) message = `${message || `Look at the attached image${images.length > 1 ? 's' : ''}.`}\n\n${chatImagesNote(images, kind)}`;
     if (!message) return err(res, 400, 'message is required');
     // The chat shows a short line for note handoffs; the full brief goes only to the agent.
     let shown = images.length ? typed : message;
@@ -746,12 +750,12 @@ async function api(req, res, url) {
     if (agents.has(prj.id)) {
       const q = agentQueues.get(prj.id) || []; agentQueues.set(prj.id, q);
       userLine.queued = true; userLine.queueId = store.id('q');
-      q.push({ queueId: userLine.queueId, message, shown, fresh: !!b.fresh, kind, noteIds });
+      q.push({ queueId: userLine.queueId, message, shown, fresh: !!b.fresh, kind, noteIds, images });
       prj.chat.push(userLine); store.save();
       return send(res, 202, { queued: true, queueId: userLine.queueId, position: q.length, running: agents.get(prj.id)?.jobId || null, images });
     }
     prj.chat.push(userLine); store.save();
-    const job = startAgentRun(prj, { message, shown, fresh: !!b.fresh, kind, noteIds });
+    const job = startAgentRun(prj, { message, shown, fresh: !!b.fresh, kind, noteIds, images });
     return send(res, 202, { jobId: job.id, images });
   }
   if ((x = m(/^\/api\/projects\/([^/]+)\/agent\/queue\/([^/]+)$/)) && req.method === 'DELETE') {
@@ -874,14 +878,14 @@ async function api(req, res, url) {
     if (req.method === 'DELETE') { store.removeFeedback(f.id); return send(res, 200, { ok: true }); }
   }
   if (p === '/api/projects/detect' || p === '/api/hyperframes/detect') return send(res, 200, detectProject(q.path));
-  if (p === '/api/agent/diagnose') { const prj = q.projectId ? store.project(q.projectId) : null; return send(res, 200, diagnoseClaude(prj?.dir || ROOT)); }
+  if (p === '/api/agent/diagnose') { const prj = q.projectId ? store.project(q.projectId) : null; return send(res, 200, diagnose(isAgent(q.agent) ? q.agent : agentOf(prj), prj?.dir || ROOT)); }
   // Local speech-to-text for voice notes (the Mac app bundles whisper; voice never leaves the machine).
   if (p === '/api/transcribe' && req.method === 'POST') {
     const b = await readJson(req, 60 * 1024 * 1024);
     if (!canTranscribe()) return err(res, 501, 'Transcription is not available here (no whisper).');
     try { return send(res, 200, await transcribe(b.audio)); } catch (e) { return err(res, 500, e.message); }
   }
-  if (p === '/api/capabilities') return send(res, 200, { transcribe: canTranscribe(), ffmpeg: FFMPEG, playwright: !!loadPlaywright(), claude: findBin(CLAUDE_BIN), encoders: ENCODERS, formats: availableFormats(ENCODERS), defaultFormat: DEFAULT_FORMAT, agents: Object.fromEntries(Object.entries(AGENTS).map(([k, v]) => [k, { label: v.label, available: findBin(v.bin()), install: v.install }])) });
+  if (p === '/api/capabilities') return send(res, 200, { transcribe: canTranscribe(), ffmpeg: FFMPEG, playwright: !!loadPlaywright(), claude: findBin(CLAUDE_BIN), encoders: ENCODERS, formats: availableFormats(ENCODERS), defaultFormat: DEFAULT_FORMAT, defaultAgent: agentOf(null), agents: Object.fromEntries(Object.entries(AGENTS).map(([k, v]) => [k, { label: v.label, account: v.account, available: findBin(v.bin()), install: v.install, signIn: v.signIn }])) });
   if (p === '/api/build') return send(res, 200, { version: appVersion(), started: STARTED, ...buildInfo() });
   if (p === '/api/guide') return send(res, 200, GUIDE, { 'Content-Type': 'text/markdown; charset=utf-8' });
   return err(res, 404, `No route ${req.method} ${p}`);
@@ -965,10 +969,11 @@ function saveChatImages(prj, list) {
 // The Mac app has its own updater; a git checkout is watched so the page can say when it is out of date.
 const buildInfo = PACKAGED ? () => ({}) : trackBuild(ROOT);
 const STARTED = new Date().toISOString();
-const chatImagesNote = (images) => `Images attached to this message (saved in the project folder; open each one with the Read tool before you answer):\n${images.map((p) => `- ${p}`).join('\n')}\nThey may be a reference or feedback (for example a screenshot of what to change), or something to put in the video: the message says which. To put one in the video, use its path as the src.`;
+// Claude Code opens the files itself; Codex is handed the pictures with the message (runCodex) and gets the paths to use them.
+const chatImagesNote = (images, kind = 'claude') => `Images attached to this message (${kind === 'codex' ? 'you can see them; they are also saved in the project folder' : 'saved in the project folder; open each one with the Read tool before you answer'}):\n${images.map((p) => `- ${p}`).join('\n')}\nThey may be a reference or feedback (for example a screenshot of what to change), or something to put in the video: the message says which. To put one in the video, use its path as the src.`;
 // ---- agent runs. One at a time per project; messages sent meanwhile wait in agentQueues and start in order.
 const agentQueues = new Map(); // projectId -> [{ queueId, message, shown, fresh, kind }]
-function startAgentRun(prj, { message, shown, fresh = false, kind = 'claude', noteIds = [] }) {
+function startAgentRun(prj, { message, shown, fresh = false, kind = 'claude', noteIds = [], images = [] }) {
     const b = { fresh };
     const job = newJob('agent');
     const entry = { role: 'agent', text: '', tools: [], at: new Date().toISOString() };
@@ -978,6 +983,8 @@ function startAgentRun(prj, { message, shown, fresh = false, kind = 'claude', no
     snapshot(prj.dir, activeEntry, 'before agent run', 'you');
     writeTranscriptFiles(prj); // the composition may have changed since the last run
     const system = systemPrompt({ dir: prj.dir, composition: parseProject(prj.dir, activeEntry), files: listFiles(prj.dir).filter((f) => !KIT_FILES.has(f.path)) /* the agent's instructions already list the sound effects */, assetsDir: prj.assetsDir || null, entry: activeEntry, variants: listVariants(prj.dir).map((v) => v.entry), connected: kind === 'codex' ? null : connectors() });
+    // Codex keeps the instructions a conversation started with, so a later message says what may be different by now.
+    const resumeNote = `(From ChopChop: since your last turn the person may have changed the composition by hand, and files may have been added or removed. The active composition file is ${activeEntry}: read it again before you change it.)`;
     const handle = { jobId: job.id, kill: null };
     agents.set(prj.id, handle);
     const onEvent = (ev) => {
@@ -988,13 +995,13 @@ function startAgentRun(prj, { message, shown, fresh = false, kind = 'claude', no
     };
     (async () => {
       const resumeId = b.fresh ? null : prj.agentSessionId || null;
-      let run = runAgent(kind, { dir: prj.dir, prompt: message, system, sessionId: resumeId, onEvent }); handle.kill = run.kill;
+      let run = runAgent(kind, { dir: prj.dir, prompt: message, system, sessionId: resumeId, images, resumeNote, onEvent }); handle.kill = run.kill;
       let out = await run;
       if (out.error && resumeId && !handle.cancelled) {
         // The stored conversation could not be resumed (or died): start a fresh one instead of failing forever.
         job.push({ type: 'status', message: 'Previous conversation could not be resumed; starting a fresh one' });
         entry.text = ''; entry.tools = [];
-        run = runAgent(kind, { dir: prj.dir, prompt: message, system, sessionId: null, onEvent }); handle.kill = run.kill;
+        run = runAgent(kind, { dir: prj.dir, prompt: message, system, sessionId: null, images, onEvent }); handle.kill = run.kill;
         out = await run;
       }
       const p = store.project(prj.id);
@@ -1051,5 +1058,5 @@ let listenTries = 0;
 server.on('error', (e) => { if (e.code === 'EADDRINUSE' && ++listenTries < 40) { setTimeout(() => server.listen(PORT), 250); return; } console.error(`[videditor] could not listen on port ${PORT}: ${e.message}`); process.exit(1); });
 server.listen(PORT, () => {
   console.log(`[videditor] v${appVersion()} http://localhost:${PORT}  home: ${HOME}`);
-  console.log(`[videditor] ffmpeg: ${FFMPEG ? 'yes' : 'NO (install ffmpeg)'}  renderer: ${loadPlaywright() ? 'yes' : 'NO (run npm install in videditor/)'}  claude code: ${findBin(CLAUDE_BIN) ? 'yes' : 'NO (install Claude Code for the Studio chat)'}`);
+  console.log(`[videditor] ffmpeg: ${FFMPEG ? 'yes' : 'NO (install ffmpeg)'}  renderer: ${loadPlaywright() ? 'yes' : 'NO (run npm install in videditor/)'}  agent: ${Object.keys(AGENTS).filter(hasAgent).map((k) => AGENTS[k].label).join(', ') || 'NO (install Claude Code, or Codex for ChatGPT, for the Studio chat)'}`);
 });

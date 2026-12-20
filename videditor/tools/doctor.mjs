@@ -24,13 +24,13 @@ const j = async (p, init) => { const r = await fetch(BASE + p, init); const t = 
   if (!project) { log(`! No project ${name ? `named "${name}"` : 'found'}. Projects: ${state.projects.map((p) => p.name).join(', ')}`); process.exit(1); }
   log(`project: ${project.name} (${project.id}) dir=${project.dir} assets=${project.assetsDir || '-'} versions=${project.versions.length}`);
   const chat = (await j(`/api/projects/${project.id}/chat`)).body;
-  log(`chat: ${chat.chat?.length ?? '?'} entries, running=${chat.running}, session=${chat.sessionId}, claude=${chat.claude}`);
+  log(`chat: ${chat.chat?.length ?? '?'} entries, running=${chat.running}, session=${chat.sessionId}, agent=${chat.agent}`);
   if (chat.chat?.length) for (const m of chat.chat.slice(-4)) log(`  [${m.role}] ${(m.text || '').slice(0, 120).replace(/\n/g, ' ')}${m.error ? `  ERROR: ${m.error.slice(0, 300).replace(/\n/g, ' ')}` : ''}`);
   if (chat.running) { log('! An agent run is still marked as running; cancelling it.'); log('  cancel →', (await j(`/api/projects/${project.id}/agent/cancel`, { method: 'POST' })).body); }
 
-  log('\n## 1. Claude Code smoke test from the server');
+  log(`\n## 1. Smoke test of the agent from the server (${chat.agent === 'codex' ? 'ChatGPT through Codex' : 'Claude Code'})`);
   const diag = (await j(`/api/agent/diagnose?projectId=${project.id}`)).body;
-  log(`claude: ${diag.bin} version=${diag.version?.stdout || diag.version?.error} test exit=${diag.test?.code} result=${JSON.stringify(diag.test?.result)}`);
+  log(`${diag.agent || 'agent'}: ${diag.bin}${diag.signedIn ? ` signed in=${JSON.stringify(diag.signedIn.stdout || diag.signedIn.stderr)}` : ''} version=${diag.version?.stdout || diag.version?.error} test exit=${diag.test?.code} result=${JSON.stringify(diag.test?.result)}`);
   if (diag.test?.stderr) log('stderr:', diag.test.stderr.slice(-600));
   if (diag.test?.code !== 0 && diag.test?.stdout) log('stdout:', diag.test.stdout.slice(-600));
 
