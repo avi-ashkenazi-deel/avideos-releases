@@ -205,6 +205,17 @@ async function cleanup() {
   await page.keyboard.press('Control+z'); await page.waitForFunction((id) => !document.querySelector(`.tclip[data-id="${id}-2"]`), added.id, { timeout: 10000 });
   cut = await pieces(); assert.ok(cut.length === 1 && Math.abs(cut[0][2] - fx.seconds) < 0.002, 'a second undo made it one clip again');
   console.log('scissors ok');
+  // A gap: the empty space before a clip is selected with a click and closed with Delete; ⌘Z opens it again.
+  const startOf = async () => (await (await fetch(`${BASE}/api/projects/${sp.id}/composition`)).json()).clips.find((c) => c.id === added.id).start;
+  const gapBox = () => page.evaluate((id) => { const g = document.querySelector(`.tclip[data-id="${id}"]`).parentElement.querySelector('.tgap'); if (!g) return null; const r = g.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, added.id);
+  assert.equal(await startOf(), 1); const gb = await gapBox(); assert.ok(gb, 'the row has a gap before the sound');
+  await page.mouse.move(gb.x, gb.y); await page.mouse.down(); await page.waitForTimeout(120); await page.mouse.up();
+  await page.waitForSelector('.tl .tgap.sel', { timeout: 3000 }); assert.equal(await page.$('.tl .tclip.sel'), null, 'a gap is selected, not a clip');
+  assert.match(await page.textContent('.tl .tlinfo'), /^Gap 0:00\.00 – 0:01\.00 · 1\.00 s · Delete closes it$/, 'the strip says what is selected');
+  await page.keyboard.press('Delete'); await page.waitForFunction((id) => document.querySelector(`.tclip[data-id="${id}"]`)?.dataset.start === '0', added.id, { timeout: 10000 });
+  assert.equal(await startOf(), 0, 'the sound moved to where the gap began'); assert.equal(await gapBox(), null, 'the gap is gone'); assert.equal(await page.$('.tl .tgap.sel'), null);
+  await page.keyboard.press('Control+z'); await page.waitForFunction((id) => document.querySelector(`.tclip[data-id="${id}"]`)?.dataset.start === '1', added.id, { timeout: 10000 }); assert.equal(await startOf(), 1, 'undo opened the gap again');
+  console.log('gap ok');
 
   // Footage reaches the preview a part at a time: "the rest of the file" is answered with the next megabyte, and
   // the browser asks for more when it needs it. A render page is answered to the end of the file, as before.

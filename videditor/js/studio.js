@@ -120,7 +120,7 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
   setRowMode(rowMode, true);
   // One line in a strip under the tracks: the shortcuts, or what is under the pointer (which clip, from when to when,
   // or where the scissors would cut). Nothing is drawn over the tracks, where it would cover the sound it describes.
-  const TL_HINT = 'drag = move · edge = trim · B = scissors · S = cut at playhead · ? = all shortcuts';
+  const TL_HINT = 'drag = move · edge = trim · B = scissors · S = cut at playhead · click a gap, then Delete = close it · ? = all shortcuts';
   const tlInfo = h('span.tlinfo', TL_HINT);
   const sayInfo = (text) => { const t = text || TL_HINT; if (tlInfo.textContent !== t) tlInfo.textContent = t; tlInfo.classList.toggle('on', !!text); };
   const transport = h('div.transport', playBtn, btn('', { icon: 'stepBack', cls: 'icon ghost', title: 'Back one frame (←)', onClick: () => step(-1) }), btn('', { icon: 'stepFwd', cls: 'icon ghost', title: 'Forward one frame (→)', onClick: () => step(1) }), timeEl,
@@ -317,8 +317,22 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
       layout = [...group(clips.filter((c) => !isPic(c) && !isSound(c)), 'Graphics', 10), ...group(clips.filter(isPic), 'Video', 4), ...group(clips.filter(isSound), 'Sound', 4)];
       if (!layout.length) layout.push({ clips: [], name: '' });
     }
+    // The empty stretches of a row: before each clip that starts after everything earlier on the row has ended.
+    // One can be selected with a click and closed with Delete, which moves the rest of the row earlier.
+    const halfFrame = 0.5 / (stage.fps || 30); let gapAgain = null;
     tracksEl.replaceChildren(...layout.map((row) => {
       const area = h('div.tarea');
+      let edge = 0; const inOrder = [...row.clips].sort((x, y) => x.start - y.start);
+      inOrder.forEach((c, i) => {
+        if (c.start > edge + halfFrame) {
+          const g = { from: edge, to: c.start, next: c.id || '', ids: inOrder.slice(i).map((x) => x.id || '') };
+          const on = !!selGap && selGap.next === g.next && Math.abs(selGap.from - g.from) < 1e-3 && Math.abs(selGap.to - g.to) < 1e-3; if (on) gapAgain = g;
+          const ge = h('div.tgap', { class: `tgap ${on ? 'sel' : ''}`, style: { left: `${g.from * pps}px`, width: `${(g.to - g.from) * pps}px` } });
+          gapOf.set(ge, g); ge.addEventListener('pointerdown', (e) => { if (e.button === 0) selectGap(g); });
+          area.append(ge);
+        }
+        edge = Math.max(edge, endOf(c));
+      });
       for (const c of row.clips) {
         const d = c.duration ?? (dur - c.start);
         const el = h('div.tclip', { class: `tclip ${c.tag === 'video' || c.tag === 'img' ? 'media' : c.tag === 'audio' ? 'audio' : ''} ${c.id && c.id === selected ? 'sel' : ''}`, 'data-id': c.id || '', 'data-start': c.start, 'data-end': c.start + d, style: { left: `${c.start * pps}px`, width: `${Math.max(14, d * pps)}px` } }, h('span.lh'), h('span.lbl', c.id ? `#${c.id}` : c.tag, c.text ? ` “${c.text}”` : ''), h('span.rh'));
@@ -330,11 +344,13 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
       const size = row.clips.some((c) => c.tag === 'video' || c.tag === 'img') ? 'tall' : row.clips.some((c) => c.tag === 'audio') ? 'mid' : '';
       return h('div.trow', { class: `trow ${row.sub ? 'sub' : ''} ${size || (row.slim ? 'slim' : '')}` }, h('div.tname', row.name), area);
     }));
+    selGap = gapAgain; // a gap that is no longer there is no longer selected
     drawNotes(); drawPlayhead(); schedulePaint();
   }
 
   // ---------- pictures in clips: a filmstrip for video, loudness for sound (made by the server in the background)
   const clipOf = new WeakMap(); // timeline element -> clip
+  const gapOf = new WeakMap(); let selGap = null; // timeline element -> gap; the gap that is selected
   let visuals = {}; let visTimer = null; const sprites = new Map(); const waves = new Map();
   async function loadVisuals() {
     clearTimeout(visTimer);
@@ -555,7 +571,8 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
   const tc = (t) => fmtTime(t, { frames: true, fps: stage.fps });
   tracksEl.addEventListener('pointermove', (ev) => {
     if (dragState) return; // the drag writes its own line
-    const el = ev.target.closest?.('.tclip'); const c = el && clipOf.get(el);
+    const el = ev.target.closest?.('.tclip'); const c = el && clipOf.get(el); const g = !c && gapOf.get(ev.target.closest?.('.tgap'));
+    if (g) { cutLine.classList.add('hidden'); return sayInfo(`${gapLine(g)} · ${selGap === g ? 'Delete closes it' : 'click to select it, then Delete closes it'}`); }
     if (!c) { cutLine.classList.add('hidden'); return sayInfo(''); }
     const d = c.duration ?? ((stage.duration || composition?.duration || 5) - c.start); const name = c.id ? '#' + c.id : c.tag;
     if (!cutOn || !canCut(c) || !c.id) { cutLine.classList.add('hidden'); return sayInfo(`${name} ${tc(c.start)} – ${tc(c.start + d)} · layer ${c.track ?? 0}${c.text ? ` “${c.text}”` : ''}`); }
@@ -590,6 +607,22 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
     const c = (composition?.clips || []).find((x) => x.id === selected && x.depth === 0); if (!c || cutting) return;
     cutting = true;
     try { const r = await api.removeClip(project.id, c.id); selectClip(null); applied(r, `removing #${c.id}`); sayEdit(`Removed #${c.id}`); }
+    catch (err) { toast(err.message, 'err'); } finally { cutting = false; }
+  }
+  // The empty space between two clips: a click selects it, Delete closes it. Every clip after it on that row moves
+  // earlier by its length, so the row keeps its order and its other gaps; the other rows stay where they are.
+  const gapLine = (g) => `Gap ${tc(g.from)} – ${tc(g.to)} · ${(g.to - g.from).toFixed(2)} s`;
+  function selectGap(g) {
+    if (selected) selectClip(null);
+    selGap = g; for (const el of tracksEl.querySelectorAll('.tgap')) el.classList.toggle('sel', gapOf.get(el) === g);
+    sayInfo(`${gapLine(g)} · Delete closes it`);
+  }
+  async function closeGap() {
+    const g = selGap; if (!g || cutting) return;
+    if (g.ids.some((id) => !id)) return toast('A clip after this gap has no id. Give it one to move it from the timeline.', 'err');
+    const length = Math.round((g.to - g.from) * 1000) / 1000;
+    cutting = true;
+    try { const r = await api.closeGap(project.id, g.ids, length); selGap = null; sayInfo(''); applied(r, 'closing the gap'); sayEdit(`Closed a gap of ${length.toFixed(2)} s. ${g.ids.length === 1 ? `#${g.ids[0]} moved` : `${g.ids.length} clips moved`} earlier.`); }
     catch (err) { toast(err.message, 'err'); } finally { cutting = false; }
   }
   // , and . move the selected clip by a frame (Shift: ten), for placing a sound exactly.
@@ -894,6 +927,7 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
   renderVariants();
 
   function selectClip(id, { fromStage = false } = {}) {
+    if (selGap) { selGap = null; for (const el of tracksEl.querySelectorAll('.tgap.sel')) el.classList.remove('sel'); } // a clip or a gap, not both
     selected = id || null;
     if (!fromStage) stage.select(selected);
     tracksEl.querySelectorAll('.tclip').forEach((el) => el.classList.toggle('sel', !!selected && el.dataset.id === selected));
@@ -1167,9 +1201,10 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
     if (e.metaKey || e.ctrlKey) return;
     if (k === 'b') return setCut(!cutOn); if (k === 's') return cutAtPlayhead();
     if (e.code === 'Comma' || e.code === 'Period') { e.preventDefault(); return nudge((e.code === 'Comma' ? -1 : 1) * (e.shiftKey ? 10 : 1)); }
+    if ((e.key === 'Delete' || e.key === 'Backspace') && selGap) { e.preventDefault(); return closeGap(); }
     if ((e.key === 'Delete' || e.key === 'Backspace') && selected) { e.preventDefault(); return removeSelected(); }
-    if (e.key === '?' || (e.key === '/' && e.shiftKey)) return shortcutsSheet('Studio shortcuts', [['Space', 'Play / pause'], ['← →', 'One frame back / forward'], ['Shift+← →', 'One second'], ['Home', 'Go to start'], ['D', 'Draw on the preview'], ['R', 'Run-through: play, talk and draw as it runs; everything goes to the agent at the end'], ['Z', 'Undo last stroke'], ['Esc', 'Deselect / stop drawing / put the scissors away'], ['B', 'Scissors: click a clip to cut it in two'], ['S', 'Cut at the playhead (the selected clip, or the one clip under it)'], [', .', 'Move the selected clip one frame earlier / later (Shift: ten frames)'], ['Delete', 'Remove the selected clip'], ['⌘Z', 'Undo the last edit made on the timeline'], ['N', 'Snapping on / off (hold Option while dragging to switch it once)'], ['I / O', 'Set in / out point (render range)'], ['Shift+I', 'Clear in / out'], ['+ −', 'Zoom timeline'], ['0', 'Fit timeline'], ['⌘ wheel', 'Zoom timeline around the cursor'], ['Enter', 'Send to the agent (in the chat box)'], ['Shift+Enter', 'New line in the chat box'], ['Enter', 'Confirm a dialog'], ['?', 'This sheet']]);
-    if (k === 'c') { e.preventDefault(); ta.focus(); return; } if (k === 'd') return setNoteTool(N.tool === 'pen' ? null : 'pen'); if (k === 'n') return setSnap(!snapOn); if (k === 'r') return toggleRun(); if (k === 'i' && e.shiftKey) return clearIO(); if (k === 'i') { setIO('in', Math.round(stage.time * 100) / 100); return toast(`In point ${fmtTime(IO.in)}`, 'ok'); } if (k === 'o') { setIO('out', Math.round(stage.time * 100) / 100); return toast(`Out point ${fmtTime(IO.out)}`, 'ok'); } if (k === 'z') return noteLayer.undo(); if (k === '+' || k === '=') return setZoom(zoom * 1.5); if (k === '-') return setZoom(zoom / 1.5); if (k === '0') return setZoom(1); if (e.code === 'Space') { e.preventDefault(); stage.toggle(); } else if (e.key === 'ArrowLeft') { e.preventDefault(); e.shiftKey ? stage.seek(Math.max(0, stage.time - 1)) : step(-1); } else if (e.key === 'ArrowRight') { e.preventDefault(); e.shiftKey ? stage.seek(Math.min(stage.duration, stage.time + 1)) : step(1); } else if (e.key === 'Home') stage.seek(0); else if (e.key === 'Escape') { if (cutOn) setCut(false); else selectClip(null); } };
+    if (e.key === '?' || (e.key === '/' && e.shiftKey)) return shortcutsSheet('Studio shortcuts', [['Space', 'Play / pause'], ['← →', 'One frame back / forward'], ['Shift+← →', 'One second'], ['Home', 'Go to start'], ['D', 'Draw on the preview'], ['R', 'Run-through: play, talk and draw as it runs; everything goes to the agent at the end'], ['Z', 'Undo last stroke'], ['Esc', 'Deselect a clip or a gap / stop drawing / put the scissors away'], ['B', 'Scissors: click a clip to cut it in two'], ['S', 'Cut at the playhead (the selected clip, or the one clip under it)'], [', .', 'Move the selected clip one frame earlier / later (Shift: ten frames)'], ['Delete', 'Remove the selected clip. With a gap selected (click the empty space between two clips): close it, moving the rest of that row earlier'], ['⌘Z', 'Undo the last edit made on the timeline'], ['N', 'Snapping on / off (hold Option while dragging to switch it once)'], ['I / O', 'Set in / out point (render range)'], ['Shift+I', 'Clear in / out'], ['+ −', 'Zoom timeline'], ['0', 'Fit timeline'], ['⌘ wheel', 'Zoom timeline around the cursor'], ['Enter', 'Send to the agent (in the chat box)'], ['Shift+Enter', 'New line in the chat box'], ['Enter', 'Confirm a dialog'], ['?', 'This sheet']]);
+    if (k === 'c') { e.preventDefault(); ta.focus(); return; } if (k === 'd') return setNoteTool(N.tool === 'pen' ? null : 'pen'); if (k === 'n') return setSnap(!snapOn); if (k === 'r') return toggleRun(); if (k === 'i' && e.shiftKey) return clearIO(); if (k === 'i') { setIO('in', Math.round(stage.time * 100) / 100); return toast(`In point ${fmtTime(IO.in)}`, 'ok'); } if (k === 'o') { setIO('out', Math.round(stage.time * 100) / 100); return toast(`Out point ${fmtTime(IO.out)}`, 'ok'); } if (k === 'z') return noteLayer.undo(); if (k === '+' || k === '=') return setZoom(zoom * 1.5); if (k === '-') return setZoom(zoom / 1.5); if (k === '0') return setZoom(1); if (e.code === 'Space') { e.preventDefault(); stage.toggle(); } else if (e.key === 'ArrowLeft') { e.preventDefault(); e.shiftKey ? stage.seek(Math.max(0, stage.time - 1)) : step(-1); } else if (e.key === 'ArrowRight') { e.preventDefault(); e.shiftKey ? stage.seek(Math.min(stage.duration, stage.time + 1)) : step(1); } else if (e.key === 'Home') stage.seek(0); else if (e.key === 'Escape') { if (cutOn) setCut(false); else selectClip(null); } }; // selectClip(null) also lets go of a selected gap
   document.addEventListener('keydown', key);
   new ResizeObserver(() => { renderTimeline(); }).observe(tlScroll);
   loadNotes();

@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Store } from './lib/store.mjs';
-import { detectProject, parseProject, clipsAt, describeClip, listFiles, updateClip, splitClip, removeClip, updateRoot, createProject, safePath, resolveSrc, readBrand, writeBrand, insertClipHtml, listVariants, createVariant, renameVariant, snapshot, listHistory, restoreSnapshot } from './lib/composition.mjs';
+import { detectProject, parseProject, clipsAt, describeClip, listFiles, updateClip, splitClip, removeClip, shiftClips, updateRoot, createProject, safePath, resolveSrc, readBrand, writeBrand, insertClipHtml, listVariants, createVariant, renameVariant, snapshot, listHistory, restoreSnapshot } from './lib/composition.mjs';
 import { scanMedia, analyzeFile, writeManifest, loadManifest, analysisDirFor, kindOf, probeMedia, ANALYSIS_VERSION } from './lib/analyze.mjs';
 import { hasFfmpeg, probe, hasSound, poster, frameAt, listEncoders } from './lib/media.mjs';
 import { availableFormats, DEFAULT_FORMAT } from './lib/formats.mjs';
@@ -637,6 +637,19 @@ async function api(req, res, url) {
     const r = removeClip(prj.dir, id, entry);
     if (r.error) return err(res, /^No clip/.test(r.error) ? 404 : 400, r.error);
     snapshot(prj.dir, entry, `removed #${id}`, 'you');
+    store.touch(prj.id); store.save();
+    return send(res, 200, { ok: true, ...r, composition: parseProject(prj.dir, entry), undo: was?.file || null });
+  }
+  // Closing a gap on the timeline: the clips after it all move earlier by its length, as one step.
+  if ((x = m(/^\/api\/projects\/([^/]+)\/ripple$/)) && req.method === 'POST') {
+    const prj = store.project(x[1]); if (!prj?.dir) return err(res, 404, 'Project not found');
+    const b = await readJson(req); const entry = entryOf(prj);
+    const ids = Array.isArray(b.ids) ? [...new Set(b.ids.filter((v) => typeof v === 'string' && v))] : []; const by = Number(b.by);
+    if (!ids.length || !Number.isFinite(by) || by >= 0) return err(res, 400, 'Need "ids": the clips after the gap, and "by": minus the length of the gap in seconds');
+    const was = snapshot(prj.dir, entry, 'before closing a gap', 'you');
+    const r = shiftClips(prj.dir, ids, by, entry);
+    if (r.error) return err(res, /^No clip/.test(r.error) ? 404 : 400, r.error);
+    snapshot(prj.dir, entry, `closed a gap of ${Math.round(-by * 1000) / 1000}s`, 'you');
     store.touch(prj.id); store.save();
     return send(res, 200, { ok: true, ...r, composition: parseProject(prj.dir, entry), undo: was?.file || null });
   }
