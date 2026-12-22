@@ -2,7 +2,7 @@ async function req(method, url, body, headers = {}) {
   const r = await fetch(url, { method, headers: body && !(body instanceof Blob) ? { 'Content-Type': 'application/json', ...headers } : headers, body: body && !(body instanceof Blob) ? JSON.stringify(body) : body });
   const ct = r.headers.get('content-type') || '';
   const data = ct.includes('json') ? await r.json() : await r.text();
-  if (!r.ok) throw new Error(data?.error || data || r.statusText);
+  if (!r.ok) throw Object.assign(new Error(data?.error || data || r.statusText), { status: r.status }); // the status says why: 404 = it is no longer there
   return data;
 }
 let capsOnce = null;

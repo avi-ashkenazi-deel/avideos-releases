@@ -270,6 +270,15 @@ async function cleanup() {
     console.log('studio chat ok');
   } else console.log('studio chat skipped (no claude on PATH)');
 
+  // Leave the Studio, and delete what this run made in it. The Studio used to go on asking the server about its
+  // project after it was left (the agent's run was still being followed, and so was whatever else was under way),
+  // which a deleted project answers with "not found". From here on this page must not name those projects again:
+  // looked at when everything below is done, 10 seconds from now at the earliest.
+  const made = (await (await fetch(BASE + '/api/state')).json()).projects.filter((p) => /^E2E /.test(p.name)).map((p) => p.id);
+  await page.goto(BASE + '/#/'); await page.waitForSelector('.card.new');
+  const stray = []; page.on('request', (r) => { if (made.some((id) => r.url().includes(id))) stray.push(`${r.method()} ${r.url().slice(BASE.length)}`); });
+  await cleanup(); const cleanedAt = Date.now();
+
   // ChatGPT: the Studio chat through OpenAI's Codex program, on a computer that has no Claude Code. This part starts
   // its own server (own folder, own port) with tests/fake-codex.mjs in Codex's place: no install and no account needed.
   { const fs = require('fs'), os = require('os'), path = require('path'); const { spawn } = require('child_process');
@@ -305,15 +314,47 @@ async function cleanup() {
       await gpage.waitForFunction(() => /"agent": "ChatGPT \(Codex\)"/.test(document.querySelector('.modal pre')?.textContent || ''), null, { timeout: 30000 });
       assert.match(await gpage.textContent('.modal'), /ChatGPT \(Codex\) diagnostics/);
       assert.deepEqual(gerrors, [], 'no page errors');
-      await gpage.close();
       console.log('chatgpt ok: picked without a setting, edited the composition, kept the conversation, and said how to sign in');
+
+      // What a Studio asks the server by itself ends when the view is left, and when its project is no longer there.
+      // Two Studios with all of it under way: the timeline pictures, the Assets list and the Transcript are waiting for
+      // work that is not finished (those three answers are made up here, so no footage is needed), and in the first
+      // one the agent is at work. The first is left while each of the three is on its way, and its project is deleted:
+      // nothing names the project after that. The second stays open while its project is deleted: each of its three
+      // hears "not found" once at most. Both are watched for the same 10 seconds.
+      const notYet = { visuals: { files: { 'assets/e2e.mp4': { kind: 'video', duration: 10, strip: null, wave: null, pending: true } } }, assets: { assetsDir: null, items: [], sfx: [], analyzing: true }, transcript: { engine: { kind: 'whisper', ready: true }, files: [{ name: 'e2e.mp4', rel: 'assets/e2e.mp4', state: 'running', progress: 0.3, duration: 90 }], lines: [] } };
+      const polled = (id) => new RegExp(`/api/projects/${id}/(visuals|assets|transcript)(?:\\?|$)`); const deleted = new Set();
+      const hold = (pg, id, ms) => pg.route(polled(id), async (route) => { if (deleted.has(id) || route.request().method() !== 'GET') return route.continue(); await new Promise((r) => setTimeout(r, ms)); await route.fulfill({ json: notYet[polled(id).exec(route.request().url())[1]] }).catch(() => {}); });
+      const asks = (pg, id, what, act) => Promise.all([pg.waitForRequest((r) => polled(id).exec(r.url())?.[1] === what, { timeout: 15000 }), act()]);
+      const tab = (pg, name) => () => pg.click(`.studio .side .tab[data-tab="${name}"]`);
+      // The one that stays open: its three ask again and again, and are told "not yet" at once.
+      const gp2 = await (await fetch(G + '/api/projects', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ create: true, name: 'E2E ChatGPT open', width: 640, height: 360, fps: 30 }) })).json();
+      const opage = await ctx.newPage(); opage.on('pageerror', (e) => gerrors.push(e.message));
+      await hold(opage, gp2.id, 50);
+      await asks(opage, gp2.id, 'visuals', () => opage.goto(`${G}/#/studio/${gp2.id}`));
+      await asks(opage, gp2.id, 'assets', tab(opage, 'assets')); await opage.waitForSelector('.studio .side :text("Analyzing media")');
+      await asks(opage, gp2.id, 'transcript', tab(opage, 'transcript')); await opage.waitForSelector('.studio .side .tx-file');
+      // The one that is left: the agent hangs in a command, and each of the three is still waiting for its answer (3 s).
+      await gpage.keyboard.press('Escape'); await gpage.waitForSelector('.modal', { state: 'detached' });
+      await hold(gpage, gp.id, 3000);
+      await send('[slow] take your time'); await gpage.waitForFunction(() => /sleep 60/.test([...document.querySelectorAll('.chat .msg.agent')].pop()?.textContent || ''), null, { timeout: 30000 });
+      await asks(gpage, gp.id, 'visuals', () => gpage.click('.transport button:has-text("Reload")')); await asks(gpage, gp.id, 'assets', tab(gpage, 'assets')); await asks(gpage, gp.id, 'transcript', tab(gpage, 'transcript'));
+      await gpage.goto(G + '/#/'); await gpage.waitForSelector('.card.new');
+      const late = [], heard = []; deleted.add(gp.id); deleted.add(gp2.id);
+      gpage.on('request', (r) => { if (r.url().includes(gp.id)) late.push(`${r.method()} ${r.url().slice(G.length)}`); });
+      opage.on('request', (r) => { const m = polled(gp2.id).exec(r.url()); if (m) heard.push(m[1]); });
+      for (const p of [gp, gp2]) assert.equal((await fetch(`${G}/api/projects/${p.id}`, { method: 'DELETE' })).status, 200, 'deleted through the API');
+      await gpage.waitForTimeout(10000);
+      assert.deepEqual(late, [], 'a Studio that was left asks nothing more about its project');
+      assert.ok(heard.length >= 1 && heard.length === new Set(heard).size, `an open Studio whose project is gone stops asking: each of its three heard so once at most (asked: ${heard.join(', ') || 'none'})`);
+      assert.deepEqual(gerrors, [], 'no page errors after a project is deleted');
+      await opage.close(); await gpage.close();
+      console.log(`leaving ok: a Studio that was left asked nothing in 10 s; an open one stopped at "not found" (${heard.join(', ')})`);
     } finally { server.kill('SIGKILL'); await new Promise((r) => server.on('close', r)); fs.rmSync(home, { recursive: true, force: true }); }
   }
 
-  // Leave Studio first: its preview reloads when the agent finishes, and cleanup deletes the project it is showing.
-  await page.goto(BASE + '/#/'); await page.waitForSelector('.card.new');
-  await cleanup();
-
+  await page.waitForTimeout(Math.max(0, 10000 - (Date.now() - cleanedAt)));
+  assert.deepEqual(stray, [], 'the Studio that was left asks nothing more about its project, which is deleted');
   assert.deepEqual(errors.filter((e) => !/favicon|ERR_|net::/.test(e)), [], 'no page errors');
   await browser.close();
   console.log('E2E PASSED');

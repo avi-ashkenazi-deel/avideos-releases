@@ -8,10 +8,23 @@ import { DrawLayer } from './draw.js';
 import { VoiceRecorder, highlightPointing } from './voice.js';
 
 export async function renderStudio(root, { projectId, prompt, navigate, topbar }) {
+  // The view can be left at any moment, also while it is still opening: `gone` says that it was (more just below).
+  let gone = false; root._cleanup = () => { gone = true; };
   // Everything Studio needs to draw, fetched together (one round trip instead of three).
   let [project, composition, caps] = await Promise.all([api.project(projectId), api.composition(projectId).catch(() => null), api.capabilities().catch(() => ({}))]);
+  if (gone) return;
   if (!project.dir) { root.replaceChildren(h('div.empty', h('h2', 'This project has no composition'), h('p.muted', 'It was created for review only. Make a new video to use Studio.'), btn('Back', { onClick: () => navigate(`#/p/${project.id}`) }))); return; }
   let selected = null; let agentJob = null;
+  // What the Studio asks the server by itself, with nobody pressing anything: the polls (timeline pictures, the Assets
+  // list, the Transcript) and the streams of running jobs (agent, render). All of it ends when the view is left
+  // (root._cleanup, near the end), and when the server says the project is no longer there (404): stopAsking().
+  // `gone` is looked at after every wait, so that an answer that was on its way at that moment starts nothing new.
+  const streams = new Set();
+  const jobStream = (jobId) => { const es = new EventSource(`/api/jobs/${jobId}/events`); streams.add(es); return es; };
+  const endStream = (es) => { es.close(); streams.delete(es); };
+  const lost = (e) => { if (e?.status === 404) stopAsking(); return gone; }; // for a request that names the project
+  // The project as the server has it now, after a job ended. False when there is nothing more to do here.
+  const refreshProject = async () => { try { const p = await api.project(project.id); if (gone) return false; project = p; return true; } catch (e) { lost(e); return false; } };
   // The agent this project's chat uses: the one picked for it, else the one the server found installed (Claude Code or ChatGPT).
   const agentKind = () => project.agent || caps.defaultAgent || 'claude';
 
@@ -56,16 +69,16 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
   renderPill.addEventListener('click', () => { renderLogEl = h('pre.log', { style: { maxHeight: '50vh' } }, renderLog); modal('Rendering', renderLogEl, { wide: true, actions: [{ label: 'Stop render', value: 'stop' }, { label: 'Close', cls: 'primary', value: false }] }).then((r) => { renderLogEl = null; if (r === 'stop') api.renderStop(project.id).catch((e) => toast(e.message, 'err')); }); });
   const followingRenders = new Set();
   function followRender(jobId, { quiet = false } = {}) {
-    if (!jobId || followingRenders.has(jobId)) return; followingRenders.add(jobId);
+    if (gone || !jobId || followingRenders.has(jobId)) return; followingRenders.add(jobId);
     renderPill.classList.remove('hidden'); renderLog = ''; let batchTag = '';
-    const es = new EventSource(`/api/jobs/${jobId}/events`);
+    const es = jobStream(jobId);
     const setText = (t) => { renderPill.querySelector('.rp-text').textContent = t; };
     // Time left, once there is enough progress to judge (long renders: "38% · 25 min left").
     const eta = (d) => { const f = d.frame / d.frames; if (!d.elapsed || f < 0.02 || d.elapsed < 10) return ''; const s = (d.elapsed / f) * (1 - f); return s < 60 ? ' · <1 min left' : s < 3600 ? ` · ${Math.round(s / 60)} min left` : ` · ${(s / 3600).toFixed(1)} h left`; };
     es.onmessage = (e) => { const d = JSON.parse(e.data); if (d.type === 'batch') batchTag = `${d.index}/${d.total} `; else if (d.type === 'progress') { const f = d.frame / d.frames; renderPill.querySelector('.rp-bar i').style.width = `${f * 100}%`; setText(`${batchTag}${Math.round(f * 100)}%${eta(d)}`); } else { renderLog += (d.text || '') + '\n'; if (renderLogEl) renderLogEl.textContent = renderLog; } };
     es.addEventListener('done', async (e) => {
-      es.close(); followingRenders.delete(jobId); renderPill.classList.add('hidden'); renderPill.querySelector('.rp-bar i').style.width = '0';
-      const d = JSON.parse(e.data); project = await api.project(project.id); loadNotes(); if (!Array.isArray(project.chat)) project.chat = []; renderChat(project.chat); renderVariants();
+      endStream(es); followingRenders.delete(jobId); renderPill.classList.add('hidden'); renderPill.querySelector('.rp-bar i').style.width = '0';
+      const d = JSON.parse(e.data); if (!(await refreshProject())) return; loadNotes(); if (!Array.isArray(project.chat)) project.chat = []; renderChat(project.chat); renderVariants();
       if (d.stopped) { toast(`Render stopped: ${d.stopped}`); return; }
       if (d.ok && d.folder) { toast('PNG sequence ready', 'ok'); if (!quiet) modal('PNG sequence ready', h('div', h('p', 'The frames are in:'), h('pre.log', d.folder))); }
       else if (d.ok) {
@@ -80,7 +93,7 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
       }
       else { toast('Render failed', 'err'); const why = renderLog.split('\n').filter((l) => l.startsWith('failed: ')).pop(); modal('Render failed', h('div', why ? h('p', why.slice(8).replace(/^./, (ch) => ch.toUpperCase())) : null, h('pre.log', renderLog))); }
     });
-    es.onerror = () => { es.close(); followingRenders.delete(jobId); renderPill.classList.add('hidden'); };
+    es.onerror = () => { endStream(es); followingRenders.delete(jobId); renderPill.classList.add('hidden'); };
   }
   const toolBtns = {};
   const setNoteTool = (t) => { N.tool = t; noteLayer.tool = t || 'pen'; noteLayer.setEnabled(!!t); for (const [k, b] of Object.entries(toolBtns)) b.classList.toggle('active', k === t); };
@@ -232,12 +245,14 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
     reloading = (async () => {
       stageDirty = false; clearTimeout(stageTimer); // this loads everything again, so a reload that was waiting is not needed
       undoStack.length = 0; // what changed did not come from the timeline, so its undo steps no longer fit
-      composition = await api.composition(project.id).catch(() => composition);
+      composition = await api.composition(project.id).catch((e) => { lost(e); return composition; });
+      if (gone) return;
       const t = stage.time; const wasPlaying = stage.playing;
       const info = await stage.load(src());
       if (!info) { showOverlay('The composition did not load. Check index.html in Files, or ask the agent to fix it.', true); return; }
       hideOverlay();
       await stage.seek(Math.min(t, stage.duration || t));
+      if (gone) return;
       renderTimeline(); renderLayers(); if (sideTab === 'history') renderHistory();
       if (wasPlaying) stage.play();
     })().finally(() => { reloading = null; });
@@ -354,7 +369,8 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
   let visuals = {}; let visTimer = null; const sprites = new Map(); const waves = new Map();
   async function loadVisuals() {
     clearTimeout(visTimer);
-    let data; try { data = await api.visuals(project.id); } catch { return; }
+    let data; try { data = await api.visuals(project.id); } catch (e) { lost(e); return; }
+    if (gone) return;
     visuals = data.files || {};
     for (const v of Object.values(visuals)) {
       const pic = v.strip?.url || v.thumb;
@@ -365,7 +381,7 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
       }
     }
     schedulePaint();
-    if (Object.values(visuals).some((v) => v.pending)) visTimer = setTimeout(loadVisuals, 2500);
+    if (Object.values(visuals).some((v) => v.pending)) { clearTimeout(visTimer); visTimer = setTimeout(loadVisuals, 2500); }
   }
   // Ducking (data-duck): the volume curves the preview and the render play, drawn as dips in the waveform. Asked for
   // again whenever a sound clip changes, because one clip's curve depends on where the others are.
@@ -543,11 +559,11 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
     clearTimeout(stageTimer); stageTimer = setTimeout(stageTick, stageLazy ? 300 : 0);
   }
   function stageTick() {
-    if (!stageDirty || stageJob) return; // a reload that is running starts the next one when it ends
+    if (gone || !stageDirty || stageJob) return; // a reload that is running starts the next one when it ends
     if (reloading || (stageLazy && (stage.playing || dragState || performance.now() - lastInput < QUIET))) { stageTimer = setTimeout(stageTick, 300); return; }
     stageDirty = false;
     stageJob = stage.reload(true).then((info) => { if (info && selected) stage.select(selected); })
-      .finally(() => { stageJob = null; if (stageDirty) { clearTimeout(stageTimer); stageTimer = setTimeout(stageTick, stageLazy ? 300 : 0); } });
+      .finally(() => { stageJob = null; if (stageDirty && !gone) { clearTimeout(stageTimer); stageTimer = setTimeout(stageTick, stageLazy ? 300 : 0); } });
   }
   let undoing = false;
   async function undoEdit() {
@@ -732,8 +748,8 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
   async function renderTranscript() {
     clearTimeout(txPoll); if (sideTab !== 'transcript') return;
     if (!transcriptHost.childNodes.length) transcriptHost.append(h('div.section', h('div.muted.small', 'Loading…')));
-    let d; try { d = await api.transcript(project.id, activeEntry()); } catch (e) { return transcriptHost.replaceChildren(h('div.section', h('div.muted', e.message))); }
-    if (sideTab !== 'transcript') return;
+    let d; try { d = await api.transcript(project.id, activeEntry()); } catch (e) { lost(e); return transcriptHost.replaceChildren(h('div.section', h('div.muted', e.message))); }
+    if (gone || sideTab !== 'transcript') return;
     txLines = d.lines || []; const keys = new Set(txLines.map(txKey)); for (const k of [...txSel]) if (!keys.has(k)) txSel.delete(k);
     const busy = d.files.some((f) => f.state === 'running' || f.state === 'queued');
     const status = h('div.tx-status');
@@ -777,7 +793,7 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
     const keep = sideBody.scrollTop;
     transcriptHost.replaceChildren(status, txLines.length || d.files.length ? tools : '', list, foot || '');
     drawLines(); sideBody.scrollTop = keep;
-    if (busy) txPoll = setTimeout(renderTranscript, 2000);
+    if (busy) { clearTimeout(txPoll); txPoll = setTimeout(renderTranscript, 2000); }
   }
   // Follow the playhead: highlight the line being spoken (and keep it in view while playing).
   let txNow = null;
@@ -792,7 +808,8 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
   async function renderAssets() {
     clearInterval(assetsPoll);
     assetsHost.replaceChildren(h('div.section', h('div.muted.small', 'Loading…')));
-    let data; try { data = await api.assets(project.id); } catch (e) { return assetsHost.replaceChildren(h('div.section', h('div.muted', e.message))); }
+    let data; try { data = await api.assets(project.id); } catch (e) { lost(e); return assetsHost.replaceChildren(h('div.section', h('div.muted', e.message))); }
+    if (gone) return;
     const dirIn = h('input.text', { value: data.assetsDir || '', placeholder: '/Users/you/Movies/my-footage' });
     const link = h('div.section', h('h3', 'Asset folder'), h('p.small.muted', 'Point ChopChop at a folder on this computer. New files dropped there are picked up and analyzed automatically (cuts, keyframes, tempo), and the agent can use them as library/<name>.'), dirIn, h('div', { style: { display: 'flex', gap: '6px', marginTop: '8px' } }, btn(data.assetsDir ? 'Update' : 'Link folder', { cls: 'sm primary', onClick: async () => { try { project = await api.updateProject(project.id, { assetsDir: dirIn.value.trim() || null }); toast(dirIn.value.trim() ? 'Folder linked, analyzing…' : 'Unlinked', 'ok'); renderAssets(); } catch (e) { toast(e.message, 'err'); } } }), data.assetsDir ? btn('Unlink', { cls: 'sm ghost', onClick: async () => { project = await api.updateProject(project.id, { assetsDir: null }); renderAssets(); } }) : null, h('span', { style: { flex: 1 } }), btn('Re-analyze all', { cls: 'sm ghost', onClick: async () => { await api.analyze(project.id, true); toast('Analyzing…'); renderAssets(); } })));
     const list = h('div', { style: { display: 'grid', gap: '8px', padding: '10px 12px' } });
@@ -824,7 +841,9 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
         h('b', fx.name), h('span.muted', fx.use),
         btn('', { cls: 'sm ghost icon', icon: 'plus', title: `Add ${fx.name} at the playhead`, onClick: () => addSfx(fx) })))) : null;
     assetsHost.replaceChildren(...[link, job, sfx, h('div.section', h('h3', `Media (${data.items.length})`), h('p.small.muted', 'Tell the agent what to do with them: "cut library/demo.mp4 to the music, UI-only shots, 15 seconds".')), list].filter(Boolean));
-    if (data.analyzing || data.items.some((i) => !i.analyzed)) assetsPoll = setInterval(async () => { const d = await api.assets(project.id).catch(() => null); if (d && !d.analyzing && d.items.every((i) => i.analyzed)) { clearInterval(assetsPoll); if (sideTab === 'assets') renderAssets(); } }, 2500);
+    // One poll at a time: two lists can be on their way at once (the tab clicked twice), and each used to start its own.
+    clearInterval(assetsPoll);
+    if (data.analyzing || data.items.some((i) => !i.analyzed)) assetsPoll = setInterval(async () => { const d = await api.assets(project.id).catch((e) => { lost(e); return null; }); if (d && !gone && !d.analyzing && d.items.every((i) => i.analyzed)) { clearInterval(assetsPoll); if (sideTab === 'assets') renderAssets(); } }, 2500);
   }
   let beatGrid = null;
   let sfxOpen = false; let sfxPlayer = null; // the Sound effects list in the Assets tab
@@ -1078,16 +1097,17 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
   }
   // After a run ends, the server starts the next queued message by itself: follow it.
   async function followNextQueued() {
-    for (let i = 0; i < 6; i++) {
-      const st = await api.chat(project.id).catch(() => null); if (!st) return;
+    for (let i = 0; i < 6 && !gone; i++) {
+      const st = await api.chat(project.id).catch((e) => { lost(e); return null; }); if (!st || gone) return;
       if (st.running) { const live = { role: 'agent', text: '', tools: [], at: new Date().toISOString(), live: true, status: 'starting the next request' }; project.chat = st.chat || []; renderChat([...project.chat, live]); setBusy(true); followJob(st.running, live); return; }
       if (!st.queued) return;
       await new Promise((r) => setTimeout(r, 300));
     }
   }
   function followJob(jobId, live) {
+      if (gone) return;
       agentJob = jobId; currentLive = live;
-      const es = new EventSource(`/api/jobs/${jobId}/events`);
+      const es = jobStream(jobId);
       const redraw = () => { renderChat([...project.chat, live]); };
       es.onmessage = (e) => {
         const ev = JSON.parse(e.data);
@@ -1098,14 +1118,14 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
         redraw();
       };
       es.addEventListener('done', async (e) => {
-        es.close(); agentJob = null; setBusy(false);
+        endStream(es); agentJob = null; setBusy(false);
         const d = JSON.parse(e.data); live.live = false; if (!live.text && d.result) live.text = d.result;
-        project = await api.project(project.id); loadNotes(); if (!Array.isArray(project.chat)) project.chat = []; renderChat(project.chat.length ? project.chat : [...project.chat, live]);
-        await renderVariants(); await reloadComp();
+        if (!(await refreshProject())) return; loadNotes(); if (!Array.isArray(project.chat)) project.chat = []; renderChat(project.chat.length ? project.chat : [...project.chat, live]);
+        await renderVariants(); if (gone) return; await reloadComp(); if (gone) return;
         if (d.renderJobId) followRender(d.renderJobId, { quiet: true }); toast(d.ok ? 'Agent finished' : 'Agent stopped with an error', d.ok ? 'ok' : 'err');
         currentLive = null; followNextQueued();
       });
-      es.onerror = () => { es.close(); agentJob = null; setBusy(false); live.live = false; redraw(); };
+      es.onerror = () => { endStream(es); agentJob = null; setBusy(false); live.live = false; redraw(); };
   }
 
   // ---------- render
@@ -1192,7 +1212,6 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
     center: modeToggle(project, 'studio', navigate),
     right: [renderPill, renderGroup],
   });
-  root._cleanupExtra = () => { clearInterval(assetsPoll); clearTimeout(visTimer); closeNotes(); };
   root.replaceChildren(h('div.studio', chat, h('div.center', stageWrap, transport, tl), side));
   if (!Array.isArray(project.chat)) project.chat = [];
   renderChat(project.chat);
@@ -1206,23 +1225,27 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
     if (e.key === '?' || (e.key === '/' && e.shiftKey)) return shortcutsSheet('Studio shortcuts', [['Space', 'Play / pause'], ['← →', 'One frame back / forward'], ['Shift+← →', 'One second'], ['Home', 'Go to start'], ['D', 'Draw on the preview'], ['R', 'Run-through: play, talk and draw as it runs; everything goes to the agent at the end'], ['Z', 'Undo last stroke'], ['Esc', 'Deselect a clip or a gap / stop drawing / put the scissors away'], ['B', 'Scissors: click a clip to cut it in two'], ['S', 'Cut at the playhead (the selected clip, or the one clip under it)'], [', .', 'Move the selected clip one frame earlier / later (Shift: ten frames)'], ['Delete', 'Remove the selected clip. With a gap selected (click the empty space between two clips): close it, moving the rest of that row earlier'], ['⌘Z', 'Undo the last edit made on the timeline'], ['N', 'Snapping on / off (hold Option while dragging to switch it once)'], ['I / O', 'Set in / out point (render range)'], ['Shift+I', 'Clear in / out'], ['+ −', 'Zoom timeline'], ['0', 'Fit timeline'], ['⌘ wheel', 'Zoom timeline around the cursor'], ['Enter', 'Send to the agent (in the chat box)'], ['Shift+Enter', 'New line in the chat box'], ['Enter', 'Confirm a dialog'], ['?', 'This sheet']]);
     if (k === 'c') { e.preventDefault(); ta.focus(); return; } if (k === 'd') return setNoteTool(N.tool === 'pen' ? null : 'pen'); if (k === 'n') return setSnap(!snapOn); if (k === 'r') return toggleRun(); if (k === 'i' && e.shiftKey) return clearIO(); if (k === 'i') { setIO('in', Math.round(stage.time * 100) / 100); return toast(`In point ${fmtTime(IO.in)}`, 'ok'); } if (k === 'o') { setIO('out', Math.round(stage.time * 100) / 100); return toast(`Out point ${fmtTime(IO.out)}`, 'ok'); } if (k === 'z') return noteLayer.undo(); if (k === '+' || k === '=') return setZoom(zoom * 1.5); if (k === '-') return setZoom(zoom / 1.5); if (k === '0') return setZoom(1); if (e.code === 'Space') { e.preventDefault(); stage.toggle(); } else if (e.key === 'ArrowLeft') { e.preventDefault(); e.shiftKey ? stage.seek(Math.max(0, stage.time - 1)) : step(-1); } else if (e.key === 'ArrowRight') { e.preventDefault(); e.shiftKey ? stage.seek(Math.min(stage.duration, stage.time + 1)) : step(1); } else if (e.key === 'Home') stage.seek(0); else if (e.key === 'Escape') { if (cutOn) setCut(false); else selectClip(null); } }; // selectClip(null) also lets go of a selected gap
   document.addEventListener('keydown', key);
+  function stopAsking() { gone = true; clearInterval(assetsPoll); clearTimeout(visTimer); clearTimeout(txPoll); clearTimeout(stageTimer); for (const es of streams) es.close(); streams.clear(); }
+  // Set before the preview loads: the view can be left while it does.
+  root._cleanup = () => { stopAsking(); document.removeEventListener('keydown', key); for (const type of ['pointermove', 'pointerdown', 'keydown', 'wheel']) window.removeEventListener(type, noteInput, { capture: true }); stage.destroy(); closeNotes(); };
   new ResizeObserver(() => { renderTimeline(); }).observe(tlScroll);
   loadNotes();
   await stage.load(src());
+  if (gone) return;
   if (!stage.info) showOverlay('The composition did not load. Check index.html in Files, or ask the agent to fix it.', true);
   // Resume a running agent job (page reload mid-run) or start with a prompt from the URL.
   api.renderStatus(project.id).then((r) => { if (r.running) followRender(r.running, { quiet: true }); }).catch(() => {});
   const chatState = await api.chat(project.id).catch(() => null);
+  if (gone) return;
   if (Array.isArray(chatState?.chat)) { project.chat = chatState.chat; renderChat(project.chat); }
   if (chatState?.running) {
     agentJob = chatState.running; setBusy(true);
     const live = { role: 'agent', text: '', tools: [], at: new Date().toISOString(), live: true, status: 'still working on your earlier message (press Stop to interrupt)' };
     renderChat([...(project.chat || []), live]);
-    const es = new EventSource(`/api/jobs/${chatState.running}/events`);
+    const es = jobStream(chatState.running);
     es.onmessage = (e) => { const ev = JSON.parse(e.data); if (ev.type === 'text') { live.tools.push({ note: ev.text }); live.text = ev.text; } if (ev.type === 'tool') live.tools.push({ name: ev.name, detail: ev.detail }); if (ev.type === 'status') live.status = ev.message; if (ev.type === 'error') live.error = ev.message; renderChat([...(project.chat || []), live]); };
-    const finish = async () => { es.close(); agentJob = null; setBusy(false); project = await api.project(project.id); loadNotes(); renderChat(project.chat || []); reloadComp();  followNextQueued();};
+    const finish = async () => { endStream(es); agentJob = null; setBusy(false); if (!(await refreshProject())) return; loadNotes(); renderChat(project.chat || []); reloadComp(); followNextQueued(); };
     es.addEventListener('done', finish); es.onerror = finish;
   }
   if (prompt && !chatState?.running) { ta.value = prompt; history.replaceState(null, '', `#/studio/${project.id}`); setTimeout(send, 400); }
-  root._cleanup = () => { document.removeEventListener('keydown', key); for (const type of ['pointermove', 'pointerdown', 'keydown', 'wheel']) window.removeEventListener(type, noteInput, { capture: true }); clearTimeout(stageTimer); stage.destroy(); root._cleanupExtra?.(); };
 }
