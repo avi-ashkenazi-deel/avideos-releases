@@ -3,6 +3,11 @@ import { icon } from '../icons';
 import { store } from '../state';
 import { scheduleBuild } from '../buildClient';
 import { runChecks, applyFix, type Issue, type FixId } from '../../check/checks';
+import { VarDesign, auditLetters } from '../../export/variable/design';
+import { axisIssue } from '../../check/axes';
+import { stackToDna } from '../../fx/stack';
+import { varAxes } from '../tracks';
+import { AXIS_DEFS } from '../../export/variable/masters';
 
 /** Fixes that need app-level actions (set by the header: naming the font, auto spacing). */
 export const fixHandlers: Partial<Record<FixId, () => void | Promise<void>>> = {};
@@ -64,14 +69,28 @@ export function openCheckPanel(tab: 'checks' | 'notes' = 'checks'): HTMLDialogEl
     // the rebuild re-runs the checks; show the fresh list when it lands
     const off = store.subscribe((ev) => { if (ev === 'checks') { off(); if (dlg.isConnected) render(); } });
   };
+  // the variable-font check takes a moment, so it runs while the panel is open, not after every build
+  let axes: Issue | null = null, axesNote = '', run = 0;
+  const checkAxes = async () => {
+    const id = ++run, tags = varAxes(), glyphs = Object.values(store.project.glyphs);
+    axes = null;
+    if (!tags.length || !glyphs.length) { axesNote = ''; return; }
+    axesNote = 'Checking the variable font…';
+    const found = await auditLetters(new VarDesign(stackToDna(store.project.fx), tags), glyphs, { stop: () => id !== run || !dlg.isConnected });
+    if (!found) return;
+    axes = axisIssue(found, tags);
+    axesNote = axes ? '' : `Variable font (${tags.map((t) => AXIS_DEFS[t].name).join(', ')}): every letter follows its axes.`;
+    if (current === 'checks') render();
+  };
+  const axesLine = () => (axesNote ? [h('p', { class: 'muted axesnote', 'data-testid': 'axes-note' }, axesNote)] : []);
   const checksView = () => {
-    const issues = last;
-    if (!issues.length) return [h('div', { class: 'checkok' }, icon('check', 20), ' No problems found. ', h('span', { class: 'muted' }, 'Checks run after every build.'))];
-    return issues.map((i) => h('div', { class: `checkitem sev-${i.severity}`, 'data-check': i.id },
+    const issues = axes ? [...last, axes] : last;
+    if (!issues.length) return [h('div', { class: 'checkok' }, icon('check', 20), ' No problems found. ', h('span', { class: 'muted' }, 'Checks run after every build.')), ...axesLine()];
+    return [...issues.map((i) => h('div', { class: `checkitem sev-${i.severity}`, 'data-check': i.id },
       h('div', { class: 'checkhead' }, h('span', { class: 'sev' }, SEV_LABEL[i.severity]), h('strong', {}, i.title),
         i.fix && (fixHandlers[i.fix.id] || !['name-font', 'auto-space'].includes(i.fix.id)) ? button(i.fix.label, () => void runFix(i), 'primary') : null),
       h('p', {}, i.detail),
-      i.chars.length ? chips(i.chars) : null));
+      i.chars.length ? chips(i.chars) : null)), ...axesLine()];
   };
   const notesView = () => {
     const notes = [...(store.project.notes ?? [])].sort((a, b) => Number(!!a.done) - Number(!!b.done) || b.createdAt - a.createdAt);
@@ -96,12 +115,14 @@ export function openCheckPanel(tab: 'checks' | 'notes' = 'checks'): HTMLDialogEl
       h('h2', {}, 'Check'),
       h('div', { class: 'tabs', role: 'tablist' }, tabBtn('checks', `Font checks${n ? ` (${n})` : ''}`), tabBtn('notes', `Review notes${openNotes().length ? ` (${openNotes().length})` : ''}`)),
       body,
-      h('div', { class: 'row' }, button('Run checks again', () => { refreshChecks(); render(); }), button('Close', () => dlg.close())),
+      h('div', { class: 'row' }, button('Run checks again', () => { refreshChecks(); void checkAxes(); render(); }), button('Close', () => dlg.close())),
     );
     body.replaceChildren(...(current === 'checks' ? checksView() : notesView()));
   };
   refreshChecks();
+  document.body.append(dlg);
+  void checkAxes();
   render();
-  document.body.append(dlg); dlg.showModal(); dlg.addEventListener('close', () => dlg.remove());
+  dlg.showModal(); dlg.addEventListener('close', () => dlg.remove());
   return dlg;
 }

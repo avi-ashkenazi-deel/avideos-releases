@@ -469,3 +469,10 @@ html.phone .m-sheet.open[data-sheet="effects"] { max-height: calc(100dvh - var(-
 /* a new version was downloaded */
 .updatebar { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 210; display: flex; align-items: center; gap: 10px; padding: 10px 12px 10px 16px; background: var(--panel); border: 1px solid var(--accent); border-radius: 14px; box-shadow: 0 12px 32px rgba(0,0,0,.5); max-width: 94vw; }
 html.phone .updatebar { bottom: 130px; }
+
+/* tracks: variable-font axes as chips in their track colour (Edit points) */
+.tracktools { gap: 6px; }
+.trackchip { cursor: pointer; text-transform: none; }
+.trackchip::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--axis); }
+.trackchip.on { background: var(--panel); color: var(--text); border-color: var(--axis); }
+.axesnote { font-size: 12px; margin: 4px 2px; }

@@ -12,6 +12,8 @@ import { Loupe } from '../../inputs/draw/loupe';
 import { notesFor, openNoteCount, addNote, updateNote, removeNote, hitNote, drawNotePins, drawNoteLabel, buildNotePopover, placeNotePopover, NOTE_HIT_PX, type NotePopover } from '../../inputs/draw/notes';
 import { history } from '../history';
 import { fontActions } from '../actions';
+import { AXIS_COLORS, drawTracks, setTracksOn, setVarAxes, tracksFor, tracksOn, varAxes } from '../tracks';
+import { AXIS_DEFS, type VarAxisTag } from '../../export/variable/masters';
 import { autoVersion } from '../versions';
 import { others, peersOn, holderOf, canEditLetter, setCursor, inSession, me as collabMe } from '../collab';
 import { avatar } from './shareDialog';
@@ -342,7 +344,13 @@ export function seedsPanel(): HTMLElement {
   });
   canvasWrap.addEventListener('pointerleave', () => setCursor(null));
   dc.overlay = (ctx, view) => {
-    if (mode === 'edit') editor.draw(ctx, view);
+    if (mode === 'edit') {
+      const live = tracksOn() ? editor.getModel()?.getGlyph() : null;
+      const tracks = live ? tracksFor(live, editor.getSelection()) : [];
+      drawTracks(ctx, view, tracks);
+      canvasEl.dataset.tracks = String(tracks.length);
+      editor.draw(ctx, view);
+    }
     else if (mode === 'pen') pen.draw(ctx, view);
     else if (mode === 'rect' || mode === 'ellipse') shapeTool.draw(ctx, view);
     else if (mode === 'knife') knife.draw(ctx, view);
@@ -537,6 +545,21 @@ export function seedsPanel(): HTMLElement {
   const toolRow = h('div', { class: 'toolrow' }, toolStrip, toolName, fitBtn);
   const nodeWidth = slider('Point width', { min: 2, max: 200, step: 1, value: 40, onInput: (v) => editor.setSelectedWidth(v), format: (v) => v.toFixed(0) });
   const editTools = h('div', { class: 'row edittools' }, nodeWidth, h('small', { class: 'muted' }, 'Alt+drag a node also changes width'));
+  // tracks: how the selected points travel along the axes of the variable font
+  const trackTools = h('div', { class: 'row tracktools' });
+  const renderTrackTools = () => {
+    const on = tracksOn(), picked = varAxes();
+    const cb = h('input', { type: 'checkbox', checked: on, 'data-testid': 'chk-tracks' });
+    cb.addEventListener('change', () => { setTracksOn(cb.checked); renderTrackTools(); dc.draw(); });
+    const chips = (Object.keys(AXIS_DEFS) as VarAxisTag[]).map((t) => {
+      const has = picked.includes(t);
+      return h('button', { type: 'button', class: 'chip trackchip' + (has ? ' on' : ''), 'aria-pressed': String(has), 'data-axis': t, onClick: () => setVarAxes(has ? picked.filter((x) => x !== t) : [...picked, t]) }, AXIS_DEFS[t].name);
+    });
+    trackTools.replaceChildren(h('label', { class: 'toggle' }, cb, ' Tracks'), help('Select a point to see the path it follows in the exported variable font, from the lowest to the highest value of each axis. Dashed: where FontLab would draw it, when the font cannot follow exactly. Dots: shapes stored in the font.'), ...(on ? chips : []));
+    for (const c of trackTools.querySelectorAll<HTMLElement>('.trackchip')) c.style.setProperty('--axis', AXIS_COLORS[c.dataset.axis as VarAxisTag]);
+  };
+  renderTrackTools();
+  store.subscribe((ev) => { if (ev === 'varaxes') { renderTrackTools(); dc.draw(); } else if (ev === 'fx' && mode === 'edit' && tracksOn()) dc.draw(); });
   const applyMode = () => {
     const g = store.project.glyphs[store.selected];
     if (mode === 'edit' && !(g && hasInk(g))) { mode = 'draw'; toast('Nothing to edit yet. Draw or import this letter first.'); }
@@ -548,7 +571,7 @@ export function seedsPanel(): HTMLElement {
       canvasEl.classList.toggle(t.id === 'edit' ? 'editing' : t.id, on && t.id !== 'draw');
       if (on) toolName.replaceChildren(t.label, h('kbd', {}, t.key));
     }
-    editTools.style.display = mode === 'edit' ? '' : 'none';
+    editTools.style.display = trackTools.style.display = mode === 'edit' ? '' : 'none';
     if (mode === 'edit' && g) { editor.enable(g); editChar = store.selected; } else { editor.disable(); editChar = null; }
     if (mode === 'pen') { pen.enable(); penChar = store.selected; } else { pen.disable(); penChar = null; }
     if (mode === 'rect' || mode === 'ellipse') shapeTool.enable(mode); else shapeTool.disable();
@@ -610,11 +633,11 @@ export function seedsPanel(): HTMLElement {
   const drawTab = h('div', { class: 'tab-body draw' },
     strip, title, holdBanner, toolRow, canvasWrap, info,
     h('div', { class: 'row' }, undoBtn, redoBtn, clear, lock, reroll, keepAltBtn, toStrokesBtn),
-    editTools,
+    editTools, trackTools,
     h('details', { class: 'brush' }, h('summary', {}, 'Brush'), widthRow, pressureRow, velRow, smoothRow,
       h('div', { class: 'row' }, h('label', {}, 'Cap ', capSel), h('label', {}, mirror, ' Mirror')), advRow),
   );
-  editTools.style.display = 'none';
+  editTools.style.display = trackTools.style.display = 'none';
   applyMode(); // light up the brush in the tool strip
 
   // ---------- tabs

@@ -10,15 +10,13 @@
  * Only point-preserving DNA ops take part (weight, slant, wobble, melt,
  * bounce, jitter); inflate / erode / glitch are static-only.
  */
-import type { FontProject, Glyph, Vec, StrokePoint, DnaParams } from '../../core/glyph';
-import { resampleStroke, bboxOf, clamp } from '../../core/geometry';
+import type { Glyph, Vec, StrokePoint, DnaParams } from '../../core/glyph';
+import { resampleStroke, bboxOf, clamp, signedArea } from '../../core/geometry';
 import { glyphRng } from '../../core/prng';
-import { glyphName } from '../otf';
 import { densifyClosed, ringNormals } from '../../dna/util';
 import { WOBBLE_FREQ, WOBBLE_AMP } from '../../dna/wobble';
 import { jitterSample } from '../../dna/jitter';
-import type { VarAxisSpec, VarMaster, VarPayload } from './index';
-import { stackToDna } from '../../fx/stack';
+import type { VarAxisSpec } from './index';
 
 export type VarAxisTag = 'wght' | 'slnt' | 'WOBL' | 'MELT' | 'BNCE';
 
@@ -34,30 +32,65 @@ const FAN = 2;          // arc points per join side (fixed → compatible)
 const CAP_PTS = 5;      // points per round cap
 const SKELETON_SPACING = 18;
 
-interface StrokeStruct { pts: StrokePoint[]; cap: Glyph['strokes'] extends (infer S)[] | undefined ? (S extends { cap: infer C } ? C : never) : never }
-interface GlyphStruct { glyph: Glyph; strokes: StrokeStruct[]; rings: Vec[][] /* outline kind: densified base rings */; normals: Vec[][] }
-
-function structureOf(g: Glyph): GlyphStruct {
-  if (g.kind === 'stroke' && g.strokes) {
-    const strokes = g.strokes
-      .map((s) => ({ pts: resampleStroke(s.points.filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y)), SKELETON_SPACING), cap: s.cap }))
-      .filter((s) => s.pts.length >= 1);
-    return { glyph: g, strokes, rings: [], normals: [] };
-  }
-  const rings = (g.contours ?? []).filter((c) => c.points.length >= 3).map((c) => densifyClosed(c.points, 10));
-  return { glyph: g, strokes: [], rings, normals: rings.map(ringNormals) };
+/** `src`: index of the stroke in the glyph */
+interface StrokeStruct { src: number; pts: StrokePoint[]; cap: Glyph['strokes'] extends (infer S)[] | undefined ? (S extends { cap: infer C } ? C : never) : never }
+export interface GlyphStruct { glyph: Glyph; strokes: StrokeStruct[]; rings: Vec[][] /* outline kind: densified base rings */; normals: Vec[][];
+  /** ribbons are reversed to wind like the outline they sit on */
+  flip?: boolean;
+  /** turn angle at every inner point of each stroke at the font's current settings (see `pin`) */
+  turns?: number[][];
+  /** melt drop per point at full melt, read once at the font's current settings (see `pin`) */
+  drops?: { dx: Float64Array; dy: Float64Array };
 }
 
-/** Evaluate one glyph structure at a DNA location → compatible rings. */
-function evaluate(st: GlyphStruct, dna: DnaParams): { rings: Vec[][]; advance: number } {
+export function structureOf(g: Glyph): GlyphStruct {
+  const strokes = (g.strokes ?? [])
+      .map((s, src) => ({ src, pts: resampleStroke(s.points.filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y)), SKELETON_SPACING), cap: s.cap }))
+      .filter((s) => s.pts.length >= 1);
+  if (g.kind === 'stroke') return { glyph: g, strokes, rings: [], normals: [] };
+  const rings = (g.contours ?? []).filter((c) => c.points.length >= 3).map((c) => densifyClosed(c.points, 10));
+  // strokes drawn on top of an outline must wind the same way as it, or they would cut holes where they overlap
+  const flip = strokes.length > 0 && rings.reduce((a, r) => a + signedArea(r), 0) > 0;
+  return { glyph: g, strokes, rings, normals: rings.map(ringNormals), flip };
+}
+
+/**
+ * Fix the choices that must not change while a point travels along an axis:
+ * which way each join turns, and which drip a point belongs to. Both are read
+ * at `dna` (the font's current settings, i.e. the default of the variable
+ * font). Decided afresh at every master, a sharp join could flip to the other
+ * side and a drip could land on other points, and points would jump.
+ */
+export function pin(st: GlyphStruct, dna: DnaParams): GlyphStruct {
+  const out: GlyphStruct = { ...st, turns: undefined, drops: undefined };
+  const turns: number[][] = [];
+  const rings = baseRings(out, dna, turns);
+  out.turns = turns;
+  if (!rings.length) return out;
+  const b = bboxOf(rings.flat()), h = b.maxY - b.minY, cx = (b.minX + b.maxX) / 2;
+  const mn = glyphRng(dna.seed, st.glyph.char, 'melt').noise2;
+  const pts = rings.flat();
+  const dx = new Float64Array(pts.length), dy = new Float64Array(pts.length);
+  pts.forEach(([x, y], i) => {
+    const t = clamp((y - b.minY) / (h + 1), 0, 1), f = Math.pow(1 - t, 0.75);
+    const d0 = clamp((mn(x * 0.018 + 50, 3) - 0.2) / 0.5, 0, 1), drip = d0 * d0 * (3 - 2 * d0);
+    dx[i] = Math.sign(x - cx) * 10 * (1 - t);
+    dy[i] = -(60 + 80 * mn(x * 0.01, 7) + 220 * drip) * f * f;
+  });
+  out.drops = { dx, dy };
+  return out;
+}
+
+/** Outline before melt, slant, jitter and bounce. Fills `turnsOut` with the turn at each inner stroke point. */
+function baseRings(st: GlyphStruct, dna: DnaParams, turnsOut?: number[][]): Vec[][] {
   const g = st.glyph;
   const noise = glyphRng(dna.seed, g.char, 'wobble').noise2;
   const kW = 1 + dna.weight * 0.9;
-  const shear = Math.tan((dna.slant * 30 * Math.PI) / 180);
   let rings: Vec[][] = [];
 
-  if (g.kind === 'stroke') {
-    for (const s of st.strokes) {
+  if (st.strokes.length) {
+    const ribbons: Vec[][] = [];
+    st.strokes.forEach((s, si) => {
       const pts = s.pts.map((p, i, arr) => {
         const a = arr[Math.max(0, i - 1)], b = arr[Math.min(arr.length - 1, i + 1)];
         const tx = b.x - a.x, ty = b.y - a.y, l = Math.hypot(tx, ty) || 1;
@@ -66,30 +99,36 @@ function evaluate(st: GlyphStruct, dna: DnaParams): { rings: Vec[][]; advance: n
         const d = nz * dna.wobble * WOBBLE_AMP;
         return { x: p.x + (-ty / l) * d, y: p.y + (tx / l) * d, w: Math.max(2, p.w * kW * (1 + wz * dna.wobble * 0.5)) };
       });
-      rings.push(compatibleRibbon(pts, s.cap !== 'flat'));
-    }
-  } else {
+      const turns: number[] = [];
+      const ribbon = compatibleRibbon(pts, s.cap !== 'flat', st.turns?.[si], turns);
+      ribbons.push(st.flip ? ribbon.reverse() : ribbon);
+      turnsOut?.push(turns);
+    });
+    rings = ribbons;
+  }
+  if (st.rings.length) {
     const off = dna.weight * 35;
-    rings = st.rings.map((ring, ri) => ring.map((p, i) => {
+    rings = [...st.rings.map((ring, ri) => ring.map((p, i) => {
       const n = st.normals[ri][i];
       const nz = noise(p[0] * WOBBLE_FREQ, p[1] * WOBBLE_FREQ);
       const d = off + nz * dna.wobble * WOBBLE_AMP * 0.6;
       return [p[0] + n[0] * d, p[1] + n[1] * d] as Vec;
-    }));
+    })), ...rings];
   }
 
+  return rings;
+}
+
+/** Evaluate one glyph structure at a DNA location → compatible rings. Pin it first (see `pin`). */
+export function evaluate(st: GlyphStruct, dna: DnaParams): { rings: Vec[][]; advance: number } {
+  const g = st.glyph;
+  const shear = Math.tan((dna.slant * 30 * Math.PI) / 180);
+  let rings = baseRings(st, dna);
   // melt (point-preserving version of dna/melt.ts)
-  if (dna.melt > 0 && rings.length) {
-    const b = bboxOf(rings.flat());
-    const h = b.maxY - b.minY, cx = (b.minX + b.maxX) / 2;
-    const mn = glyphRng(dna.seed, g.char, 'melt').noise2;
-    rings = rings.map((r) => r.map(([x, y]) => {
-      const t = clamp((y - b.minY) / (h + 1), 0, 1);
-      const f = Math.pow(1 - t, 0.75);
-      const d0 = clamp((mn(x * 0.018 + 50, 3) - 0.2) / 0.5, 0, 1);
-      const drip = d0 * d0 * (3 - 2 * d0);
-      return [x + Math.sign(x - cx) * dna.melt * 10 * (1 - t), y - dna.melt * (60 + 80 * mn(x * 0.01, 7) + 220 * drip) * f * f] as Vec;
-    }));
+  if (dna.melt > 0 && rings.length && st.drops) {
+    const { dx, dy } = st.drops;
+    let i = 0;
+    rings = rings.map((r) => r.map(([x, y]) => { const p: Vec = [x + dna.melt * dx[i], y + dna.melt * dy[i]]; i++; return p; }));
   }
   // slant
   if (dna.slant !== 0) rings = rings.map((r) => r.map(([x, y]) => [x + shear * y, y] as Vec));
@@ -117,7 +156,7 @@ function evaluate(st: GlyphStruct, dna: DnaParams): { rings: Vec[][]; advance: n
 }
 
 /** Ribbon with a fixed point count: 2 offsets per end + (FAN+1) per interior joint per side + caps. */
-function compatibleRibbon(pts: StrokePoint[], roundCaps: boolean): Vec[] {
+function compatibleRibbon(pts: StrokePoint[], roundCaps: boolean, refTurns?: number[], turnsOut?: number[]): Vec[] {
   if (pts.length === 1) {
     const p = pts[0]; const out: Vec[] = [];
     const n = 2 * (FAN + 1) + 2 * CAP_PTS;
@@ -139,6 +178,10 @@ function compatibleRibbon(pts: StrokePoint[], roundCaps: boolean): Vec[] {
   for (let i = 1; i < n - 1; i++) {
     const p = Math.atan2(dir[i - 1][1], dir[i - 1][0]) + Math.PI / 2;
     let turn = Math.atan2(dir[i - 1][0] * dir[i][1] - dir[i - 1][1] * dir[i][0], dir[i - 1][0] * dir[i][0] + dir[i - 1][1] * dir[i][1]);
+    // near a hairpin the angle wraps from +180° to -180°: keep turning the same way as the reference
+    const ref = refTurns?.[i - 1];
+    if (ref !== undefined) turn += Math.round((ref - turn) / (2 * Math.PI)) * 2 * Math.PI;
+    turnsOut?.push(turn);
     for (let s = 0; s <= FAN; s++) {
       const t = p + (turn * s) / FAN;
       left.push(at(i, t, pts[i].w));
@@ -157,7 +200,18 @@ function compatibleRibbon(pts: StrokePoint[], roundCaps: boolean): Vec[] {
 
 export interface MasterPlan { axes: VarAxisSpec[]; locations: Record<string, number>[]; dnaFor: (loc: Record<string, number>) => DnaParams }
 
-/** Star designspace: default = current DNA; one master per axis extreme that differs from default. */
+/**
+ * The two outline points level with skeleton point `i` of a stroke of `n`
+ * points, one on each side, as indices into its ribbon (compatibleRibbon).
+ */
+export function edgePoints(n: number, i: number, flip = false): [number, number] {
+  const side = n < 2 ? 0 : 2 + (n - 2) * (FAN + 1), total = n < 2 ? 2 * (FAN + 1) + 2 * CAP_PTS : 2 * side + 2 * CAP_PTS;
+  const left = n < 2 ? 0 : i <= 0 ? 0 : i >= n - 1 ? side - 1 : 1 + (i - 1) * (FAN + 1) + (FAN >> 1);
+  const right = n < 2 ? total >> 1 : side + CAP_PTS + (side - 1 - left);
+  return flip ? [total - 1 - left, total - 1 - right] : [left, right];
+}
+
+/** The axes and their ends: default = current DNA; one location per axis extreme that differs from it. Further shapes are added per letter (design.ts). */
 export function planMasters(dna: DnaParams, tags: VarAxisTag[]): MasterPlan {
   const axes: VarAxisSpec[] = tags.map((tag) => {
     const d = AXIS_DEFS[tag];
@@ -177,33 +231,4 @@ export function planMasters(dna: DnaParams, tags: VarAxisTag[]): MasterPlan {
     return out;
   };
   return { axes, locations, dnaFor };
-}
-
-export function buildVarPayload(project: FontProject, tags: VarAxisTag[]): VarPayload {
-  const plan = planMasters(stackToDna(project.fx), tags);
-  const glyphs = Object.values(project.glyphs).filter((g) => (g.kind === 'stroke' ? (g.strokes?.length ?? 0) : (g.contours?.length ?? 0)) > 0);
-  const structs = glyphs.map(structureOf);
-  const names = glyphs.map((g) => glyphName(g.char, g.unicode));
-  const unicodes: Record<string, number> = {};
-  glyphs.forEach((g, i) => { unicodes[names[i]] = g.unicode; });
-  const masters: VarMaster[] = plan.locations.map((loc) => {
-    const dna = plan.dnaFor(loc);
-    const out: VarMaster = { location: loc, glyphs: {} };
-    structs.forEach((st, i) => {
-      const ev = evaluate(st, dna);
-      out.glyphs[names[i]] = { advance: Math.max(1, Math.round(ev.advance)), contours: ev.rings.map((r) => r.map(([x, y]) => [Math.round(x), Math.round(y)] as [number, number])) };
-    });
-    return out;
-  });
-  // sanity: compatibility
-  for (const name of names) {
-    const ref = masters[0].glyphs[name].contours.map((c) => c.length).join(',');
-    for (const m of masters) if (m.glyphs[name].contours.map((c) => c.length).join(',') !== ref) throw new Error(`master incompatibility in glyph ${name}`);
-  }
-  const m = project.metrics;
-  return {
-    familyName: project.name || 'FontLab Var', styleName: 'Regular',
-    upm: 1000, ascender: m.ascender, descender: m.descender, xHeight: m.xHeight, capHeight: m.capHeight,
-    axes: plan.axes, glyphOrder: ['.notdef', 'space', ...names], unicodes, masters,
-  };
 }

@@ -5,7 +5,12 @@ import { specimenSvg, type GlyphLookup } from '../../export/specimen/svg';
 import { drawFrame } from '../../export/specimen/frames';
 import { encodeGif } from '../../export/specimen/gif';
 import { recordWebm } from '../../export/specimen/webm';
-import { buildVarPayload, AXIS_DEFS, type VarAxisTag } from '../../export/variable/masters';
+import { AXIS_DEFS, type VarAxisTag } from '../../export/variable/masters';
+import { buildVarPayload } from '../../export/variable/payload';
+import { VarDesign, auditLetters } from '../../export/variable/design';
+import { axisValues } from '../../check/axes';
+import { setVarAxes, varAxes } from '../tracks';
+import { stackToDna } from '../../fx/stack';
 import { buildVariableFont, buildStaticTtf } from '../../export/variable';
 import { contoursToPathD } from '../../export/specimen/svg';
 import { typeTesterHtml } from '../../export/specimen/html';
@@ -257,11 +262,25 @@ function openVariableDialog() {
   const checks = new Map<VarAxisTag, HTMLInputElement>();
   const list = h('div', { class: 'chips' });
   for (const tag of Object.keys(AXIS_DEFS) as VarAxisTag[]) {
-    const cb = h('input', { type: 'checkbox', checked: tag === 'wght' || tag === 'WOBL' });
+    const cb = h('input', { type: 'checkbox', checked: varAxes().includes(tag), 'data-axis': tag });
+    cb.addEventListener('change', () => { setVarAxes([...checks].filter(([, c]) => c.checked).map(([t]) => t)); void audit(); });
     checks.set(tag, cb);
     list.append(h('label', { class: 'chip', style: { display: 'inline-flex', gap: '6px', alignItems: 'center', border: '1px solid var(--line)', borderRadius: '999px', padding: '3px 10px' } }, cb, `${tag} · ${AXIS_DEFS[tag].name}`));
   }
   const status = h('div', { class: 'status' });
+  // before exporting: which letters the font will not follow exactly
+  const report = h('div', { class: 'status', 'data-testid': 'var-report', 'aria-live': 'polite' });
+  let run = 0;
+  const audit = async () => {
+    const id = ++run, tags = varAxes(), glyphs = Object.values(store.project.glyphs);
+    if (!tags.length || !glyphs.length) { report.textContent = ''; return; }
+    report.textContent = 'Checking how the letters move…';
+    const found = await auditLetters(new VarDesign(stackToDna(store.project.fx), tags), glyphs, { stop: () => id !== run || !dlg.isConnected, onProgress: (d, n) => { report.textContent = `Checking how the letters move… ${d} of ${n}`; } });
+    if (!found) return;
+    report.textContent = found.length
+      ? `${found.length} letter${found.length === 1 ? '' : 's'} will look a little different at some settings: ${found.slice(0, 12).map((f) => f.ch).join(' ')}${found.length > 12 ? ' …' : ''} (at most ${Math.round(found[0].gap)} of 1000 units, at ${axisValues(found[0].user)}).`
+      : 'Every letter follows these axes.';
+  };
   const demo = h('div', { class: 'preview-out', style: { fontSize: '56px', display: 'none' } });
   const build = button('Build variable font', async () => {
     const tags = [...checks].filter(([, cb]) => cb.checked).map(([t]) => t);
@@ -270,7 +289,7 @@ function openVariableDialog() {
     try {
       status.textContent = 'Preparing masters…';
       await new Promise((r) => setTimeout(r, 20));
-      const payload = buildVarPayload(store.project, tags);
+      const payload = await buildVarPayload(store.project, tags, (d, n) => { status.textContent = `Preparing masters… ${d} of ${n} letters`; });
       status.textContent = `${payload.masters.length} masters, ${payload.glyphOrder.length} glyphs. Loading Python…`;
       const bytes = await buildVariableFont(payload, (s) => (status.textContent = s));
       const copy = new Uint8Array(bytes);
@@ -294,6 +313,6 @@ function openVariableDialog() {
   }, 'primary');
   dlg.append(h('h2', {}, 'Variable font'),
     h('p', {}, 'Builds a real OpenType variable font with the axes you pick (custom axes like WOBL work in CSS via font-variation-settings). Rust, Glitch and Inflate change point counts, so they are baked in as static only.'),
-    list, h('div', { class: 'row' }, build, button('Close', () => dlg.close())), status, demo);
-  document.body.append(dlg); dlg.showModal(); dlg.addEventListener('close', () => dlg.remove());
+    list, report, h('div', { class: 'row' }, build, button('Close', () => dlg.close())), status, demo);
+  document.body.append(dlg); dlg.showModal(); void audit(); dlg.addEventListener('close', () => dlg.remove());
 }

@@ -64,6 +64,28 @@ npm run test:e2e # Playwright
 If the browser says the page is offline, the server window was closed. Run
 `FontLab.command` (or `npm start`) again and reload.
 
+## Variable fonts: tracks and accuracy
+
+Export → **Variable font…** turns Weight, Slant, Wobble, Melt and Bounce into
+axes. A variable font stores each letter at the ends of its axes and moves
+points in straight lines in between; with two axes at once it adds the two
+movements up. Where that would visibly differ from what FontLab draws (more
+than 5 units, 1000 = font size), the letter also gets stored shapes halfway
+along an axis or where two or three axes meet. That makes the file larger:
+about twice the size for Weight + Wobble, about three times for more axes.
+
+- **Tracks** (Edit points): switch on **Tracks**, pick axes and select points.
+  Each point shows the path it follows in the exported font, one colour per
+  axis. Dots are stored shapes; a dashed line is where FontLab would draw the
+  point if the font cannot follow it. On a drawn stroke you see both edges.
+- **Check**: the export dialog and the Check panel list letters that still
+  differ by more than 10 units somewhere, with the axis values where it is
+  worst. It is a note, not a problem: .otf and .ttf files are not affected.
+
+The idea of drawing the paths comes from Just van Rossum's
+[Interpolation Tracks](https://github.com/justvanrossum/interpolation-tracks)
+for Fontra; the code here is our own.
+
 ## On a phone
 
 On a narrow screen (up to 760 px wide) the editor is the whole screen:

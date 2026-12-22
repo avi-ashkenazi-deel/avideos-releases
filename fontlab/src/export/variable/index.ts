@@ -3,7 +3,9 @@ import buildVarPy from './build_var.py?raw';
 const PYODIDE_VERSION = '0.27.7';
 const PYODIDE_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
 
-export interface VarAxisSpec { tag: string; name: string; min: number; default: number; max: number }
+/** `map`: axis value → position used for interpolation, when equal steps on the axis are not equal steps of the shape */
+export interface VarAxisSpec { tag: string; name: string; min: number; default: number; max: number; map?: [number, number][] }
+/** Shapes stored at one location. Only the first (default) master has to hold every glyph. */
 export interface VarMaster { location: Record<string, number>; glyphs: Record<string, { advance: number; contours: [number, number][][] }> }
 export interface VarPayload {
   familyName: string; styleName?: string;

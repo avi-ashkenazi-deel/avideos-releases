@@ -15,7 +15,9 @@ Input (JSON string `payload`):
      ...
   ]
 }
-Every master must carry the same glyph set with identical contour/point counts.
+An axis may carry "map": [[user, design], ...] (written to the font as avar).
+The first master (the default) holds every glyph; the others may hold only some.
+A glyph has identical contour/point counts in every master that holds it.
 Returns the font file bytes.
 """
 import io
@@ -55,9 +57,10 @@ def _notdef():
 
 def _build_master(spec, master, ps_suffix):
     fb = FontBuilder(spec["upm"], isTTF=True)
-    order = spec["glyphOrder"]
+    # a glyph left out of a master is interpolated there from the masters that do have it
+    order = [n for n in spec["glyphOrder"] if n in (".notdef", "space") or n in master["glyphs"]]
     fb.setupGlyphOrder(order)
-    cmap = {int(v): k for k, v in spec["unicodes"].items()}
+    cmap = {int(v): k for k, v in spec["unicodes"].items() if k in master["glyphs"]}
     cmap.setdefault(32, "space")
     fb.setupCharacterMap(cmap)
     glyphs = {}
@@ -67,9 +70,7 @@ def _build_master(spec, master, ps_suffix):
             glyphs[name] = _notdef(); advances[name] = 500; continue
         if name == "space":
             glyphs[name] = TTGlyphPen(None).glyph(); advances[name] = int(spec["upm"] * 0.28); continue
-        g = master["glyphs"].get(name)
-        if g is None:
-            glyphs[name] = TTGlyphPen(None).glyph(); advances[name] = 500; continue
+        g = master["glyphs"][name]
         glyphs[name] = _glyph_from_contours(g["contours"])
         advances[name] = max(1, int(round(g["advance"])))
     fb.setupGlyf(glyphs)
@@ -96,18 +97,20 @@ def _build_master(spec, master, ps_suffix):
 def build_variable(payload):
     spec = json.loads(payload) if isinstance(payload, str) else payload
     doc = DesignSpaceDocument()
-    tag_to_name = {}
+    axes = {}
     for ax in spec["axes"]:
-        tag_to_name[ax["tag"]] = ax["name"]
         a = AxisDescriptor()
         a.tag = ax["tag"]; a.name = ax["name"]
         a.minimum = ax["min"]; a.default = ax["default"]; a.maximum = ax["max"]
+        if ax.get("map"):
+            a.map = [tuple(p) for p in ax["map"]]
         doc.addAxis(a)
+        axes[ax["tag"]] = a
     for i, m in enumerate(spec["masters"]):
         s = SourceDescriptor()
         s.font = _build_master(spec, m, "M%d" % i)
-        # designspace locations are keyed by axis NAME, not tag
-        s.location = {tag_to_name[t]: v for t, v in m["location"].items()}
+        # designspace locations are keyed by axis NAME, not tag, and in mapped coordinates
+        s.location = {axes[t].name: axes[t].map_forward(v) for t, v in m["location"].items()}
         s.name = "master%d" % i
         doc.addSource(s)
     vf, _model, _masters = varLib.build(doc, optimize=True)

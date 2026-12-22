@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { buildVarPayload, planMasters } from '../../src/export/variable/masters';
+import { planMasters } from '../../src/export/variable/masters';
+import { buildVarPayload } from '../../src/export/variable/payload';
 import { newProject, DEFAULT_DNA } from '../../src/core/glyph';
 import type { Glyph } from '../../src/core/glyph';
 import { signedArea } from '../../src/core/geometry';
@@ -26,13 +27,15 @@ describe('variable masters', () => {
     expect(plan.dnaFor({ wght: 900, WOBL: 0 }).weight).toBeCloseTo(1);
     expect(plan.dnaFor({ wght: 500, WOBL: 100 }).wobble).toBeCloseTo(1);
   });
-  it('produces point-compatible masters for stroke and outline glyphs across all axes', () => {
-    const payload = buildVarPayload(project(), ['wght', 'slnt', 'WOBL', 'MELT', 'BNCE']);
+  it('produces point-compatible masters for stroke and outline glyphs across all axes', async () => {
+    const payload = await buildVarPayload(project(), ['wght', 'slnt', 'WOBL', 'MELT', 'BNCE']);
     expect(payload.masters.length).toBeGreaterThanOrEqual(6);
     for (const name of ['n', 'o']) {
       const ref = payload.masters[0].glyphs[name].contours.map((c) => c.length);
       expect(ref.length).toBeGreaterThan(0);
+      expect(payload.masters[0].glyphs[name]).toBeDefined(); // the default holds every letter
       for (const m of payload.masters) {
+        if (!m.glyphs[name]) continue; // others only where the letter needs it
         expect(m.glyphs[name].contours.map((c) => c.length)).toEqual(ref);
         for (const c of m.glyphs[name].contours) for (const [x, y] of c) { expect(Number.isFinite(x)).toBe(true); expect(Number.isFinite(y)).toBe(true); }
       }
