@@ -5,7 +5,13 @@ import SwiftUI
 struct PickerView: View {
     @EnvironmentObject private var model: AppModel
 
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
+    /// Three across normally. A full list of ten uses four, which keeps the
+    /// panel short enough for a small laptop screen (a menu bar panel cannot
+    /// scroll).
+    private var columns: [GridItem] {
+        let count = model.catalog.selectable.count > 9 ? 4 : 3
+        return Array(repeating: GridItem(.flexible(), spacing: 10), count: count)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -19,7 +25,11 @@ struct PickerView: View {
                 displaySection
             }
 
-            grid
+            if model.catalog.selectable.isEmpty {
+                emptyState
+            } else {
+                grid
+            }
 
             if model.hasLiveWallpaper {
                 daySection
@@ -107,6 +117,7 @@ struct PickerView: View {
                 WallpaperTile(
                     wallpaper: wallpaper,
                     image: model.thumbnails[wallpaper.id],
+                    isUnavailable: model.unavailable.contains(wallpaper.id),
                     isSelected: model.lock == nil && model.highlightedWallpaperID == wallpaper.id
                 ) {
                     model.select(wallpaper)
@@ -116,6 +127,26 @@ struct PickerView: View {
         .disabled(model.lock != nil)
         .opacity(model.lock == nil ? 1 : 0.45)
         .animation(.easeInOut(duration: 0.2), value: model.lock)
+    }
+
+    /// Shown instead of the grid when there is nothing to choose from yet,
+    /// which normally means the collection has never been downloaded.
+    private var emptyState: some View {
+        VStack(spacing: 8) {
+            if model.isRefreshing {
+                ProgressView()
+                    .controlSize(.small)
+            } else {
+                Image(systemName: "photo.on.rectangle.angled")
+                    .font(.title2)
+                    .foregroundStyle(.tertiary)
+            }
+            Text(model.isRefreshing ? "Getting your wallpapers…" : "No wallpapers yet")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 28)
     }
 
     /// Shown while a wallpaper that follows the day is on screen: drag
@@ -144,6 +175,7 @@ struct PickerView: View {
             )
             .controlSize(.small)
             .accessibilityLabel("Preview a time of day")
+            .accessibilityValue(clockText(model.previewHour ?? model.currentHour))
 
             HStack {
                 Text("Midnight")
@@ -162,7 +194,10 @@ struct PickerView: View {
 
     private var footer: some View {
         HStack(spacing: 14) {
-            Toggle("Open at login", isOn: $model.launchAtLogin)
+            Toggle("Open at login", isOn: Binding(
+                get: { model.launchAtLogin },
+                set: { model.setLaunchAtLogin($0) }
+            ))
             Toggle("Pause video on battery", isOn: $model.pauseVideoOnBattery)
                 .disabled(model.isBatterySettingManaged)
             Spacer()
@@ -178,6 +213,12 @@ struct PickerView: View {
     }
 
     // MARK: - Derived values
+
+    /// An hour of the day (0 to 24) as a clock time, such as "14:30".
+    private func clockText(_ hour: Double) -> String {
+        let minutes = Int((hour * 60).rounded()) % (24 * 60)
+        return String(format: "%02d:%02d", minutes / 60, minutes % 60)
+    }
 
     private var lockedWallpaperTitle: String? {
         model.resolutions.values.first?.wallpaper.title
@@ -241,6 +282,8 @@ private struct LockBanner: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(.callout.weight(.semibold))
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(detail)
                     .font(.caption)
                     .foregroundStyle(.secondary)

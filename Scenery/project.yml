@@ -49,6 +49,9 @@ targets:
         INFOPLIST_FILE: App/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         CODE_SIGN_STYLE: Automatic
+        # "Sign to Run Locally": builds and runs on your own Mac with no
+        # developer account. Choose a team in Xcode before sharing the app.
+        CODE_SIGN_IDENTITY: "-"
         ENABLE_HARDENED_RUNTIME: YES
         ENABLE_PREVIEWS: YES
         COMBINE_HIDPI_IMAGES: YES

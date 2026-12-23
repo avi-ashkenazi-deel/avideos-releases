@@ -40,11 +40,23 @@ actor AssetStore {
 
     /// Generous for a looping video, small enough to stop a mistake.
     static let maxAssetBytes: Int64 = 400 * 1024 * 1024
+    /// How long a file that left the catalog is kept after its last use.
+    static let retiredFileLifetime: TimeInterval = 14 * 24 * 60 * 60
 
     private let assetsDirectory: URL
     private let postersDirectory: URL
     private let slicesDirectory: URL
+    /// Downloads in progress, by the file they will end up in.
     private var downloads: [URL: Task<URL, Error>] = [:]
+    /// Files that were fetched and then rejected, by where they would have
+    /// been stored. See `localCopy`.
+    private var rejections: [URL: Rejection] = [:]
+
+    private struct Rejection {
+        var count: Int
+        var retryAfter: Date
+        let error: AssetError
+    }
 
     init(supportDirectory: URL) {
         assetsDirectory = supportDirectory.appendingPathComponent("Assets", isDirectory: true)
@@ -103,8 +115,7 @@ actor AssetStore {
             return slice
         }
 
-        guard let source = CGImageSourceCreateWithURL(still as CFURL, nil),
-              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
+        guard let image = Self.uprightImage(at: still) else {
             throw AssetError.sliceFailed
         }
         let crop = SpanGeometry.cropRect(
@@ -119,28 +130,41 @@ actor AssetStore {
         return slice
     }
 
-    /// Deletes downloaded files that the current catalog no longer mentions.
+    /// Deletes downloaded files that the current catalog no longer mentions,
+    /// once they have not been used for a while.
+    ///
+    /// They are not deleted straight away because macOS keeps a wallpaper
+    /// for every Space, and a Space that has not been visited since the
+    /// change still points at the old file.
     func prune(keeping catalog: Catalog) {
+        let unusedSince = Date().addingTimeInterval(-Self.retiredFileLifetime)
         var keep: Set<String> = []
         for wallpaper in catalog.wallpapers {
             if let url = wallpaper.url {
-                keep.insert(cachedFile(for: url, id: wallpaper.id).lastPathComponent)
+                keep.insert(cachedFile(for: url, id: wallpaper.id, sha256: wallpaper.sha256).lastPathComponent)
             }
             if let posterURL = wallpaper.posterURL {
-                keep.insert(cachedFile(for: posterURL, id: wallpaper.id + "-poster").lastPathComponent)
+                keep.insert(cachedFile(for: posterURL, id: wallpaper.id + "-poster", sha256: nil).lastPathComponent)
             }
         }
         let fileManager = FileManager.default
         for name in (try? fileManager.contentsOfDirectory(atPath: assetsDirectory.path)) ?? [] where !keep.contains(name) {
-            try? fileManager.removeItem(at: assetsDirectory.appendingPathComponent(name))
+            let path = assetsDirectory.appendingPathComponent(name).path
+            let modified = (try? fileManager.attributesOfItem(atPath: path))?[.modificationDate] as? Date
+            if let modified, modified < unusedSince {
+                try? fileManager.removeItem(atPath: path)
+            }
         }
         let keptStems = Set(keep.map { ($0 as NSString).deletingPathExtension })
         for name in (try? fileManager.contentsOfDirectory(atPath: postersDirectory.path)) ?? [] {
             let stem = (name as NSString).deletingPathExtension
             // Posters made from bundled files are keyed by a path hash and are
             // tiny, so only posters of removed downloads are cleaned up.
-            if stem.hasPrefix("dl-"), !keptStems.contains(String(stem.dropFirst(3))) {
-                try? fileManager.removeItem(at: postersDirectory.appendingPathComponent(name))
+            guard stem.hasPrefix("dl-"), !keptStems.contains(String(stem.dropFirst(3))) else { continue }
+            let path = postersDirectory.appendingPathComponent(name).path
+            let modified = (try? fileManager.attributesOfItem(atPath: path))?[.modificationDate] as? Date
+            if let modified, modified < unusedSince {
+                try? fileManager.removeItem(atPath: path)
             }
         }
         // Slices are touched every time they are used, so anything untouched
@@ -165,12 +189,22 @@ actor AssetStore {
             return url
         }
 
-        let destination = cachedFile(for: url, id: id)
+        let destination = cachedFile(for: url, id: id, sha256: sha256)
         if FileManager.default.fileExists(atPath: destination.path) {
+            // Marks the file as still in use, so `prune` leaves it alone.
+            try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: destination.path)
             return destination
         }
-        if let running = downloads[url] {
+        if let running = downloads[destination] {
             return try await running.value
+        }
+        // A file that was rejected (wrong checksum, too large, refused by
+        // the server) will be rejected again, and finding that out can cost
+        // a full download. It is retried with growing pauses instead of on
+        // every check. Changing the manifest entry starts afresh, because
+        // the stored file name depends on the URL and the checksum.
+        if let rejection = rejections[destination], rejection.retryAfter > Date() {
+            throw rejection.error
         }
 
         let task = Task<URL, Error> {
@@ -192,16 +226,31 @@ actor AssetStore {
             try FileManager.default.moveItem(at: temporary, to: destination)
             return destination
         }
-        downloads[url] = task
-        defer { downloads[url] = nil }
-        return try await task.value
+        downloads[destination] = task
+        defer { downloads[destination] = nil }
+        do {
+            let file = try await task.value
+            rejections[destination] = nil
+            return file
+        } catch let error as AssetError {
+            // Ten minutes, then twenty, forty… up to a day.
+            let count = (rejections[destination]?.count ?? 0) + 1
+            let pause = min(600 * pow(2, Double(count - 1)), 24 * 60 * 60)
+            rejections[destination] = Rejection(
+                count: count, retryAfter: Date().addingTimeInterval(pause), error: error
+            )
+            throw error
+        }
+        // Anything else (no network, a timeout) fails quickly and cheaply,
+        // so it is simply tried again at the next check.
     }
 
-    /// The file name contains a hash of the source URL. A wallpaper that is
-    /// republished at a new URL therefore lands in a new file, which is also
-    /// what makes macOS notice that the picture changed.
-    private func cachedFile(for url: URL, id: String) -> URL {
-        let digest = SHA256.hash(data: Data(url.absoluteString.utf8))
+    /// The file name contains a hash of the source URL and of the approved
+    /// checksum. A wallpaper that is republished at a new URL, or with a new
+    /// checksum, therefore lands in a new file. That is what makes the app
+    /// download it again, and what makes macOS notice the picture changed.
+    private func cachedFile(for url: URL, id: String, sha256: String?) -> URL {
+        let digest = SHA256.hash(data: Data((url.absoluteString + "|" + (sha256 ?? "")).utf8))
         let hash = digest.prefix(8).map { String(format: "%02x", $0) }.joined()
         let safeID = String(id.map { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" ? $0 : "_" }.prefix(48))
         let ext = url.pathExtension.lowercased()
@@ -230,6 +279,7 @@ actor AssetStore {
         }
         let poster = postersDirectory.appendingPathComponent(stem + ".jpg")
         if FileManager.default.fileExists(atPath: poster.path) {
+            try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: poster.path)
             return poster
         }
 
@@ -278,6 +328,29 @@ actor AssetStore {
         }
         try writeJPEG(image, to: still, in: postersDirectory, failure: .posterFailed)
         return still
+    }
+
+    // MARK: - Reading images
+
+    /// The picture the way people see it. A photo can be stored sideways with
+    /// a note saying how to turn it; macOS follows that note when it shows a
+    /// wallpaper, so the slices have to follow it as well.
+    private static func uprightImage(at file: URL) -> CGImage? {
+        guard let source = CGImageSourceCreateWithURL(file as CFURL, nil) else { return nil }
+        let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+        let orientation = (properties?[kCGImagePropertyOrientation] as? NSNumber)?.intValue ?? 1
+        let width = (properties?[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue ?? 0
+        let height = (properties?[kCGImagePropertyPixelHeight] as? NSNumber)?.intValue ?? 0
+        guard orientation != 1, max(width, height) > 0 else {
+            // Already upright: the normal case, read as is.
+            return CGImageSourceCreateImageAtIndex(source, 0, nil)
+        }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: max(width, height),
+        ]
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
     }
 
     // MARK: - Writing images

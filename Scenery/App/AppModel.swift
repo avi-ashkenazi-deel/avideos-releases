@@ -20,8 +20,12 @@ final class AppModel: ObservableObject {
     @Published private(set) var resolutions: [String: Resolution] = [:]
     @Published private(set) var lock: Lock?
     @Published private(set) var thumbnails: [String: NSImage] = [:]
+    /// Wallpapers whose preview could not be made (usually a failed download).
+    @Published private(set) var unavailable: Set<String> = []
     @Published private(set) var isRefreshing = false
-    @Published private(set) var problem: String?
+    /// Each part of the app keeps its own message, so one part succeeding
+    /// never hides the fact that another is still failing.
+    @Published private var problems: [ProblemSource: String] = [:]
     /// The display the picker is editing when displays differ.
     @Published var focusedDisplayID: String?
 
@@ -42,19 +46,15 @@ final class AppModel: ObservableObject {
         }
     }
 
-    @Published var launchAtLogin: Bool = SMAppService.mainApp.status == .enabled {
-        didSet {
-            guard oldValue != launchAtLogin else { return }
-            do {
-                if launchAtLogin {
-                    try SMAppService.mainApp.register()
-                } else {
-                    try SMAppService.mainApp.unregister()
-                }
-            } catch {
-                problem = "Could not change the login setting: \(error.localizedDescription)"
-            }
-        }
+    @Published private(set) var launchAtLogin = SMAppService.mainApp.status == .enabled
+
+    /// The one message the picker shows, most important first.
+    var problem: String? {
+        problems.min { $0.key.rawValue < $1.key.rawValue }?.value
+    }
+
+    private enum ProblemSource: Int {
+        case loginItem, catalog, assets
     }
 
     var isBatterySettingManaged: Bool { Prefs.isManaged(Prefs.Key.pauseVideoOnBattery) }
@@ -66,7 +66,10 @@ final class AppModel: ObservableObject {
     private let power = PowerMonitor()
     private var service: CatalogService
 
+    private var prefsObserver: PrefsObserver?
+    private var lastSettings = Prefs.externalSnapshot
     private var started = false
+    private var refreshQueued = false
     private var applyTask: Task<Void, Never>?
     private var thumbnailTask: Task<Void, Never>?
     private var refreshTimer: Timer?
@@ -76,7 +79,6 @@ final class AppModel: ObservableObject {
     private var observers: [(NotificationCenter, NSObjectProtocol)] = []
 
     init() {
-        Prefs.registerDefaults()
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory
         supportDirectory = base.appendingPathComponent("Scenery", isDirectory: true)
@@ -98,12 +100,18 @@ final class AppModel: ObservableObject {
         #if !DEBUG
         if !Prefs.defaults.bool(forKey: Prefs.Key.didSetUpLoginItem) {
             Prefs.defaults.set(true, forKey: Prefs.Key.didSetUpLoginItem)
-            launchAtLogin = true
+            setLaunchAtLogin(true)
         }
         #endif
 
         power.onChange = { [weak self] in
-            Task { @MainActor in self?.updatePlaybackPolicy() }
+            Task { @MainActor [weak self] in self?.updatePlaybackPolicy() }
+        }
+
+        // A management profile (or `defaults write`) takes effect at once,
+        // without waiting for the next scheduled check.
+        prefsObserver = PrefsObserver(defaults: Prefs.defaults, keys: Prefs.Key.external) { [weak self] in
+            Task { @MainActor [weak self] in self?.settingsChanged() }
         }
 
         observe(.default, NSApplication.didChangeScreenParametersNotification) { $0.displaysChanged() }
@@ -131,12 +139,34 @@ final class AppModel: ObservableObject {
         handler: @escaping @MainActor (AppModel) -> Void
     ) {
         let token = center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-            Task { @MainActor in
+            Task { @MainActor [weak self] in
                 guard let self else { return }
                 handler(self)
             }
         }
         observers.append((center, token))
+    }
+
+    /// A setting may have changed, possibly from outside the app.
+    private func settingsChanged() {
+        // The signals behind this also fire for the app's own bookkeeping,
+        // so nothing happens unless one of the watched values is different.
+        let settings = Prefs.externalSnapshot
+        guard settings != lastSettings else { return }
+        lastSettings = settings
+
+        if pauseVideoOnBattery != Prefs.pauseVideoOnBattery {
+            pauseVideoOnBattery = Prefs.pauseVideoOnBattery
+        }
+        if CatalogService.Source.current != service.source {
+            // The catalog moved; `refresh` switches over to it.
+            Task { await refresh() }
+            return
+        }
+        if let timer = refreshTimer, timer.timeInterval != Prefs.refreshInterval {
+            scheduleRefreshTimer()
+        }
+        recompute()
     }
 
     // MARK: - Actions from the picker
@@ -173,6 +203,25 @@ final class AppModel: ObservableObject {
         recompute()
     }
 
+    func setLaunchAtLogin(_ enabled: Bool) {
+        let loginItem = SMAppService.mainApp
+        do {
+            if enabled {
+                try loginItem.register()
+            } else {
+                try loginItem.unregister()
+            }
+            problems[.loginItem] = nil
+        } catch {
+            problems[.loginItem] = "Could not change the login setting: \(error.localizedDescription)"
+        }
+        if enabled, loginItem.status == .requiresApproval {
+            problems[.loginItem] = "Allow Scenery under Login Items in System Settings to open it at login."
+        }
+        // Show what macOS actually did, not what was asked for.
+        launchAtLogin = loginItem.status == .enabled
+    }
+
     /// The area one wallpaper is stretched over, when it spans the displays.
     var spanCanvas: CGRect? {
         guard selection.layout == .span else { return nil }
@@ -195,10 +244,21 @@ final class AppModel: ObservableObject {
     // MARK: - Catalog
 
     func refresh() async {
-        guard !isRefreshing else { return }
+        guard !isRefreshing else {
+            // Something changed while a check was running: check once more
+            // when it finishes instead of dropping the request.
+            refreshQueued = true
+            return
+        }
         isRefreshing = true
         defer { isRefreshing = false }
+        repeat {
+            refreshQueued = false
+            await refreshOnce()
+        } while refreshQueued
+    }
 
+    private func refreshOnce() async {
         // The manifest location itself can be changed by device management.
         let source = CatalogService.Source.current
         if source != service.source {
@@ -213,10 +273,14 @@ final class AppModel: ObservableObject {
             if let fresh = try await service.fetch() {
                 setCatalog(fresh)
             }
-            problem = nil
+            problems[.catalog] = nil
         } catch {
             // Keep showing the last good catalog; just say what went wrong.
-            problem = error.localizedDescription
+            problems[.catalog] = error.localizedDescription
+        }
+        // Previews that failed (offline, most likely) get another try.
+        if !unavailable.isEmpty {
+            loadThumbnails()
         }
         // Managed settings may have changed even if the manifest did not.
         recompute()
@@ -241,29 +305,35 @@ final class AppModel: ObservableObject {
         let store = assets
         thumbnailTask = Task { [weak self] in
             var fresh: [String: NSImage] = [:]
+            var failed: Set<String> = []
             for wallpaper in wallpapers {
                 if Task.isCancelled { return }
-                let image = await Task.detached(priority: .utility) { () -> NSImage? in
-                    guard let still = try? await store.still(for: wallpaper),
-                          let thumbnail = Thumbnailer.thumbnail(of: still) else {
-                        return nil
-                    }
-                    return NSImage(cgImage: thumbnail, size: .zero)
+                let thumbnail = await Task.detached(priority: .utility) { () -> CGImage? in
+                    guard let still = try? await store.still(for: wallpaper) else { return nil }
+                    return Thumbnailer.thumbnail(of: still)
                 }.value
                 if Task.isCancelled { return }
-                if let image {
+                if let thumbnail {
+                    let image = NSImage(cgImage: thumbnail, size: .zero)
                     fresh[wallpaper.id] = image
                     self?.thumbnails[wallpaper.id] = image
+                    self?.unavailable.remove(wallpaper.id)
+                } else {
+                    failed.insert(wallpaper.id)
+                    self?.unavailable.insert(wallpaper.id)
                 }
             }
             // Drop previews of wallpapers that left the catalog.
             self?.thumbnails = fresh
+            self?.unavailable = failed
         }
     }
 
     // MARK: - Deciding and applying
 
     private func displaysChanged() {
+        // First, at once: windows of unplugged displays must not linger.
+        engine.displaysChanged()
         displays = Displays.current()
         if let focused = focusedDisplayID, !displays.contains(where: { $0.id == focused }) {
             focusedDisplayID = displays.first?.id
@@ -315,6 +385,7 @@ final class AppModel: ObservableObject {
     ) async {
         let videoDisabled = Prefs.disableVideo
         var assignments: [String: WallpaperEngine.Assignment] = [:]
+        var failure: String?
 
         for (displayID, resolution) in resolved {
             let wallpaper = resolution.wallpaper
@@ -334,12 +405,15 @@ final class AppModel: ObservableObject {
                     stillURL: still, videoURL: video, canvas: canvas, palette: wallpaper.palette
                 )
             } catch {
+                // A newer request replaced this one; its errors mean nothing.
+                if Task.isCancelled { return }
                 // Leave this display as it is rather than blanking it.
                 assignments[displayID] = engine.assignment(forDisplay: displayID)
-                problem = error.localizedDescription
+                failure = error.localizedDescription
             }
             if Task.isCancelled { return }
         }
+        problems[.assets] = failure
         engine.apply(assignments)
     }
 
@@ -403,7 +477,7 @@ final class AppModel: ObservableObject {
         }
         guard sunTimer == nil else { return }
         let timer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
-            Task { @MainActor in
+            Task { @MainActor [weak self] in
                 guard let self, self.previewHour == nil else { return }
                 self.updateSun(transition: 2)
             }
@@ -416,10 +490,12 @@ final class AppModel: ObservableObject {
 
     private func scheduleRefreshTimer() {
         refreshTimer?.invalidate()
-        guard service.source != .bundledDemo else { return }
+        // The timer also runs for the built-in collection, where a check
+        // costs nothing: it is the fallback for noticing that a management
+        // profile has since pointed the app at the real catalog.
         let interval = Prefs.refreshInterval
         let timer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
-            Task { @MainActor in await self?.refresh() }
+            Task { @MainActor [weak self] in await self?.refresh() }
         }
         // A generous tolerance lets macOS batch this with other wake-ups.
         timer.tolerance = interval * 0.2
@@ -432,7 +508,7 @@ final class AppModel: ObservableObject {
         boundaryTimer = nil
         guard let boundary = Resolver.nextBoundary(in: catalog, after: now) else { return }
         let timer = Timer(fire: boundary.addingTimeInterval(1), interval: 0, repeats: false) { [weak self] _ in
-            Task { @MainActor in self?.recompute() }
+            Task { @MainActor [weak self] in self?.recompute() }
         }
         timer.tolerance = 5
         RunLoop.main.add(timer, forMode: .common)

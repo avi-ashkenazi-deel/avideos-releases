@@ -46,7 +46,7 @@ final class WallpaperEngine {
             forName: NSWindow.didChangeOcclusionStateNotification, object: nil, queue: .main
         ) { [weak self] notification in
             guard notification.object is VideoWallpaperWindow else { return }
-            Task { @MainActor in self?.updatePlayback() }
+            Task { @MainActor [weak self] in self?.updatePlayback() }
         }
     }
 
@@ -66,9 +66,13 @@ final class WallpaperEngine {
 
             if let videoURL = assignment.videoURL {
                 let window: VideoWallpaperWindow
-                if let existing = windows[displayID] {
+                if let existing = windows[displayID], existing.videoURL == videoURL {
                     window = existing
                 } else {
+                    // A different video gets a fresh window rather than a
+                    // reused one, so "the first frame is ready" always means
+                    // the first frame of this video.
+                    windows[displayID]?.tearDown()
                     window = VideoWallpaperWindow(frame: screen.frame)
                     window.onReady = { [weak self] in self?.updatePlayback() }
                     windows[displayID] = window
@@ -106,6 +110,29 @@ final class WallpaperEngine {
         if groupChanged && isSpanning {
             // The set of players changed, so they have to be lined up again.
             pauseAll()
+        }
+        updatePlayback()
+    }
+
+    /// Call the moment the displays change, before the new wallpapers have
+    /// been worked out. macOS moves the windows of an unplugged display onto
+    /// one that is still there, where they would cover its wallpaper, so those
+    /// are removed straight away and the rest are put back on their display.
+    func displaysChanged() {
+        let screens = Displays.screensByID()
+        for displayID in Array(windows.keys) {
+            if let screen = screens[displayID] {
+                windows[displayID]?.setGeometry(screenFrame: screen.frame, canvas: assignments[displayID]?.canvas)
+            } else {
+                windows.removeValue(forKey: displayID)?.tearDown()
+            }
+        }
+        for displayID in Array(liveWindows.keys) {
+            if let screen = screens[displayID] {
+                liveWindows[displayID]?.setGeometry(screenFrame: screen.frame, canvas: assignments[displayID]?.canvas)
+            } else {
+                liveWindows.removeValue(forKey: displayID)?.tearDown()
+            }
         }
         updatePlayback()
     }

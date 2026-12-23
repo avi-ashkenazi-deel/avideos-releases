@@ -160,6 +160,56 @@ final class ManifestParserTests: XCTestCase {
         XCTAssertEqual(catalog.issues.count, 5)
     }
 
+    func testKeepsOnlyTheFirstThirtyWallpapers() throws {
+        let entries = (1...40).map { "{ \"id\": \"w\($0)\", \"url\": \"w\($0).jpg\", \"selectable\": false }" }
+            .joined(separator: ",")
+        let catalog = try parse("""
+        { "version": 1, "wallpapers": [ \(entries) ], "takeovers": [ { "wallpaperID": "w30" }, { "wallpaperID": "w31" } ] }
+        """)
+
+        XCTAssertEqual(catalog.wallpapers.count, Catalog.maxWallpapers)
+        XCTAssertEqual(catalog.wallpapers.last?.id, "w30")
+        XCTAssertEqual(catalog.takeovers.map(\.wallpaperID), ["w30"], "a takeover cannot use a wallpaper that was cut")
+        XCTAssertEqual(catalog.issues.count, 2)
+    }
+
+    func testTakeoverMessagesAreTrimmedAndKeptShort() throws {
+        let long = String(repeating: "x", count: 200)
+        let catalog = try parse("""
+        {
+          "version": 1,
+          "wallpapers": [ { "id": "a", "url": "a.jpg" } ],
+          "takeovers": [
+            { "wallpaperID": "a", "message": "  Happy holidays  " },
+            { "wallpaperID": "a", "message": "\(long)" },
+            { "wallpaperID": "a", "message": "   " }
+          ]
+        }
+        """)
+
+        XCTAssertEqual(catalog.takeovers[0].message, "Happy holidays")
+        XCTAssertEqual(catalog.takeovers[1].message?.count, Takeover.maxMessageLength)
+        XCTAssertEqual(catalog.takeovers[1].message?.last, "…")
+        XCTAssertNil(catalog.takeovers[2].message)
+        XCTAssertEqual(catalog.issues.count, 1)
+    }
+
+    func testMalformedManifestsSayWhatIsWrong() {
+        func reason(_ json: String) -> String? {
+            do {
+                _ = try parse(json)
+                return nil
+            } catch ManifestError.malformed(let detail) {
+                return detail
+            } catch {
+                return nil
+            }
+        }
+        XCTAssertEqual(reason("not json"), "it is not valid JSON")
+        XCTAssertEqual(reason("{ \"wallpapers\": [] }"), "\"version\" is missing at the top level")
+        XCTAssertEqual(reason("{ \"version\": \"one\", \"wallpapers\": [] }"), "the value at version is the wrong kind")
+    }
+
     func testRejectsWholeManifestWhenUnusable() {
         XCTAssertThrowsError(try parse("not json")) { error in
             guard case ManifestError.malformed = error else { return XCTFail("unexpected \(error)") }

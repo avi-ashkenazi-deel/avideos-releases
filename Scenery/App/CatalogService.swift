@@ -76,17 +76,26 @@ struct CatalogService {
 
         case .manifest(let url):
             var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30)
-            let cachedForThisURL = Prefs.defaults.string(forKey: Prefs.Key.manifestCachedFrom) == url.absoluteString
-                && FileManager.default.fileExists(atPath: cacheFile.path)
-            if cachedForThisURL, let etag = Prefs.defaults.string(forKey: Prefs.Key.manifestETag) {
+            // "Only if it changed" is asked only when the saved copy can
+            // actually be used. Otherwise "nothing changed" would leave the
+            // app with no catalog at all.
+            let hasUsableCache = loadImmediately() != nil
+            if hasUsableCache, let etag = Prefs.defaults.string(forKey: Prefs.Key.manifestETag) {
                 request.setValue(etag, forHTTPHeaderField: "If-None-Match")
             }
 
-            let (data, response) = try await URLSession.shared.data(for: request)
+            // Read as a stream, so an oversized answer is cut off instead
+            // of being downloaded in full before it is measured.
+            let (bytes, response) = try await URLSession.shared.bytes(for: request)
             guard let http = response as? HTTPURLResponse else { throw ServiceError.badResponse(-1) }
             if http.statusCode == 304 { return nil }
             guard (200..<300).contains(http.statusCode) else { throw ServiceError.badResponse(http.statusCode) }
-            guard data.count <= Self.maxManifestBytes else { throw ServiceError.tooLarge }
+            guard http.expectedContentLength <= Int64(Self.maxManifestBytes) else { throw ServiceError.tooLarge }
+            var data = Data()
+            for try await byte in bytes {
+                data.append(byte)
+                if data.count > Self.maxManifestBytes { throw ServiceError.tooLarge }
+            }
 
             // Only a manifest that parses is allowed to replace the cached one,
             // so a bad publish never wipes out a working catalog.

@@ -10,7 +10,7 @@ HearIt app in the rest of this repository, so it can move to its own repository
 unchanged.
 
 > **Status:** first iteration, written without access to a Mac. The rules
-> engine in `Core/` is unit-tested (`swift test`, 39 tests). The app layer in
+> engine in `Core/` is unit-tested (`swift test`, 42 tests). The app layer in
 > `App/` has only been syntax-checked, **not compiled or run** — expect a few
 > small fixes on the first build in Xcode.
 
@@ -45,7 +45,9 @@ xcodegen generate
 open Scenery.xcodeproj
 ```
 
-In Xcode, choose your team under **Signing & Capabilities** and run. A picture
+Press Run. The project is set to "Sign to Run Locally", so it builds on your
+own Mac without a developer account; choose a team under **Signing &
+Capabilities** only when you want to hand the app to someone else. A picture
 icon appears in the menu bar. With no configuration, the app uses the nine
 placeholder wallpapers in `DemoCatalog/`: six images, two videos, and
 "Daylight", which follows the day.
@@ -107,16 +109,16 @@ tall, and the wallpaper is scaled to fill it, cropping what does not fit.
 With the app running (replace the bundle id if you changed it):
 
 ```bash
-# Pin one wallpaper on every display, immediately.
+# Pin one wallpaper on every display.
 defaults write com.aviashkenazi.scenery ForcedWallpaperID glow
-open "scenery://refresh"
 
 # Hand the choice back.
 defaults delete com.aviashkenazi.scenery ForcedWallpaperID
-open "scenery://refresh"
 ```
 
-The picker shows a lock banner while the wallpaper is pinned. In production IT
+The app watches its settings, so each command should take effect within a
+second or two. If one does not, `open "scenery://refresh"` forces a check. The
+picker shows a lock banner while the wallpaper is pinned. In production IT
 does the same thing from their management console; see
 [`it-admin/README.md`](it-admin/README.md).
 

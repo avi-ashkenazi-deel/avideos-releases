@@ -24,6 +24,13 @@ enum Prefs {
         static let latitude = "Latitude"
         static let longitude = "Longitude"
 
+        /// The settings that can be changed from outside the app. The app
+        /// watches these and reacts the moment one changes.
+        static let external = [
+            manifestURL, refreshIntervalMinutes, forcedWallpaperID,
+            pauseVideoOnBattery, disableVideo, latitude, longitude,
+        ]
+
         // Private state, not meant to be managed.
         static let selection = "Selection"
         static let didSetUpLoginItem = "DidSetUpLoginItem"
@@ -31,14 +38,24 @@ enum Prefs {
         static let manifestCachedFrom = "ManifestCachedFrom"
     }
 
-    static let defaults = UserDefaults.standard
-
-    static func registerDefaults() {
-        defaults.register(defaults: [
+    /// The built-in values are registered here, as part of creating the
+    /// store, so that nothing can read a setting before they are in place.
+    static let defaults: UserDefaults = {
+        let store = UserDefaults.standard
+        store.register(defaults: [
             Key.refreshIntervalMinutes: 30,
             Key.pauseVideoOnBattery: true,
             Key.disableVideo: false,
         ])
+        return store
+    }()
+
+    /// The current values of every externally changeable setting, in a form
+    /// that can be compared to tell whether any of them really changed.
+    static var externalSnapshot: [String] {
+        Key.external.map { key in
+            defaults.object(forKey: key).map { String(describing: $0) } ?? ""
+        }
     }
 
     static func isManaged(_ key: String) -> Bool {

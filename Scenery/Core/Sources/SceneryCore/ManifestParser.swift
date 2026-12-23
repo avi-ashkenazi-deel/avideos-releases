@@ -33,7 +33,7 @@ public enum ManifestParser {
         do {
             raw = try JSONDecoder().decode(RawManifest.self, from: data)
         } catch {
-            throw ManifestError.malformed(String(describing: error))
+            throw ManifestError.malformed(describe(error))
         }
         guard raw.version == supportedVersion else {
             throw ManifestError.unsupportedVersion(raw.version)
@@ -45,6 +45,10 @@ public enum ManifestParser {
         var selectableCount = 0
 
         for (index, entry) in raw.wallpapers.enumerated() {
+            guard wallpapers.count < Catalog.maxWallpapers else {
+                issues.append("Only the first \(Catalog.maxWallpapers) wallpapers are kept; the rest of the list was ignored.")
+                break
+            }
             guard let item = entry.value else {
                 issues.append("Wallpaper #\(index + 1) is missing an id or is not written correctly and was skipped.")
                 continue
@@ -160,8 +164,17 @@ public enum ManifestParser {
                 issues.append("\(label) ends before it starts and was skipped.")
                 continue
             }
+            // The message is shown in a small banner, so it is kept short.
+            var message = item.message?.trimmingCharacters(in: .whitespacesAndNewlines)
+            if let text = message, text.count > Takeover.maxMessageLength {
+                message = String(text.prefix(Takeover.maxMessageLength - 1)) + "…"
+                issues.append("\(label) has a message longer than \(Takeover.maxMessageLength) characters; it was shortened.")
+            }
             takeovers.append(
-                Takeover(wallpaperID: item.wallpaperID, startsAt: startsAt, endsAt: endsAt, message: item.message)
+                Takeover(
+                    wallpaperID: item.wallpaperID, startsAt: startsAt, endsAt: endsAt,
+                    message: message?.isEmpty == false ? message : nil
+                )
             )
         }
 
@@ -175,6 +188,26 @@ public enum ManifestParser {
     }
 
     // MARK: - Helpers
+
+    /// A short reason a manifest could not be read, written for the person
+    /// who has to fix it rather than for a programmer.
+    static func describe(_ error: Error) -> String {
+        guard let error = error as? DecodingError else { return "it is not valid JSON" }
+        func place(_ context: DecodingError.Context) -> String {
+            let path = context.codingPath.map { $0.intValue.map { "#\($0 + 1)" } ?? $0.stringValue }
+            return path.isEmpty ? "the top level" : path.joined(separator: " > ")
+        }
+        switch error {
+        case .keyNotFound(let key, let context):
+            return "\"\(key.stringValue)\" is missing at \(place(context))"
+        case .typeMismatch(_, let context), .valueNotFound(_, let context):
+            return "the value at \(place(context)) is the wrong kind"
+        case .dataCorrupted(let context):
+            return context.codingPath.isEmpty ? "it is not valid JSON" : "the value at \(place(context)) cannot be read"
+        @unknown default:
+            return "it is not valid JSON"
+        }
+    }
 
     /// Resolves `text` against the manifest's own URL, so IT can use short
     /// relative paths. Remote manifests may only point at `https` files. Local

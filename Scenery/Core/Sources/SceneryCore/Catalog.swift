@@ -47,6 +47,9 @@ public struct Wallpaper: Identifiable, Hashable, Sendable {
 
 /// A window of time during which IT pins one wallpaper on every display.
 public struct Takeover: Hashable, Sendable {
+    /// Longer messages are shortened when the manifest is read.
+    public static let maxMessageLength = 80
+
     public let wallpaperID: String
     /// `nil` means "already started".
     public let startsAt: Date?
@@ -73,6 +76,10 @@ public struct Takeover: Hashable, Sendable {
 public struct Catalog: Equatable, Sendable {
     /// People only ever choose from a short approved list.
     public static let maxSelectable = 10
+    /// Everything on the list is downloaded ahead of time, so the list as a
+    /// whole (selectable or takeover-only) has an upper limit too. It keeps a
+    /// mistaken or tampered manifest from filling every Mac's disk.
+    public static let maxWallpapers = 30
 
     public let wallpapers: [Wallpaper]
     public let defaultWallpaperID: String?

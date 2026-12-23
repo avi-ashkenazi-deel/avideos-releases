@@ -5,6 +5,8 @@ import SwiftUI
 struct WallpaperTile: View {
     let wallpaper: Wallpaper
     let image: NSImage?
+    /// The preview could not be made, usually because a download failed.
+    let isUnavailable: Bool
     let isSelected: Bool
     let action: () -> Void
 
@@ -55,8 +57,14 @@ struct WallpaperTile: View {
                     Rectangle()
                         .fill(.quaternary)
                         .overlay {
-                            ProgressView()
-                                .controlSize(.small)
+                            if isUnavailable {
+                                Image(systemName: "icloud.slash")
+                                    .foregroundStyle(.secondary)
+                                    .accessibilityLabel("Not downloaded yet")
+                            } else {
+                                ProgressView()
+                                    .controlSize(.small)
+                            }
                         }
                 }
             }

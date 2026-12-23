@@ -13,6 +13,7 @@ struct Display: Identifiable, Equatable {
     let isPrimary: Bool
 }
 
+@MainActor
 enum Displays {
     static func current() -> [Display] {
         NSScreen.screens.map { screen in

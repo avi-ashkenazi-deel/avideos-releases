@@ -156,7 +156,8 @@ private struct DisplayChip: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(!isInteractive)
+        // Not `.disabled`, which would also grey the picture out.
+        .allowsHitTesting(isInteractive)
         .animation(.easeInOut(duration: 0.18), value: isHighlighted)
         .help(name)
         .accessibilityLabel(name)

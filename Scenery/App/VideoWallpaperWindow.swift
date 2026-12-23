@@ -27,8 +27,6 @@ final class VideoWallpaperWindow: NSWindow {
         self.init(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false)
 
         DesktopLayer.configure(self)
-        // Invisible until the first frame is ready, so there is never a black flash.
-        alphaValue = 0
 
         player.isMuted = true
         player.actionAtItemEnd = .advance
@@ -44,6 +42,11 @@ final class VideoWallpaperWindow: NSWindow {
 
         playerLayer.player = player
         playerLayer.videoGravity = .resizeAspectFill
+        // Invisible until the first frame is ready, so there is never a black
+        // flash. The video layer is faded rather than the whole window, so
+        // that whether macOS counts the window as visible (which decides
+        // whether the video plays) never depends on this fade.
+        playerLayer.opacity = 0
 
         // Layer-hosting view: a plain root layer that clips, with the video
         // layer inside it. The video layer may be larger than the window.
@@ -59,7 +62,7 @@ final class VideoWallpaperWindow: NSWindow {
 
         readyObservation = playerLayer.observe(\.isReadyForDisplay, options: [.initial, .new]) { [weak self] layer, _ in
             guard layer.isReadyForDisplay else { return }
-            Task { @MainActor in
+            Task { @MainActor [weak self] in
                 self?.fadeIn()
                 self?.onReady?()
             }
@@ -103,7 +106,10 @@ final class VideoWallpaperWindow: NSWindow {
     func load(_ url: URL) -> Bool {
         guard url != videoURL else { return false }
         videoURL = url
-        alphaValue = 0
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        playerLayer.opacity = 0
+        CATransaction.commit()
         looper?.disableLooping()
         player.pause()
         player.removeAllItems()
@@ -138,10 +144,10 @@ final class VideoWallpaperWindow: NSWindow {
     }
 
     private func fadeIn() {
-        guard alphaValue < 1 else { return }
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0.6
-            animator().alphaValue = 1
-        }
+        guard playerLayer.opacity < 1 else { return }
+        CATransaction.begin()
+        CATransaction.setAnimationDuration(0.6)
+        playerLayer.opacity = 1
+        CATransaction.commit()
     }
 }
