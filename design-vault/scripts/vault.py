@@ -344,7 +344,7 @@ def cmd_browse(args) -> int:
 <h1>{html.escape(title)} — {total} items</h1>
 <p class="sub">Search anything — title, tag, collection, who shared it, year. Decade chips stack on top;
 click a chip again to clear it.</p>
-<input id="q" type="search" placeholder="try: swiss-style · fabrizia · fintech · 1959 · currency"
+<input id="q" type="search" placeholder="try: swiss-style · motion · fintech · 1959 · currency"
        autocomplete="off">
 <div id="filters">{chips}</div>
 {''.join(sections) if sections else '<p>Library is empty — approve some inbox batches first.</p>'}

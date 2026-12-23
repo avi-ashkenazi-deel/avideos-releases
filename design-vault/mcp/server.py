@@ -55,7 +55,7 @@ def is_video(f):
 
 @server.tool()
 def get_filters() -> dict:
-    """Every accepted filter value: collections, color names, top tags, sharers — call first to pick valid arguments."""
+    """Every accepted filter value: collections, color names, top tags — call first to pick valid arguments."""
     tags = {}
     for r in rows("SELECT tags FROM items"):
         for t in (r["tags"] or "").split(","):
@@ -65,9 +65,6 @@ def get_filters() -> dict:
         "collections": [r["collection"] for r in rows("SELECT DISTINCT collection FROM items ORDER BY 1")],
         "colors": COLORS,
         "tags": sorted(tags, key=lambda t: -tags[t])[:80],
-        "sharers": sorted({t for t in tags if t in ("avi", "virginia", "sasha", "kayoung", "fabrizia",
-                                                     "jamie", "sayalee", "byron", "z", "belen", "matteo",
-                                                     "carlos", "james", "victor", "erica")}),
         "total_items": rows("SELECT COUNT(*) AS n FROM items")[0]["n"],
     }
 
