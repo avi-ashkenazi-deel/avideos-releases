@@ -3,508 +3,89 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Design Vault</title>
-<style>
-  :root { --bg:#0f1012; --panel:#16171a; --card:#1c1d21; --line:#26272d; --ink:#ecebe6; --dim:#8f8c85; --gold:#d8c96a; }
-  * { box-sizing:border-box; }
-  body { font:14px/1.5 "Avenir Next","Segoe UI",system-ui,sans-serif; margin:0; background:var(--bg); color:var(--ink);
-         display:grid; grid-template-columns:220px 1fr; min-height:100vh; }
-  nav { background:var(--panel); border-right:1px solid var(--line); padding:1.1rem .9rem; position:sticky; top:0;
-        height:100vh; display:flex; flex-direction:column; gap:.2rem; }
-  nav .brand { font-weight:700; font-size:1.05rem; letter-spacing:.01em; padding:0 .6rem .9rem; }
-  nav .brand small { display:block; color:var(--dim); font-weight:400; font-size:.75rem; }
-  nav button.nav { all:unset; cursor:pointer; padding:.45rem .7rem; border-radius:7px; color:var(--ink);
-                   display:flex; justify-content:space-between; gap:.5rem; }
-  nav button.nav:hover { background:var(--card); }
-  nav button.nav.on { background:var(--card); color:var(--gold); font-weight:600; }
-  nav button.nav .n { color:var(--dim); font-variant-numeric:tabular-nums; font-size:.78rem; }
-  nav h4 { margin:1rem .7rem .3rem; font-size:.68rem; text-transform:uppercase; letter-spacing:.1em; color:var(--dim); font-weight:600; }
-  nav .sub button.nav { font-size:.86rem; padding:.3rem .7rem; }
-  nav .foot { margin-top:auto; display:grid; gap:.4rem; }
-  .btn { font:inherit; cursor:pointer; background:var(--card); color:var(--ink); border:1px solid var(--line);
-         border-radius:8px; padding:.5rem .9rem; }
-  .btn:hover { border-color:var(--gold); }
-  .btn.primary { background:var(--gold); color:var(--bg); border-color:var(--gold); font-weight:700; }
-  main { padding:1rem 1.4rem 5rem; min-width:0; }
-  .top { display:flex; gap:.7rem; align-items:center; flex-wrap:wrap; margin-bottom:.8rem; position:sticky; top:0;
-         background:var(--bg); padding:.5rem 0 .6rem; z-index:3; }
-  .top h1 { font-size:1rem; margin:0 .5rem 0 0; font-weight:600; }
-  .top h1 .n { color:var(--dim); font-weight:400; font-variant-numeric:tabular-nums; }
-  #q { flex:1 1 240px; max-width:44ch; padding:.5rem .9rem; font:inherit; color:var(--ink); background:var(--card);
-       border:1px solid var(--line); border-radius:8px; outline:none; }
-  #q:focus { border-color:var(--gold); }
-  #colors { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:1rem; }
-  .chip { font:inherit; font-size:.78rem; padding:3px 11px; border-radius:99px; background:var(--card); color:var(--ink);
-          border:1px solid var(--line); cursor:pointer; }
-  .chip.on { background:var(--gold); color:var(--bg); border-color:var(--gold); font-weight:600; }
-  .chip i { display:inline-block; width:.65em; height:.65em; border-radius:50%; margin-right:.4em; border:1px solid rgba(255,255,255,.2); }
-  #grid { --tile: 210px; }
-  #grid.layout-waterfall { columns: 5 var(--tile); column-gap: 10px; }
-  #grid.layout-waterfall > figure { break-inside: avoid; margin: 0 0 10px; }
-  #grid.layout-grid { display:grid !important; grid-template-columns:repeat(auto-fill,minmax(var(--tile),1fr)); gap:10px; }
-  #grid.layout-grid > figure img, #grid.layout-grid > figure video { aspect-ratio:1; object-fit:contain; background:#0b0c0e; }
-  #grid.layout-list { display:grid !important; gap:6px; }
-  #grid.layout-list > figure { display:grid; grid-template-columns:96px 1fr; align-items:center; gap:1rem; padding:6px; }
-  #grid.layout-list > figure img, #grid.layout-list > figure video { width:96px; height:72px; min-height:0; object-fit:cover; border-radius:5px; }
-  #grid.layout-list > figure .ov { position:static; opacity:1; background:none; padding:0; font-size:.82rem; }
-  #grid.layout-list > figure .vid { top:10px; left:10px; }
-  .tools { display:flex; gap:.4rem; align-items:center; flex-wrap:wrap; }
-  .seg { display:flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
-  .seg button { all:unset; cursor:pointer; padding:.35rem .65rem; font-size:.8rem; color:var(--dim); }
-  .seg button.on { background:var(--card); color:var(--gold); }
-  .tools input[type=range] { width:90px; accent-color:var(--gold); }
-  .stars { display:inline-flex; gap:1px; color:var(--dim); cursor:pointer; user-select:none; }
-  .stars span.on { color:var(--gold); }
-  .rate-badge { position:absolute; bottom:8px; right:8px; background:rgba(15,16,18,.8); color:var(--gold); font-size:.66rem;
-                padding:1px 6px; border-radius:5px; }
-  figure.hovered { outline:2px solid rgba(216,201,106,.5); }
-  .alike { display:grid; grid-template-columns:repeat(4,1fr); gap:5px; }
-  .alike img { width:100%; aspect-ratio:1; object-fit:cover; border-radius:5px; cursor:pointer; background:#000; }
-  .dupe-group { border:1px solid var(--line); border-radius:10px; padding:.7rem; margin-bottom:.8rem; }
-  .dupe-group .row { display:flex; gap:10px; flex-wrap:wrap; }
-  .dupe-group figure { width:180px; cursor:default; }
-  .dupe-group figure img, .dupe-group figure video { aspect-ratio:1; object-fit:contain; background:#0b0c0e; }
-  .dupe-group .cap { font-size:.72rem; color:var(--dim); padding:.35rem .45rem; display:grid; gap:4px; }
-  .dupe-group .cap button { font:inherit; font-size:.72rem; cursor:pointer; background:var(--card); color:var(--ink);
-                            border:1px solid var(--line); border-radius:6px; padding:2px 6px; }
-  .dupe-group .cap button:hover { border-color:#d84a4a; }
-  figure { margin:0; position:relative; border-radius:8px; overflow:hidden; background:var(--card); cursor:zoom-in; }
-  figure img, figure video { width:100%; height:auto; display:block; min-height:80px; }
-  .inbox-grid figure img, .inbox-grid figure video { aspect-ratio:1; object-fit:cover; }
-  .inbox-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:10px; }
-  figure .ov { position:absolute; inset:auto 0 0 0; padding:.55rem .7rem; font-size:.75rem;
-               background:linear-gradient(transparent, rgba(0,0,0,.82)); opacity:0; transition:opacity .15s;
-               display:grid; gap:2px; }
-  figure:hover .ov { opacity:1; }
-  figure .ov strong { font-weight:600; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
-  figure .ov span { color:#bbb; display:flex; justify-content:space-between; }
-  figure .ov a { color:#8fc0ff; text-decoration:none; }
-  .act { position:absolute; top:8px; right:8px; display:flex; gap:6px; opacity:0; transition:opacity .15s; }
-  figure:hover .act, figure.pinned .act, figure.keep .act, figure.drop .act { opacity:1; }
-  .act button { all:unset; cursor:pointer; background:rgba(15,16,18,.85); color:var(--ink); border-radius:6px;
-                padding:2px 9px; font-size:.9rem; }
-  figure.pinned .act .pin { background:var(--gold); color:var(--bg); font-weight:700; }
-  figure.keep { outline:3px solid var(--gold); }
-  figure.drop { opacity:.35; }
-  figure.keep .act .k, figure.drop .act .d { background:var(--gold); color:var(--bg); font-weight:700; }
-  .vid { position:absolute; top:8px; left:8px; background:rgba(15,16,18,.8); font-size:.68rem; padding:2px 7px; border-radius:5px; }
-  .batchhead { display:flex; justify-content:space-between; align-items:center; margin:1.2rem 0 .6rem; gap:.6rem; flex-wrap:wrap; }
-  .batchhead h3 { margin:0; font-size:.9rem; font-weight:600; }
-  .batchhead .r { display:flex; gap:.4rem; }
-  .empty { color:var(--dim); padding:3rem 0; text-align:center; }
-  dialog { background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:12px; padding:1.3rem;
-           width:min(560px, 92vw); }
-  dialog::backdrop { background:rgba(0,0,0,.6); }
-  dialog h2 { margin:0 0 .3rem; font-size:1.05rem; }
-  dialog p { color:var(--dim); margin:0 0 1rem; font-size:.85rem; }
-  dialog label { display:grid; gap:.3rem; font-size:.78rem; color:var(--dim); margin-bottom:.8rem; }
-  dialog input, dialog select { font:inherit; color:var(--ink); background:var(--card); border:1px solid var(--line);
-                                border-radius:8px; padding:.5rem .8rem; }
-  dialog .row { display:grid; grid-template-columns:1fr 1fr; gap:.8rem; }
-  dialog .foot { display:flex; justify-content:flex-end; gap:.5rem; margin-top:.4rem; }
-  #log { position:fixed; left:240px; bottom:1rem; right:1.4rem; max-height:40vh; overflow:auto; background:var(--panel);
-         border:1px solid var(--line); border-radius:8px; padding:.7rem 1rem; font:12px/1.5 ui-monospace,monospace;
-         white-space:pre-wrap; display:none; z-index:9; }
-  aside { position:fixed; right:0; top:0; bottom:0; width:280px; background:var(--panel); border-left:1px solid var(--line);
-          padding:1rem; transform:translateX(100%); transition:transform .18s; z-index:8; overflow-y:auto; }
-  aside.open { transform:none; }
-  aside h2 { font-size:.8rem; text-transform:uppercase; letter-spacing:.08em; margin:.2rem 0 .8rem; color:var(--dim); }
-  .board { padding:.5rem .7rem; border:1px solid var(--line); border-radius:8px; margin-bottom:.5rem; cursor:pointer;
-           display:flex; justify-content:space-between; }
-  .board.on { border-color:var(--gold); color:var(--gold); }
-  /* lightbox */
-  #lb { width:min(1280px,96vw); max-height:94vh; padding:0; overflow:hidden; }
-  #lb .wrap { display:grid; grid-template-columns:1fr 320px; max-height:94vh; }
-  #lb .stage { background:#000; display:flex; align-items:center; justify-content:center; min-height:420px; position:relative; }
-  #lb .stage img, #lb .stage video { max-width:100%; max-height:94vh; object-fit:contain; }
-  #lb .nav { position:absolute; top:50%; transform:translateY(-50%); background:rgba(15,16,18,.7); color:var(--ink);
-             border:0; border-radius:50%; width:40px; height:40px; font-size:1.2rem; cursor:pointer; }
-  #lb .nav.prev { left:10px; } #lb .nav.next { right:10px; }
-  #lb .side { padding:1.1rem 1.1rem 1.3rem; overflow-y:auto; display:grid; gap:.8rem; align-content:start; font-size:.84rem; }
-  #lb .side input, #lb .side textarea { width:100%; font:inherit; color:var(--ink); background:var(--card); border:1px solid var(--line);
-                                       border-radius:7px; padding:.45rem .7rem; }
-  #lb .side textarea { min-height:90px; resize:vertical; }
-  #lb .side label { display:grid; gap:.25rem; color:var(--dim); font-size:.72rem; text-transform:uppercase; letter-spacing:.06em; }
-  #lb .tags { display:flex; flex-wrap:wrap; gap:5px; }
-  #lb .tags .t { background:var(--card); border:1px solid var(--line); border-radius:99px; padding:2px 9px; font-size:.76rem; cursor:pointer;
-                 text-transform:none; letter-spacing:0; color:var(--ink); }
-  #lb .side label input, #lb .side label textarea { text-transform:none; letter-spacing:0; }
-  #lb .tags .t:hover { border-color:#d84a4a; text-decoration:line-through; }
-  #lb .meta { color:var(--dim); font-size:.78rem; display:grid; gap:2px; }
-  #lb .row { display:flex; gap:.5rem; flex-wrap:wrap; }
-  #lb .close { position:absolute; top:10px; right:10px; z-index:2; }
-</style>
+<link rel="icon" href="/packaging/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/app/app.css">
 
-<nav>
-  <div class="brand">Design Vault<small id="wsname">Avi's hive · local</small></div>
-  <button class="nav on" data-view="library">Library <span class="n" id="nLib"></span></button>
+<nav id="side">
+  <div class="brand">Design Vault</div>
+  <button class="nav" data-view="library">Library <span class="n" id="nLib"></span></button>
   <button class="nav" data-view="inbox">Inbox <span class="n" id="nInbox"></span></button>
-  <button class="nav" data-view="frames">Frames <span class="n" id="nFrames"></span></button>
   <button class="nav" data-view="favorites">Favorites <span class="n" id="nFav"></span></button>
   <button class="nav" data-view="dupes">Duplicates <span class="n" id="nDupes"></span></button>
-  <h4>Collections</h4>
-  <div class="sub" id="collnav"></div>
-  <h4>Smart folders</h4>
-  <div class="sub" id="smartnav"></div>
-  <h4>Boards</h4>
-  <div class="sub" id="boardnav"></div>
+  <h4>Collections</h4><div class="sub" id="collnav"></div>
+  <h4>Smart folders</h4><div class="sub" id="smartnav"></div>
+  <h4>Boards</h4><div class="sub" id="boardnav"></div>
   <div class="foot">
-    <button class="btn primary" id="addBtn">＋ Add link</button>
+    <button class="btn primary" id="addBtn">Add link</button>
     <button class="btn" id="syncBtn">Sync</button>
   </div>
 </nav>
 
 <main>
-  <div class="top">
-    <h1 id="title">Library <span class="n" id="count"></span></h1>
-    <input id="q" type="search" placeholder="search: red logos · fabrizia motion · 1959 · pitchfork.com" autocomplete="off">
-    <div class="tools">
-      <div class="seg" id="layoutSeg" title="Layout">
-        <button data-layout="waterfall">Masonry</button><button data-layout="grid">Grid</button><button data-layout="list">List</button>
-      </div>
-      <input type="range" id="tileSize" min="120" max="420" step="10" title="Thumbnail size">
-      <div class="seg" id="rateSeg" title="Minimum rating"><button data-min="0">All</button><button data-min="3">★3+</button><button data-min="5">★5</button></div>
-      <button class="btn" id="shuffleBtn" title="Shuffle — rediscover the library">⤨ Shuffle</button>
-      <button class="btn" id="smartBtn" title="Save this search + filters as a live smart folder">Save search</button>
+  <div id="banner" hidden></div>
+  <header>
+    <button class="btn icon" id="menuBtn" aria-label="Show sidebar">☰</button>
+    <div class="searchbox">
+      <input id="q" type="search" autocomplete="off" aria-label="Search" placeholder="Describe it: moody blue cover, playful onboarding, brutalist type">
+      <span id="ai" hidden></span>
     </div>
+    <select id="sort" aria-label="Sort"><option value="new">Newest added</option><option value="ynew">Year, newest</option><option value="yold">Year, oldest</option><option value="mix">Shuffle</option></select>
+    <div class="seg" id="layoutSeg" role="group" aria-label="Layout"><button data-layout="masonry">Masonry</button><button data-layout="grid">Grid</button><button data-layout="list">List</button></div>
+    <input type="range" id="tile" min="120" max="420" step="10" aria-label="Thumbnail size">
+  </header>
+  <div id="filters">
+    <div class="dots" id="colors" role="group" aria-label="Color"></div>
+    <select id="decade" aria-label="Decade"></select>
+    <select id="stars" aria-label="Rating"><option value="0">Any rating</option><option value="3">★ 3 and up</option><option value="4">★ 4 and up</option><option value="5">★ 5</option></select>
+    <div class="tagrow" id="tagrow"></div>
   </div>
-  <div id="colors"></div>
+  <div class="titlebar"><h1 id="title"></h1><span id="titleActs"></span></div>
   <div id="grid"></div>
+  <div id="more"></div>
 </main>
 
-<aside id="panel">
-  <h2>Boards</h2>
-  <div id="boardlist"></div>
-  <button class="btn" id="newBoard" style="width:100%">＋ New board</button>
-  <p style="color:var(--dim);font-size:.78rem">Select a board, then ＋ on any card pins it. Boards live in boards.json and travel with the repo.</p>
-</aside>
+<div id="bulk" hidden>
+  <strong id="bulkN"></strong>
+  <input id="bulkTag" placeholder="add a tag, press Enter" aria-label="Add tag to selection">
+  <button class="btn" data-bulk="board">Add to board</button>
+  <span class="stars" id="bulkStars" aria-label="Rate selection"></span>
+  <button class="btn" data-bulk="all">Select all shown</button>
+  <button class="btn" data-bulk="clear">Clear</button>
+</div>
 
-<dialog id="addDlg">
-  <h2>Add from a link</h2>
-  <p>Drop any URL. X posts, Pinterest boards, Flickr, Instagram / TikTok / YouTube / Vimeo videos, or any web page
-     (captured as a full-page screenshot). It lands in your Inbox for review.</p>
-  <form method="dialog" id="addForm">
-    <label>URL <input id="addUrl" placeholder="https://www.instagram.com/reel/…" required autofocus></label>
-    <div class="row">
-      <label>Collection <select id="addColl"></select></label>
-      <label>Tags <input id="addTags" placeholder="motion, fintech"></label>
-    </div>
-    <div class="foot">
-      <button class="btn" value="cancel">Cancel</button>
-      <button class="btn primary" id="addGo" value="go">Add</button>
-    </div>
-  </form>
-</dialog>
-<dialog id="lb">
+<dialog id="lb" aria-label="Item">
   <div class="wrap">
-    <div class="stage" id="lbStage">
-      <button class="nav prev" id="lbPrev">‹</button><button class="nav next" id="lbNext">›</button>
-    </div>
-    <div class="side">
-      <label>Title <input id="lbTitle"></label>
+    <div class="stage" id="lbStage" tabindex="-1"></div>
+    <button class="step prev" id="lbPrev" aria-label="Previous">‹</button><button class="step next" id="lbNext" aria-label="Next">›</button>
+    <div class="panel">
+      <input id="lbTitle" class="ttl" aria-label="Title">
       <div class="meta" id="lbMeta"></div>
-      <label>Rating <span class="stars" id="lbStars"></span></label>
-      <label>Year <input id="lbYear" placeholder="e.g. 1957" inputmode="numeric"></label>
-      <label>Tags <div class="tags" id="lbTags"></div><input id="lbTagAdd" placeholder="add tag, press Enter"></label>
-      <label>Notes <textarea id="lbNotes" placeholder="What makes this work — type, grid, palette roles, motion…"></textarea></label>
-      <div class="row">
-        <button class="btn primary" id="lbSave">Save</button>
-        <button class="btn" id="lbPin">＋ Board</button>
-        <a class="btn" id="lbSrc" target="_blank" rel="noopener" style="text-decoration:none">Source ↗</a>
-        <button class="btn" id="lbClose">Close</button>
-      </div>
-      <label>Looks alike <div class="alike" id="lbAlike"></div></label>
+      <div class="row"><span class="stars" id="lbStars"></span><button class="btn icon" id="lbFav" aria-label="Favorite">♡</button></div>
+      <div class="swatches" id="lbSwatches"></div>
+      <label>Year <input id="lbYear" inputmode="numeric" placeholder="unknown"></label>
+      <label>Tags <span class="tags" id="lbTags"></span><input id="lbTagAdd" list="tagList" placeholder="add a tag, press Enter"></label>
+      <label>Notes <textarea id="lbNotes" placeholder="What makes this work?"></textarea></label>
+      <div class="row"><button class="btn" id="lbBoard">Add to board</button><a class="btn" id="lbSrc" target="_blank" rel="noopener noreferrer">Source</a><button class="btn" id="lbClose">Close</button></div>
+      <div class="simhead"><span>Similar</span><button class="link" id="lbMore">See more like this</button></div>
+      <div class="alike" id="lbAlike"></div>
     </div>
   </div>
 </dialog>
-<div id="log"></div>
+<datalist id="tagList"></datalist>
 
-<script>
-const COLORS = {red:"#d84a4a",orange:"#e08a3c",yellow:"#e0c53c",green:"#57a45e",cyan:"#4fb8c4",blue:"#5479d6",
-                purple:"#8b5fc9",pink:"#d668a8",black:"#111",white:"#eee",gray:"#8a8a8a"};
-const $ = id => document.getElementById(id);
-const norm = s => (s||"").toString().toLowerCase();
-const isVid = f => /\.(mp4|mov|webm|m4v)$/i.test(f);
-const src = f => "/" + f.split("/").map(encodeURIComponent).join("/");
-const thumb = f => "/thumb/" + f.split("/").map(encodeURIComponent).join("/");
-const media = f => isVid(f)
-  ? `<span class="vid">▶</span><video src="${src(f)}" poster="${thumb(f)}" preload="none" muted loop playsinline onmouseover="this.play()" onmouseout="this.pause()"></video>`
-  : `<img src="${src(f)}" loading="lazy" alt="">`;
-let items=[], inboxItems=[], boards=[], colls=[], lastShown=[], lbIndex=-1, lbTags=[], lbRating=0, dupes=[];
-let view="library", activeColl=null, activeColor=null, activeBoard=null, minRating=0, shuffled=false, hoverIdx=-1;
-const pref = (k, d) => { try { return localStorage.getItem("dv-"+k) ?? d; } catch { return d; } };
-const setPref = (k, v) => { try { localStorage.setItem("dv-"+k, v); } catch {} };
-let layout = pref("layout", "waterfall"), tile = +pref("tile", 210);
-const decisions = {};   // inbox: `${batch}#${id}` -> "keep" | "drop"
+<dialog id="addDlg"><form method="dialog" id="addForm">
+  <h2>Add from a link</h2>
+  <p>X posts, Pinterest boards, Flickr, video links, or any web page. It lands in the Inbox for you to keep or drop.</p>
+  <label>Link <input id="addUrl" type="url" required placeholder="https://"></label>
+  <div class="two"><label>Collection <select id="addColl"></select></label><label>Tags <input id="addTags" placeholder="motion, fintech"></label></div>
+  <div class="end"><button class="btn" value="cancel" formnovalidate>Cancel</button><button class="btn primary" id="addGo" value="go">Add</button></div>
+</form></dialog>
 
-const api = async (p, body) => (await fetch(p, body ? {method:"POST", body:JSON.stringify(body)} : {})).json();
-const showLog = t => { $("log").style.display="block"; $("log").textContent=t; setTimeout(()=>$("log").style.display="none", 12000); };
-
-async function load(){
-  [items, inboxItems, colls] = await Promise.all([api("/api/library"), api("/api/inbox"), api("/api/collections")]);
-  boards = (await api("/api/boards")).boards;
-  dupes = (await api("/api/duplicates")).groups || [];
-  $("nDupes").textContent = dupes.length || "";
-  $("nLib").textContent = items.length; $("nInbox").textContent = inboxItems.length || "";
-  $("nFrames").textContent = items.filter(i=>i.collection==="storyboards").length || "";
-  $("addColl").innerHTML = colls.map(c=>`<option ${c==="inspiration"?"selected":""}>${c}</option>`).join("");
-  renderNav(); renderColors(); render();
-}
-
-function renderNav(){
-  const counts = {}; items.forEach(i=>counts[i.collection]=(counts[i.collection]||0)+1);
-  $("collnav").innerHTML = colls.map(c=>`<button class="nav ${view==="library"&&activeColl===c?"on":""}" data-coll="${c}">
-      ${c}<span class="n">${counts[c]||""}</span></button>`).join("");
-  const navBtn = b => `<button class="nav ${view==="board"&&activeBoard===b.id?"on":""}" data-board="${b.id}">
-      ${b.type==="smart"?"⚡ ":""}${b.name}<span class="n">${b.type==="smart" ? smartSet(b).length : b.items.length}</span></button>`;
-  $("smartnav").innerHTML = boards.filter(b=>b.type==="smart").map(navBtn).join("")
-    || `<p style="color:var(--dim);font-size:.75rem;margin:.1rem .7rem">Search, then “Save search”.</p>`;
-  $("boardnav").innerHTML = boards.filter(b=>b.type!=="smart").map(navBtn).join("");
-  document.querySelectorAll("nav button[data-view]").forEach(b=>b.classList.toggle("on", b.dataset.view===view));
-  const fav = boards.find(b=>b.name.toLowerCase()==="favorites");
-  $("nFav").textContent = fav ? fav.items.length : "";
-  $("boardlist").innerHTML = boards.filter(b=>b.type!=="smart").map(b=>`<div class="board ${b.id===activeBoard?"on":""}" data-b="${b.id}">
-      <span>${b.name}</span><span>${b.items.length}</span></div>`).join("") || `<p style="color:var(--dim)">No boards yet.</p>`;
-}
-
-function renderColors(){
-  $("colors").innerHTML = Object.entries(COLORS).map(([n,hex])=>
-    `<button class="chip ${n===activeColor?"on":""}" data-k="${n}"><i style="background:${hex}"></i>${n}</button>`).join("");
-}
-
-function hay(it){ return norm([it.title,it.tags,it.artist,it.collection,it.year,it.domain,it.notes].join(" ")); }
-const hasTag = (it, t) => (","+it.tags+",").includes(","+t+",");
-function matches(it, q){   // q: {q, color, collection, minRating}
-  const terms = norm(q.q).split(/\s+/).filter(Boolean);
-  return (!q.collection || it.collection===q.collection) && (!q.color || hasTag(it, q.color))
-      && (!q.minRating || (it.rating||0) >= q.minRating) && terms.every(t=>hay(it).includes(t));
-}
-function smartSet(b){ return items.filter(it=>matches(it, b.query||{})); }
-
-// Stable shuffle so the order doesn't jump on every keystroke
-let shuffleKey = {};
-function shuffledOrder(set){
-  set.forEach(it=>{ if(!(it.file in shuffleKey)) shuffleKey[it.file] = Math.random(); });
-  return [...set].sort((a,b)=>shuffleKey[a.file]-shuffleKey[b.file]);
-}
-
-function currentSet(){
-  if(view==="inbox") return inboxItems;
-  let set = items;
-  if(view==="frames") set = items.filter(i=>i.collection==="storyboards");
-  if(view==="favorites"){ const f = boards.find(b=>b.name.toLowerCase()==="favorites"); set = f ? items.filter(i=>f.items.some(r=>r.file===i.file)) : []; }
-  if(view==="board"){ const b = boards.find(b=>b.id===activeBoard);
-    set = !b ? [] : b.type==="smart" ? smartSet(b) : items.filter(i=>b.items.some(r=>r.file===i.file)); }
-  if(view==="library" && activeColl) set = set.filter(i=>i.collection===activeColl);
-  return set;
-}
-
-function renderDupes(){
-  const byFile = Object.fromEntries(items.map(i=>[i.file, i]));
-  const groups = dupes.map(g=>g.map(f=>byFile[f]).filter(Boolean)).filter(g=>g.length>1);
-  $("title").innerHTML = `Duplicates <span class="n">${groups.length} groups</span>`;
-  $("grid").className = ""; $("grid").style.display = "block";
-  if(!groups.length){ $("grid").innerHTML = `<p class="empty">No duplicates found. Run <code>vault.py dupes</code> after big imports.</p>`; return; }
-  $("grid").innerHTML = `<p style="color:var(--dim);margin:.2rem 0 1rem">Items that look identical (same art at a different size, or an edition variant).
-    Remove the copies you don't need — the file stays recoverable in git history.</p>` + groups.map(g=>`
-    <div class="dupe-group"><div class="row">${g.map(it=>`
-      <figure>${media(it.file)}
-        <div class="cap"><strong style="color:var(--ink)">${it.title||""}</strong>
-          <span>${it.collection}${it.domain?" · "+it.domain:""}</span>
-          <button data-del="${it.file}">Remove this copy</button></div></figure>`).join("")}
-    </div></div>`).join("");
-}
-
-function render(){
-  document.querySelectorAll("#layoutSeg button").forEach(b=>b.classList.toggle("on", b.dataset.layout===layout));
-  document.querySelectorAll("#rateSeg button").forEach(b=>b.classList.toggle("on", +b.dataset.min===minRating));
-  $("shuffleBtn").classList.toggle("primary", shuffled);
-  $("tileSize").value = tile; $("grid").style.setProperty("--tile", tile+"px");
-  $("colors").style.display = (view==="inbox"||view==="dupes") ? "none" : "flex";
-  if(view==="dupes") return renderDupes();
-  let shown = currentSet().filter(it => view==="inbox" ||
-    matches(it, {q:$("q").value, color:activeColor, minRating}));
-  if(view==="inbox"){ const terms = norm($("q").value).split(/\s+/).filter(Boolean);
-    shown = shown.filter(it=>terms.every(t=>hay(it).includes(t))); }
-  if(shuffled && view!=="inbox") shown = shuffledOrder(shown);
-  const label = {library: activeColl || "Library", inbox:"Inbox", frames:"Frames", favorites:"Favorites",
-                 board: (boards.find(b=>b.id===activeBoard)||{}).name}[view] || view;
-  $("title").innerHTML = `${label} <span class="n" id="count">${shown.length}</span>`;
-  const pinBoard = boards.find(b=>b.id===activeBoard);
-
-  if(view==="inbox"){
-    if(!shown.length){ $("grid").innerHTML = `<p class="empty">Inbox is empty. Add a link, or hunt from a session.</p>`; return; }
-    const groups = {}; shown.forEach(it=>(groups[it.batch]=groups[it.batch]||[]).push(it));
-    $("grid").className = ""; $("grid").style.display="block";
-    $("grid").innerHTML = Object.entries(groups).map(([batch, its])=>`
-      <div class="batchhead"><h3>${batch} <span style="color:var(--dim);font-weight:400">${its.length} pending</span></h3>
-        <div class="r"><button class="btn" data-all="${batch}">Keep all</button>
-        <button class="btn primary" data-apply="${batch}">Apply decisions</button></div></div>
-      <div class="inbox-grid">
-      ${its.map(it=>{ const k = decisions[batch+"#"+it.id];
-        return `<figure class="${k||""}" data-batch="${batch}" data-id="${it.id}">
-          ${media(it.file)}
-          <div class="act"><button class="k" title="keep">✓</button><button class="d" title="drop">✕</button></div>
-          <div class="ov"><strong>${it.title||""}</strong><span><em>${it.tags}</em>${it.page_url?`<a href="${it.page_url}" target="_blank">source ↗</a>`:""}</span></div>
-        </figure>`;}).join("")}</div>`).join("");
-    return;
-  }
-
-  $("grid").className = "layout-"+layout; $("grid").style.display="";
-  lastShown = shown;
-  $("grid").innerHTML = shown.slice(0,500).map((it,i)=>{
-    const pinned = pinBoard && pinBoard.type!=="smart" && pinBoard.items.some(r=>r.file===it.file);
-    return `<figure class="${pinned?"pinned":""}" data-c="${it.collection}" data-f="${it.file}" data-i="${i}">
-      ${media(it.file)}
-      ${it.rating?`<span class="rate-badge">${"★".repeat(it.rating)}</span>`:""}
-      <div class="act"><button class="pin" title="pin to board">＋</button></div>
-      <div class="ov"><strong>${it.title||""}</strong>
-        <span>${it.collection}${it.year?" · "+it.year:""}${layout==="list"&&it.domain?" · "+it.domain:""}${it.page_url?`<a href="${it.page_url}" target="_blank">source ↗</a>`:""}</span></div>
-    </figure>`;}).join("") || `<p class="empty">Nothing here yet.</p>`;
-  if(shown.length>500) $("grid").insertAdjacentHTML("beforeend", `<p class="empty">…${shown.length-500} more — narrow the search.</p>`);
-}
-
-document.addEventListener("click", async e=>{
-  const t = e.target;
-  const nv = t.closest("nav button[data-view]"); if(nv){ view=nv.dataset.view; activeColl=null; renderNav(); render(); return; }
-  const nc = t.closest("nav button[data-coll]"); if(nc){ view="library"; activeColl = activeColl===nc.dataset.coll?null:nc.dataset.coll; renderNav(); render(); return; }
-  const nb = t.closest("nav button[data-board]"); if(nb){ view="board"; activeBoard=nb.dataset.board; renderNav(); render(); return; }
-  const lay = t.closest("#layoutSeg button"); if(lay){ layout = lay.dataset.layout; setPref("layout", layout); render(); return; }
-  const rt = t.closest("#rateSeg button"); if(rt){ minRating = +rt.dataset.min; render(); return; }
-  if(t.dataset.del){
-    if(!confirm("Remove this copy from the library? (Recoverable from git history.)")) return;
-    const r = await api("/api/item/delete", {file:t.dataset.del}); showLog(r.log); await load(); return;
-  }
-  const chip = t.closest(".chip"); if(chip){ activeColor = activeColor===chip.dataset.k?null:chip.dataset.k; renderColors(); render(); return; }
-  const bd = t.closest(".board"); if(bd){ activeBoard = activeBoard===bd.dataset.b?null:bd.dataset.b; renderNav(); render(); return; }
-  if(t.classList.contains("pin")){
-    const ab = boards.find(b=>b.id===activeBoard);
-    if(!ab || ab.type==="smart"){ $("panel").classList.add("open"); showLog("Pick a board in the right panel, then ＋ pins to it. (Smart folders fill themselves.)"); return; }
-    const f = t.closest("figure");
-    await api("/api/boards/toggle", {board:activeBoard, collection:f.dataset.c, file:f.dataset.f});
-    boards = (await api("/api/boards")).boards; renderNav(); render(); return;
-  }
-  if(t.classList.contains("k") || t.classList.contains("d")){
-    const f = t.closest("figure"); const key = f.dataset.batch+"#"+f.dataset.id;
-    const want = t.classList.contains("k") ? "keep" : "drop";
-    decisions[key] = decisions[key]===want ? undefined : want; render(); return;
-  }
-  if(t.dataset.all){ inboxItems.filter(i=>i.batch===t.dataset.all).forEach(i=>decisions[t.dataset.all+"#"+i.id]="keep"); render(); return; }
-  if(t.dataset.apply){
-    const batch = t.dataset.apply;
-    const its = inboxItems.filter(i=>i.batch===batch);
-    const keep = its.filter(i=>decisions[batch+"#"+i.id]==="keep").map(i=>i.id);
-    const dropped = its.filter(i=>decisions[batch+"#"+i.id]==="drop").length;
-    const undecided = its.length - keep.length - dropped;
-    const rest = undecided ? (confirm(`${undecided} undecided — drop them too?`) ? "reject" : "pending") : "reject";
-    t.textContent = "Applying…";
-    const r = await api("/api/resolve", {batch, keep, rest});
-    showLog(r.log); await load(); return;
-  }
-  if(t.closest("#panel")===null && t.id!=="addBtn" && !t.closest("dialog")) {}
-});
-
-$("q").addEventListener("input", render);
-// ---- lightbox ----
-function openLb(i){
-  const it = lastShown[i]; if(!it) return; lbIndex = i;
-  $("lbStage").querySelectorAll("img,video").forEach(e=>e.remove());
-  $("lbStage").insertAdjacentHTML("afterbegin", isVid(it.file)
-    ? `<video src="${src(it.file)}" poster="${thumb(it.file)}" controls autoplay muted loop playsinline></video>`
-    : `<img src="${src(it.file)}" alt="">`);
-  $("lbTitle").value = it.title||""; $("lbYear").value = it.year||"";
-  $("lbNotes").value = it.notes||"";
-  lbTags = (it.tags||"").split(",").filter(Boolean); renderLbTags();
-  lbRating = it.rating||0; renderStars();
-  $("lbAlike").innerHTML = "";
-  api("/api/similar?file="+encodeURIComponent(it.file)).then(sim=>{
-    if(lastShown[lbIndex]!==it) return;   // user already moved on
-    $("lbAlike").innerHTML = sim.slice(0,8).map(s=>`<img src="${isVid(s.file)?thumb(s.file):src(s.file)}" data-file="${s.file}"
-      title="${(s.title||"").replace(/"/g,"&quot;")}${s.distance<99?" · near-identical match":" · shares tags"}" loading="lazy">`).join("")
-      || `<span style="color:var(--dim);text-transform:none;letter-spacing:0">Nothing similar yet.</span>`;
-  });
-  $("lbMeta").innerHTML = `<span>${it.collection}${it.artist?" · "+it.artist:""}</span><span>${it.license||""}</span><span style="word-break:break-all">${it.file.split("/").pop()}</span>`;
-  $("lbSrc").href = it.page_url||"#"; $("lbSrc").style.display = it.page_url?"":"none";
-  if(!$("lb").open) $("lb").showModal();
-}
-function renderStars(){
-  $("lbStars").innerHTML = [1,2,3,4,5].map(n=>`<span data-n="${n}" class="${n<=lbRating?"on":""}">★</span>`).join("")
-    + `<span style="margin-left:.5rem;font-size:.75rem;text-transform:none;letter-spacing:0">${lbRating?"":"not rated"}</span>`;
-}
-$("lbStars").addEventListener("click", e=>{ const s = e.target.closest("[data-n]"); if(!s) return;
-  lbRating = lbRating===+s.dataset.n ? 0 : +s.dataset.n; renderStars(); $("lbSave").click(); });
-$("lbAlike").addEventListener("click", e=>{
-  const img = e.target.closest("img[data-file]"); if(!img) return;
-  let i = lastShown.findIndex(x=>x.file===img.dataset.file);
-  if(i<0){ const it = items.find(x=>x.file===img.dataset.file); if(!it) return; lastShown = [...lastShown, it]; i = lastShown.length-1; }
-  openLb(i);
-});
-function renderLbTags(){ $("lbTags").innerHTML = lbTags.map(t=>`<span class="t" data-t="${t}" title="remove">${t}</span>`).join(""); }
-$("lbTags").addEventListener("click", e=>{ const t=e.target.closest(".t"); if(!t) return; lbTags = lbTags.filter(x=>x!==t.dataset.t); renderLbTags(); });
-$("lbTagAdd").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); const v=$("lbTagAdd").value.trim().toLowerCase().replace(/\s+/g,"-");
-  if(v && !lbTags.includes(v)) lbTags.push(v); $("lbTagAdd").value=""; renderLbTags(); }});
-$("lbSave").onclick = async ()=>{
-  const it = lastShown[lbIndex]; if(!it) return;
-  $("lbSave").textContent="Saving…";
-  const r = await api("/api/item/update", {file:it.file, tags:lbTags, year:$("lbYear").value, notes:$("lbNotes").value,
-                                           title:$("lbTitle").value, rating:lbRating});
-  $("lbSave").textContent="Save";
-  if(r.ok){ Object.assign(it, {tags:lbTags.join(","), year:r.item.year, notes:r.item.notes, title:r.item.title, rating:r.item.rating||0});
-            showLog(`Saved ${it.file.split("/").pop()}`); render(); }
-  else showLog(r.log||"save failed");
-};
-$("lbPin").onclick = async ()=>{ const it = lastShown[lbIndex]; if(!it) return;
-  if(!activeBoard){ $("panel").classList.add("open"); showLog("Pick a board first (right panel), then ＋ Board again."); return; }
-  await api("/api/boards/toggle",{board:activeBoard, collection:it.collection, file:it.file});
-  boards=(await api("/api/boards")).boards; renderNav(); render(); showLog("Board updated"); };
-$("lbClose").onclick = ()=> $("lb").close();
-$("lbPrev").onclick = ()=> openLb((lbIndex-1+lastShown.length)%lastShown.length);
-$("lbNext").onclick = ()=> openLb((lbIndex+1)%lastShown.length);
-document.addEventListener("keydown", e=>{
-  if((e.metaKey||e.ctrlKey) && e.key.toLowerCase()==="k"){ e.preventDefault(); $("q").focus(); $("q").select(); return; }
-  const typing = ["INPUT","TEXTAREA","SELECT"].includes(document.activeElement.tagName);
-  // Space = quick preview (Eagle-style): opens the hovered card, closes the item view again
-  if(e.code==="Space" && !typing){
-    if($("lb").open){ e.preventDefault(); $("lb").close(); return; }
-    if(hoverIdx>=0 && view!=="inbox" && view!=="dupes"){ e.preventDefault(); openLb(hoverIdx); return; }
-  }
-  if(!$("lb").open || typing) return;
-  if(e.key==="ArrowLeft") $("lbPrev").click(); if(e.key==="ArrowRight") $("lbNext").click();
-  if(/^[0-5]$/.test(e.key)){ lbRating = +e.key; renderStars(); $("lbSave").click(); }   // 1-5 rates, 0 clears
-});
-$("grid").addEventListener("mouseover", e=>{ const f = e.target.closest("figure[data-i]");
-  document.querySelectorAll("figure.hovered").forEach(x=>x.classList.remove("hovered"));
-  if(f){ f.classList.add("hovered"); hoverIdx = +f.dataset.i; } });
-$("grid").addEventListener("mouseleave", ()=>{ hoverIdx = -1; document.querySelectorAll("figure.hovered").forEach(x=>x.classList.remove("hovered")); });
-$("tileSize").addEventListener("input", e=>{ tile = +e.target.value; setPref("tile", tile); $("grid").style.setProperty("--tile", tile+"px"); });
-$("shuffleBtn").onclick = ()=>{ shuffled = !shuffled; shuffleKey = {}; render(); };
-$("smartBtn").onclick = async ()=>{
-  const query = {q:$("q").value.trim(), color:activeColor, collection:view==="library"?activeColl:null, minRating};
-  if(!query.q && !query.color && !query.collection && !query.minRating){ showLog("Type a search or pick a filter first — a smart folder saves those."); return; }
-  const name = prompt("Name this smart folder", [query.color, query.q, query.collection].filter(Boolean).join(" ") || "smart folder");
-  if(!name) return;
-  const b = await api("/api/boards/create", {name, query});
-  boards = (await api("/api/boards")).boards; view="board"; activeBoard=b.id; $("q").value=""; activeColor=null; minRating=0;
-  renderNav(); renderColors(); render();
-};
-$("grid").addEventListener("click", e=>{
-  if(view==="inbox" || e.target.closest(".act") || e.target.closest("a")) return;
-  const f = e.target.closest("figure[data-i]"); if(f) openLb(+f.dataset.i);
-});
-$("addBtn").onclick = ()=> $("addDlg").showModal();
-$("addForm").addEventListener("submit", async e=>{
-  if(e.submitter && e.submitter.value!=="go") return;
-  e.preventDefault();
-  $("addGo").textContent = "Fetching…"; $("addGo").disabled = true;
-  const r = await api("/api/add", {url:$("addUrl").value, collection:$("addColl").value, tags:$("addTags").value});
-  $("addGo").textContent = "Add"; $("addGo").disabled = false;
-  $("addDlg").close(); showLog(r.log);
-  if(r.ok){ $("addUrl").value=""; view="inbox"; await load(); }
-});
-$("newBoard").onclick = async ()=>{ const name = prompt("Board name"); if(!name) return;
-  await api("/api/boards/create",{name}); boards=(await api("/api/boards")).boards; renderNav(); };
-document.querySelector('nav button[data-view="favorites"]').addEventListener("dblclick", ()=>$("panel").classList.toggle("open"));
-$("syncBtn").onclick = async ()=>{ $("syncBtn").textContent="Syncing…"; const r = await api("/api/sync",{}); showLog(r.log);
-  $("syncBtn").textContent="Sync"; await load(); };
-load();
-</script>
+<dialog id="pick"><form method="dialog" id="pickForm">
+  <h2 id="pickTitle"></h2><div id="pickList"></div>
+  <label id="pickNewL"><span id="pickLabel"></span> <input id="pickNew" autocomplete="off"></label>
+  <div class="end"><button class="btn" value="cancel" formnovalidate>Cancel</button><button class="btn primary" value="go" id="pickGo"></button></div>
+</form></dialog>
+<div id="toast" role="status"></div>
+<script type="module" src="/app/app.js"></script>
 </html>

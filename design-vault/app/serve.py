@@ -10,15 +10,21 @@ Inbox), in-app Inbox review (keep / drop), boards (boards.json, shared through
 git), and a Sync button that runs git pull + push so this machine and the repo
 stay level.
 """
+import importlib.util
 import json
+import os
 import re
 import sqlite3
 import subprocess
 import sys
+import threading
+import time
 import uuid
 import urllib.parse
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+
+import sync
 
 VAULT = Path(__file__).resolve().parent.parent
 SCRIPTS = VAULT / "scripts"
@@ -35,7 +41,7 @@ def load_boards():
 
 
 def save_boards(data):
-    BOARDS.write_text(json.dumps(data, indent=2, ensure_ascii=False))
+    write_json(BOARDS, data)
 
 
 def library():
@@ -101,6 +107,55 @@ def collections():
 def run(cmd, timeout=600):
     p = subprocess.run(cmd, cwd=VAULT, capture_output=True, text=True, timeout=timeout)
     return p.returncode, (p.stdout + p.stderr).strip()
+
+
+_edit_lock = threading.Lock()
+
+
+def edit_items(files, change):
+    """Apply one change to many library items; persists each catalog once and rebuilds vault.db."""
+    by_coll = {}
+    for f in files:
+        m = re.fullmatch(r"collections/([a-z0-9-]+)/([^/]+)", f or "")
+        if m:
+            by_coll.setdefault(m[1], set()).add(m[2])
+    clean = lambda ts: [t.strip() for t in ts if t.strip()]
+    hits = []
+    with _edit_lock:
+        for coll, names in by_coll.items():
+            path = VAULT / "collections" / coll / "items.json"
+            catalog = json.loads(path.read_text())
+            for e in catalog:
+                if e["file"] not in names:
+                    continue
+                if "tags" in change:
+                    e["tags"] = clean(change["tags"])
+                if change.get("add_tags") or change.get("remove_tags"):
+                    drop = set(clean(change.get("remove_tags", [])))
+                    e["tags"] = [t for t in dict.fromkeys([*e.get("tags", []), *clean(change.get("add_tags", []))])
+                                 if t not in drop]
+                if "year" in change:
+                    y = str(change["year"] or "").strip()
+                    e["year"] = int(y) if y.isdigit() else None
+                if "notes" in change:
+                    e["notes"] = change["notes"].strip()
+                if (change.get("title") or "").strip():
+                    e["title"] = change["title"].strip()
+                if "rating" in change:
+                    r = int(change["rating"] or 0)
+                    e["rating"] = r if 1 <= r <= 5 else None
+                hits.append(e)
+            write_json(path, catalog)
+        if hits:
+            run([sys.executable, str(SCRIPTS / "vault.py"), "db"], timeout=120)
+    return hits
+
+
+def write_json(path, obj):
+    """Write beside the file and swap, so a crash can't leave half a catalog."""
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(obj, indent=2, ensure_ascii=False))
+    tmp.replace(path)
 
 
 def hunt_cmd(url, coll, tags):
@@ -189,6 +244,8 @@ class Handler(SimpleHTTPRequestHandler):
 
         Without this, any web page open in the browser could POST to localhost and
         trigger downloads, edits or a git push (CSRF)."""
+        if self.headers.get("Host", "").rsplit(":", 1)[0] not in ("localhost", "127.0.0.1"):
+            return False  # another domain pointed at this machine
         origin = self.headers.get("Origin")
         if origin is None:  # curl, scripts, same-origin GETs
             return True
@@ -207,6 +264,8 @@ class Handler(SimpleHTTPRequestHandler):
         origin = self.headers.get("Origin") if hasattr(self, "headers") and self.headers else None
         if origin and origin.startswith(("chrome-extension://", "moz-extension://")):
             self.send_header("Access-Control-Allow-Origin", origin)
+        if getattr(self, "path", "").startswith(("/app/", "/index/meta", "/index/clip")):
+            self.send_header("Cache-Control", "no-cache")  # an update must not run against cached old code
         super().end_headers()
 
     def do_GET(self):
@@ -217,7 +276,7 @@ class Handler(SimpleHTTPRequestHandler):
         route = {
             "/api/library": library, "/api/boards": load_boards,
             "/api/inbox": inbox, "/api/collections": collections, "/api/duplicates": duplicates,
-            "/api/ping": lambda: {"ok": True, "app": "design-vault"},
+            "/api/ping": lambda: {"ok": True, "app": "design-vault", "version": 2},
         }.get(path)
         if route:
             return self.send_json(route())
@@ -280,34 +339,40 @@ class Handler(SimpleHTTPRequestHandler):
             code, log = run(cmd)
             if code == 0 and keep:
                 run([sys.executable, str(SCRIPTS / "vault.py"), "colors"])
+                if importlib.util.find_spec("onnxruntime"):  # optional: make new items findable by look
+                    subprocess.Popen([sys.executable, str(SCRIPTS / "index.py")], cwd=VAULT,
+                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             return self.send_json({"ok": code == 0, "log": log[-2000:]})
 
         if self.path == "/api/item/update":
-            # Edit tags / year / notes / title on one library item, persist to its catalog, rebuild db
-            file = body.get("file", "")
-            m = re.match(r"collections/([a-z0-9-]+)/(.+)$", file)
-            if not m:
-                return self.send_json({"ok": False, "log": "bad file path"}, 400)
-            coll, base = m.group(1), m.group(2)
-            catalog_path = VAULT / "collections" / coll / "items.json"
-            catalog = json.loads(catalog_path.read_text())
-            hit = next((e for e in catalog if e["file"] == base), None)
-            if not hit:
-                return self.send_json({"ok": False, "log": "item not in catalog"}, 404)
-            if "tags" in body:
-                hit["tags"] = [t.strip() for t in body["tags"] if t.strip()]
-            if "year" in body:
-                hit["year"] = int(body["year"]) if str(body["year"]).strip().isdigit() else None
-            if "notes" in body:
-                hit["notes"] = body["notes"].strip()
-            if "title" in body and body["title"].strip():
-                hit["title"] = body["title"].strip()
-            if "rating" in body:
-                r = int(body["rating"] or 0)
-                hit["rating"] = r if 1 <= r <= 5 else None
-            catalog_path.write_text(json.dumps(catalog, indent=2, ensure_ascii=False))
-            run([sys.executable, str(SCRIPTS / "vault.py"), "db"], timeout=120)
-            return self.send_json({"ok": True, "item": hit})
+            hits = edit_items([body.get("file", "")], body)
+            return self.send_json({"ok": True, "item": hits[0]} if hits else {"ok": False, "log": "item not in catalog"},
+                                  200 if hits else 404)
+
+        if self.path == "/api/items/bulk":
+            hits = edit_items(body.get("files", []), {k: body[k] for k in ("add_tags", "remove_tags", "rating", "year")
+                                                      if k in body})
+            if body.get("board"):
+                data = load_boards()
+                for b in data["boards"]:
+                    if b["id"] == body["board"] and b.get("type") != "smart":
+                        have = {r["file"] for r in b["items"]}
+                        b["items"] += [{"collection": f.split("/")[1], "file": f} for f in body["files"] if f not in have]
+                save_boards(data)
+            return self.send_json({"ok": True, "changed": len(hits)})
+
+        if self.path == "/api/favorite":
+            data = load_boards()
+            fav = next((b for b in data["boards"] if b["name"].lower() == "favorites"), None)
+            if not fav:
+                fav = {"id": "favorites", "name": "Favorites", "items": []}
+                data["boards"].insert(0, fav)
+            file = body["file"]
+            on = all(r["file"] != file for r in fav["items"])
+            fav["items"] = [r for r in fav["items"] if r["file"] != file] + \
+                ([{"collection": file.split("/")[1], "file": file}] if on else [])
+            save_boards(data)
+            return self.send_json({"ok": True, "on": on, "boards": data["boards"]})
 
         if self.path == "/api/item/delete":
             # Remove one library item (e.g. a duplicate copy). Git history keeps the file recoverable.
@@ -339,7 +404,7 @@ class Handler(SimpleHTTPRequestHandler):
             board = {"id": uuid.uuid4().hex[:8], "name": body.get("name", "untitled"), "items": []}
             if body.get("query"):  # a smart folder: a saved, live search instead of a hand-picked list
                 board["type"] = "smart"
-                board["query"] = {k: body["query"].get(k) for k in ("q", "color", "collection", "minRating")
+                board["query"] = {k: body["query"].get(k) for k in ("q", "color", "collection", "minRating", "tags", "decade")
                                   if body["query"].get(k)}
             data["boards"].append(board)
             save_boards(data)
@@ -360,16 +425,25 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_json(data)
 
         if self.path == "/api/sync":
-            out = []
-            for cmd in (["git", "add", "-A", str(VAULT)], ["git", "commit", "-q", "-m", "vault: sync from app"],
-                        ["git", "pull", "--no-rebase"], ["git", "push"]):
-                code, log = run(cmd, timeout=300)
-                out.append(f"$ {' '.join(cmd[:3])}\n{log}".strip())
-            return self.send_json({"log": "\n\n".join(out)})
+            return self.send_json(sync.sync(VAULT, confirm_public=bool(body.get("confirm_public"))))
 
         return self.send_json({"error": "unknown endpoint"}, 404)
 
 
+def restart_when_updated():
+    """Sync can bring in a new version of this file; pick it up without anyone quitting the app."""
+    watched = [Path(__file__), Path(sync.__file__)]
+    stamp = lambda: [p.stat().st_mtime for p in watched if p.exists()]
+    first = stamp()
+    while True:
+        time.sleep(3)
+        if stamp() != first:
+            time.sleep(1)  # let the update finish writing
+            os.execv(sys.executable, [sys.executable, *sys.argv])
+
+
 if __name__ == "__main__":
     print(f"Design Vault → http://localhost:{PORT}")
-    ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
+    httpd = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
+    threading.Thread(target=restart_when_updated, daemon=True).start()
+    httpd.serve_forever()

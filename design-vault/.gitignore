@@ -1,3 +1,5 @@
 albums.html
 .thumbs/
 packaging/dist/
+.vault-*.db
+__pycache__/

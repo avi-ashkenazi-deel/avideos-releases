@@ -35,6 +35,21 @@ UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
       "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36")
 
 
+def dismiss_consent(page) -> None:
+    """Close a cookie/consent banner so it isn't baked into the capture. Prefers refusing."""
+    import re as _re
+    for pattern in (r"^(reject|decline|refuse|deny)( all)?( cookies)?$|^(only |use )?(strictly )?necessary( cookies)?( only)?$",
+                    r"^(accept|allow|agree)( all)?( cookies)?$|^(got it|i agree|okay|ok|understood)[.!]?$"):
+        try:
+            btn = page.get_by_role("button", name=_re.compile(pattern, _re.I)).first
+            if btn.is_visible(timeout=400):
+                btn.click(timeout=1200)
+                page.wait_for_timeout(500)
+                return
+        except Exception:
+            continue
+
+
 def capture(url: str, out: Path, width: int, height: int, settle_ms: int) -> bool:
     """Full-page screenshot at a normal viewport, so 100vh heroes stay hero-sized.
 
@@ -53,6 +68,7 @@ def capture(url: str, out: Path, width: int, height: int, settle_ms: int) -> boo
                                     user_agent=UA)
             page.goto(url, wait_until="load", timeout=60000)
             page.wait_for_timeout(settle_ms)
+            dismiss_consent(page)
             page.evaluate("""async () => {           // walk the page to fire lazy loads
                 const step = window.innerHeight;
                 for (let y = 0; y < document.body.scrollHeight; y += step) {

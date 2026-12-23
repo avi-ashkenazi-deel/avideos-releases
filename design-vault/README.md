@@ -18,11 +18,25 @@ right-click any image, video, link or page → *Save to Design Vault*, or press 
 capture what's on screen (⌥⇧P saves the whole page). Saves land in the Inbox; the
 toolbar popup picks the collection and tags. The app must be running.
 
-**In the app:** Masonry / Grid / List layouts with a size slider · Space to preview
-the hovered item, ← → to walk, 1–5 to rate, 0 to clear · ⤨ Shuffle · "Save search"
-turns the current search + color + collection + rating into a live smart folder ·
-Duplicates view (run `vault.py dupes` after big imports) · "Looks alike" strip in
-every item view · search matches the source site too (`pitchfork.com radiohead`).
+**In the app**
+
+- **Search** finds names, tags, years, artists and sites. Describe something instead
+  ("moody blue cover", "person holding a guitar") and it looks at the pictures. The
+  first such search downloads a 65 MB model once; what you type stays on your machine.
+- **Filters**: color, decade, rating and tags. "Save as smart folder" keeps a search live.
+- **Select** several items (the circle, or ⌘-click, then ⇧-click for a range) to tag,
+  rate or add them to a board together.
+- **Keys**: ⌘K search · Space open and close · ← → walk · 1–5 rate · F favorite · X select.
+- **Edits save themselves.** "See more like this" in any item finds lookalikes.
+- **Sync** downloads what's new and merges your edits. If the GitHub repo is public it
+  keeps your own changes on this machine and asks before uploading them.
+
+After adding items by hand or by script, refresh the picture search (only new files are processed):
+
+```bash
+pip install onnxruntime numpy pillow     # once; videos also need ffmpeg
+python3 design-vault/scripts/index.py
+```
 
 **By hand:**
 
@@ -31,13 +45,8 @@ git clone <this repo> && cd <repo> && git checkout claude/design-asset-collectio
 python3 design-vault/app/serve.py     # → http://localhost:5177
 ```
 
-Modeled on [Spark](https://get-spark.io): **＋ Add link** swallows any URL
-(X, Pinterest, Flickr, Instagram/TikTok/YouTube/Vimeo video, or any page as a
-full-page capture) and stages it in the in-app **Inbox**, where you keep/drop
-per item. Search across everything ("red logos", "fabrizia motion", "1959"),
-filter by collection and dominant color, hover-play videos, pin items to
-boards (boards.json — travels with the repo), and hit **Sync** to commit,
-pull and push without leaving the UI.
+**Add link** takes any URL (X, Pinterest, Flickr, YouTube or Vimeo video, or any page
+as a full-page capture) and puts it in the **Inbox**, where you keep or drop each item.
 
 ## How it works
 
@@ -79,6 +88,8 @@ design-vault/
 ├── BRIEFS.md                 # open requests — what to hunt next
 ├── _inbox/                   # staged candidates awaiting your review
 │   └── <collection>/<batch>/ # one hunt = one batch (images + items.json)
+├── app/                      # the local app (serve.py, sync.py, index.html, app.js, ai.js)
+├── index/                    # picture search + small previews (made by scripts/index.py)
 ├── collections/              # the approved, permanent library
 │   ├── logos/
 │   ├── posters/
@@ -91,6 +102,7 @@ design-vault/
     ├── hunt_url.py           # pull in a Pinterest board / Are.na channel / any page
     ├── hunt_screenshot.py    # capture live rendered UI as sliced screenshots
     ├── storyboard.py         # video → key frames with timecodes
+    ├── index.py              # picture search index + previews
     └── vault.py              # review gallery + approve/reject + tag + browse
 ```
 
@@ -169,7 +181,7 @@ metadata is on your disk. Three layers, all committed and always in sync:
 3. **`browse.html`** — open it straight from the local clone (images load from
    the repo folders, no network) for the visual, decade-filterable view.
 
-To keep a machine current: `git pull`. On iPhone/iPad, a git client like
+To keep a machine current: press **Sync** in the app. On iPhone/iPad, a git client like
 Working Copy gives you the same folders and galleries offline.
 
 ## Ground rules

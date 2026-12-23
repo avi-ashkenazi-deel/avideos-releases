@@ -14,6 +14,7 @@ import base64
 import html
 import io
 import json
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -512,7 +513,10 @@ def cmd_db(_args) -> int:
     """Consolidate every collection catalog into vault.db (SQLite) for offline use."""
     import sqlite3
     db_path = VAULT / "vault.db"
-    con = sqlite3.connect(db_path)
+    # Build beside the real file and swap it in: readers never see a half-built or damaged database.
+    tmp_path = VAULT / f".vault-{os.getpid()}.db"
+    tmp_path.unlink(missing_ok=True)
+    con = sqlite3.connect(tmp_path)
     con.executescript("""
         DROP TABLE IF EXISTS items;
         CREATE TABLE items (
@@ -547,6 +551,7 @@ def cmd_db(_args) -> int:
             total += 1
     con.commit()
     con.close()
+    os.replace(tmp_path, db_path)
     print(f"Wrote {db_path} ({total} items)")
     return 0
 
