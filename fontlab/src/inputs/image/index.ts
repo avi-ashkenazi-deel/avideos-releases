@@ -18,6 +18,7 @@ import {
   binarize, boxH, boxW, compositeMask, connectedComponents, despeckle, maskToRgba, otsuThreshold, toGray,
   type ImageLike,
 } from './raster';
+import { MIN_COLOR_CONTRAST, colorScore, refineEdges, separation, toRgb, type RGB } from './color';
 import { type Cell } from './segment';
 import { segmentSheet, type SheetInfo } from './sheet';
 import { outlineToStrokes } from '../fontimport/toStrokes';
@@ -33,11 +34,17 @@ export type { SheetInfo, SheetOptions } from './sheet';
 export { zhangSuen, skeletonToPolylines, distanceTransform } from './thin';
 export { traceOutline, parsePotraceSvg, parsePathD } from './potrace';
 
+export type { RGB } from './color';
+
 export interface TraceOptions {
   mode: 'strokes' | 'outline';
+  /** how ink is told from paper; 'auto' (default) uses colour when it separates them clearly better than brightness */
+  inkBy?: 'auto' | 'brightness' | 'color';
+  /** the colour of the ink, when the user picked it from the picture (implies inkBy 'color') */
+  inkColor?: RGB;
   /** 0..255; default: Otsu */
   threshold?: number;
-  /** light ink on dark paper; 'auto' (default) detects it from the image */
+  /** light ink on dark paper; 'auto' (default) detects it from the image. By colour: swap ink and paper. */
   invert?: boolean | 'auto';
   /** components smaller than this many pixels are dropped as noise (default 12) */
   minComponentPx?: number;
@@ -68,7 +75,9 @@ export interface TraceResult {
   scale: number;
   threshold: number;
   info: SheetInfo;
-  /** whether the image was treated as light ink on dark */
+  /** how ink was found */
+  inkBy: 'brightness' | 'color';
+  /** whether the image was treated as light ink on dark (by colour: ink and paper swapped) */
   inverted: boolean;
   /** bold display letters: outline mode keeps them exact */
   heavy: boolean;
@@ -85,10 +94,11 @@ const MAX_HALF_W = 120;
 export async function traceImage(img: ImageLike, opts: TraceOptions): Promise<TraceResult> {
   let { width: w, height: h } = img;
   const targetCap = opts.targetCapHeight ?? 700;
-  let gray = toGray(img);
-  const threshold = opts.threshold ?? otsuThreshold(gray);
-  const inverted = opts.invert === undefined || opts.invert === 'auto' ? detectLightOnDark(gray, w, h, threshold) : opts.invert;
-  let bin = binarize(gray, threshold, inverted);
+  const found = findInk(img, opts);
+  const { threshold, inkBy, inverted } = found;
+  let gray = found.gray;
+  const cut = found.cut;
+  let bin = binarize(gray, cut, inkBy === 'brightness' && inverted);
   bin = despeckle(bin, w, h, opts.minComponentPx ?? 12);
   let { seg, info } = segmentSheet(bin, w, h, { cleanupPx: opts.cleanupPx ?? 'auto', split: opts.split !== false });
   // small letters (video frames, phone photos of a page): trace at 2–3× so edges come out smooth and corners crisp
@@ -99,12 +109,12 @@ export async function traceImage(img: ImageLike, opts: TraceOptions): Promise<Tr
     if (up > 1 && w * up * h * up <= 16e6) {
       const big = upscaleGray(gray, w, h, up);
       gray = big.gray; w = big.w; h = big.h;
-      bin = despeckle(binarize(gray, threshold, inverted), w, h, (opts.minComponentPx ?? 12) * up * up);
+      bin = despeckle(binarize(gray, cut, inkBy === 'brightness' && inverted), w, h, (opts.minComponentPx ?? 12) * up * up);
       ({ seg, info } = segmentSheet(bin, w, h, { cleanupPx: opts.cleanupPx === undefined || opts.cleanupPx === 'auto' ? 'auto' : opts.cleanupPx * up, split: opts.split !== false }));
       info = { ...info, cleanupPx: Math.round(info.cleanupPx / up) };
     } else up = 1;
   }
-  if (seg.cells.length === 0) return { cells: [], lines: 0, estimates: { capHeight: 0, xHeight: 0 }, scale: 1, threshold, info, inverted, heavy: false, strokeRatio: 0 };
+  if (seg.cells.length === 0) return { cells: [], lines: 0, estimates: { capHeight: 0, xHeight: 0 }, scale: 1, threshold, info, inkBy, inverted, heavy: false, strokeRatio: 0 };
   // heaviness: thickest stroke (2 × max inscribed radius) relative to the letter height,
   // median over cells. Handwriting ≈ 0.05–0.12, bold display faces ≈ 0.18+.
   const ratios: number[] = [];
@@ -158,10 +168,43 @@ export async function traceImage(img: ImageLike, opts: TraceOptions): Promise<Tr
     scale: scale * up, // font units per SOURCE pixel
     threshold,
     info,
+    inkBy,
     inverted,
     heavy,
     strokeRatio,
   };
+}
+
+/**
+ * Turn the picture into a grey image in which ink is below `cut`. By
+ * brightness that is the picture itself; by colour it is made from how much
+ * each pixel differs from the paper. `threshold` is what the user's slider
+ * stands for in either case.
+ */
+export function findInk(img: ImageLike, opts: Pick<TraceOptions, 'inkBy' | 'inkColor' | 'threshold' | 'invert'>): { gray: Float32Array; cut: number; threshold: number; inkBy: 'brightness' | 'color'; inverted: boolean } {
+  const { width: w, height: h } = img;
+  const gray = toGray(img), otsu = otsuThreshold(gray);
+  const want = opts.inkColor ? 'color' : opts.inkBy ?? 'auto';
+  const rgb = want === 'brightness' ? null : toRgb(img);
+  if (rgb) {
+    const { score, range } = colorScore(rgb, w, h, opts.inkColor);
+    const auto = opts.inkColor ? 127.5 : otsuThreshold(score);
+    if (want === 'color' || colorIsClearer(gray, otsu, score, auto, range)) {
+      const threshold = opts.threshold ?? auto, inverted = opts.invert === true;
+      const mask = binarize(score, threshold, inverted);
+      return { gray: refineEdges(rgb, mask, w, h), cut: 127.5, threshold, inkBy: 'color', inverted };
+    }
+  }
+  const threshold = opts.threshold ?? otsu;
+  const inverted = opts.invert === undefined || opts.invert === 'auto' ? detectLightOnDark(gray, w, h, threshold) : opts.invert;
+  return { gray, cut: threshold, threshold, inkBy: 'brightness', inverted };
+}
+
+/** Does colour tell ink from paper clearly better than brightness? Brightness keeps the finer detail, so it wins a tie. */
+function colorIsClearer(gray: Float32Array, grayThr: number, score: Float32Array, scoreThr: number, range: number): boolean {
+  const c = separation(score, scoreThr);
+  if ((c.contrast / 255) * range < MIN_COLOR_CONTRAST || c.quality < 0.75) return false;
+  return c.quality > separation(gray, grayThr).quality + 0.05;
 }
 
 /** Bilinear upscale of a grayscale image by an integer factor. */

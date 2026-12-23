@@ -476,3 +476,7 @@ html.phone .updatebar { bottom: 130px; }
 .trackchip::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--axis); }
 .trackchip.on { background: var(--panel); color: var(--text); border-color: var(--axis); }
 .axesnote { font-size: 12px; margin: 4px 2px; }
+
+/* photo import: picking the ink colour from the picture */
+.inkpick { display: block; max-width: 100%; max-height: 52vh; border-radius: 8px; cursor: crosshair; }
+.inkswatch { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 3px; border: 1px solid var(--line); vertical-align: -1px; }

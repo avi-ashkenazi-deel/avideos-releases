@@ -186,7 +186,11 @@ tabs: **Draw**, **Photo or video**, **Font file**.
    handwriting, a type specimen or a frame from an mp4 (light-on-dark is
    detected, frames and halos are removed, glued letters are split, bold faces
    are traced as exact outlines; type the letters in order or under each
-   tile). **Font file** imports `.ttf`, `.otf`, `.woff` or `.woff2` and keeps
+   tile). Ink is found by brightness, or **by colour** when that separates it
+   from the paper clearly better (gold on grey, red on blue, a page that runs
+   from light to dark). **Find ink** overrides the choice, **Pick colour…**
+   takes the ink colour from a click on the picture, and **Swap ink and paper**
+   helps when the letters run off the edge. **Font file** imports `.ttf`, `.otf`, `.woff` or `.woff2` and keeps
    the exact outlines by default; tick "convert to strokes" when you want
    Weight, terminals and the variable axes on it.
    Drawing on a letter that already exists (imported, traced or generated)

@@ -1,6 +1,6 @@
 import { h, button, toast, slider } from '../dom';
 import { store } from '../state';
-import { traceImage, labelCellsDetailed, fileToImageData, type TraceResult } from '../../inputs/image';
+import { traceImage, labelCellsDetailed, fileToImageData, type RGB, type TraceResult } from '../../inputs/image';
 import { glyphToContours } from '../../outline';
 import { bboxContours } from '../../core/geometry';
 
@@ -16,7 +16,10 @@ export function openImageDialog(file: File, onDone: () => void): void {
   dlg.addEventListener('close', () => dlg.remove());
 
   const mode = h('select', {}, h('option', { value: 'auto' }, 'auto (outline for heavy letters)'), h('option', { value: 'strokes' }, 'strokes (centreline, effect-friendly)'), h('option', { value: 'outline' }, 'outline (exact shapes)'));
-  const invert = h('input', { type: 'checkbox' });
+  const inkBy = h('select', { 'data-testid': 'ink-by', title: 'How ink is told from paper' }, h('option', { value: 'auto' }, 'auto'), h('option', { value: 'brightness' }, 'by brightness'), h('option', { value: 'color' }, 'by colour'), h('option', { value: 'picked' }, 'picked colour'));
+  let inkColor: RGB | null = null;
+  const invert = h('input', { type: 'checkbox', 'data-testid': 'ink-swap' });
+  const invertText = h('span', {});
   const invertAuto = h('span', { class: 'muted' }, ' (auto)');
   let invertTouched = false;
   const split = h('input', { type: 'checkbox', checked: true });
@@ -32,7 +35,7 @@ export function openImageDialog(file: File, onDone: () => void): void {
     body.replaceChildren(h('p', {}, 'Tracing… (thresholding, cleaning, splitting, fitting)'));
     try {
       const wanted = mode.value as 'auto' | 'strokes' | 'outline';
-      const base = { invert: invertTouched ? invert.checked : ('auto' as const), threshold: thresholdOverride ?? undefined, cleanupPx: cleanupOverride ?? ('auto' as const), split: split.checked };
+      const base = { inkBy: inkBy.value === 'picked' ? ('color' as const) : (inkBy.value as 'auto' | 'brightness' | 'color'), inkColor: inkBy.value === 'picked' && inkColor ? inkColor : undefined, invert: invertTouched ? invert.checked : ('auto' as const), threshold: thresholdOverride ?? undefined, cleanupPx: cleanupOverride ?? ('auto' as const), split: split.checked };
       let res = await traceImage(image, { mode: wanted === 'auto' ? 'outline' : wanted, ...base });
       let chosen: 'strokes' | 'outline' = wanted === 'auto' ? 'outline' : wanted;
       if (wanted === 'auto' && !res.heavy) { res = await traceImage(image, { mode: 'strokes', ...base }); chosen = 'strokes'; }
@@ -106,23 +109,47 @@ export function openImageDialog(file: File, onDone: () => void): void {
     thr.querySelector('input')!.addEventListener('change', run);
     const cleanup = slider('Cleanup', { min: 0, max: 3, step: 1, value: cleanupOverride ?? res.info.cleanupPx, onInput: (v) => { cleanupOverride = v; }, format: (v) => v.toFixed(0) + 'px' });
     cleanup.querySelector('input')!.addEventListener('change', run);
-    const infoBits: string[] = [];
-    if (res.inverted) infoBits.push('light ink on dark');
+    const byColor = res.inkBy === 'color';
+    const infoBits: string[] = [byColor ? 'ink found by colour' : 'ink found by brightness'];
+    if (res.inverted) infoBits.push(byColor ? 'ink and paper swapped' : 'light ink on dark');
     if (res.info.framesRemoved) infoBits.push(`removed ${res.info.framesRemoved} frame${res.info.framesRemoved === 1 ? '' : 's'}`);
     if (res.info.splits) infoBits.push(`split ${res.info.splits} block${res.info.splits === 1 ? '' : 's'} into letters`);
-    infoBits.push(`cleanup ${res.info.cleanupPx} px`, `threshold ${res.threshold}`, `mode ${chosen}${auto ? ' (auto)' : ''}`);
-    invertAuto.textContent = invertTouched ? '' : ' (auto)';
+    infoBits.push(`cleanup ${res.info.cleanupPx} px`, `threshold ${Math.round(res.threshold)}`, `mode ${chosen}${auto ? ' (auto)' : ''}`);
+    invertText.textContent = byColor ? ' Swap ink and paper' : ' Light ink on dark';
+    invertAuto.textContent = invertTouched || byColor ? '' : ' (auto)';
     body.replaceChildren(
       h('p', {}, `Found ${cells.length} letter cell${cells.length === 1 ? '' : 's'} on ${res.lines} line${res.lines === 1 ? '' : 's'}. `, h('small', { class: 'muted' }, infoBits.join(' · '))),
       ...(auto && res.heavy ? [h('p', { class: 'muted' }, 'Heavy letters: traced as exact outlines so nothing goes wavy. After adding, “To strokes” converts them if you want Weight or variable axes.')] : []),
       ...(cells.length <= 1 ? [h('p', { class: 'err' }, 'Only one cell: the letters are probably touching or the image has a frame. Try a higher Cleanup, a different Threshold, or an image with gaps between letters.')] : []),
       thumbs, text, summary,
-      h('div', { class: 'row' }, h('label', {}, 'Mode ', mode), h('label', {}, invert, ' Light ink on dark', invertAuto), h('label', {}, split, ' Split merged letters'), thr, cleanup),
+      h('div', { class: 'row' }, h('label', {}, 'Mode ', mode), h('label', {}, 'Find ink ', inkBy), pickBtn, h('label', {}, invert, invertText, invertAuto), h('label', {}, split, ' Split merged letters'), thr, cleanup),
       h('div', { class: 'row' }, button('Re-trace', run), add, button('Cancel', () => dlg.close())),
     );
     refresh();
     text.focus();
   };
+  // another way of finding ink: earlier corrections were for the old one
+  const forget = () => { thresholdOverride = null; invertTouched = false; };
+  /** Show the picture; a click takes the ink colour from it. */
+  const pickInk = () => {
+    if (!image) return;
+    const img = image, cv = h('canvas', { class: 'inkpick', width: img.width, height: img.height, 'data-testid': 'ink-picture', title: 'Click a letter' });
+    cv.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(img.data), img.width, img.height), 0, 0);
+    cv.addEventListener('click', (e) => {
+      const r = cv.getBoundingClientRect(), cx = Math.floor(((e.clientX - r.left) / r.width) * img.width), cy = Math.floor(((e.clientY - r.top) / r.height) * img.height);
+      // the middle value of a small patch, so that one noisy pixel does not decide
+      const ch: number[][] = [[], [], []], R = Math.max(1, Math.round(Math.min(img.width, img.height) / 300));
+      for (let y = Math.max(0, cy - R); y <= Math.min(img.height - 1, cy + R); y++) for (let x = Math.max(0, cx - R); x <= Math.min(img.width - 1, cx + R); x++) for (let k = 0; k < 3; k++) ch[k].push(img.data[(y * img.width + x) * 4 + k]);
+      inkColor = ch.map((v) => v.sort((a, b) => a - b)[v.length >> 1]) as RGB;
+      inkBy.value = 'picked'; forget();
+      swatch.style.background = `rgb(${inkColor.join(',')})`; swatch.style.display = '';
+      void run();
+    });
+    body.replaceChildren(h('p', {}, 'Click a letter to use its colour as the ink.'), cv, h('div', { class: 'row' }, button('Back', () => { if (inkBy.value === 'picked' && !inkColor) inkBy.value = 'auto'; void run(); })));
+  };
+  const swatch = h('span', { class: 'inkswatch', style: { display: 'none' } });
+  const pickBtn = h('button', { type: 'button', 'data-testid': 'ink-pick', title: 'Click a letter in the picture to say which colour is ink', onClick: pickInk }, swatch, 'Pick colour…');
+  inkBy.addEventListener('change', () => { forget(); if (inkBy.value === 'picked' && !inkColor) pickInk(); else void run(); });
   mode.addEventListener('change', run);
   invert.addEventListener('change', () => { invertTouched = true; run(); });
   split.addEventListener('change', run);
