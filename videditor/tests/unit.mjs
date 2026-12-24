@@ -736,6 +736,39 @@ test('a composition with an odd size exports (one row or column short), and an e
   } finally { site.close(); fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
+const canProResTest = () => { const no = canRenderTest(); if (no) return no; return /\bprores_ks\b/.test(spawnSync('ffmpeg', ['-hide_banner', '-encoders'], { encoding: 'utf8' }).stdout || '') ? false : 'ffmpeg has no ProRes encoder'; };
+
+test('a lossless frame that only ffmpeg reads is taken the fast way and shows the same picture, see-through parts included; a PNG sequence keeps its small files', { skip: canProResTest(), timeout: 180000 }, async () => {
+  const { renderProject, captureFormat } = await import('../lib/render.mjs');
+  // Which frames are packed for speed: every lossless one, but for the files of a PNG sequence, which the person keeps.
+  assert.deepEqual(captureFormat('jpeg', 'mp4-h264'), { format: 'jpeg', quality: 90 });
+  for (const f of ['mp4-h264', 'webm-vp9', 'mov-prores', 'gif']) assert.deepEqual(captureFormat('png', f), { format: 'png', optimizeForSpeed: true }, f);
+  assert.deepEqual(captureFormat('png', 'png-seq'), { format: 'png' });
+  // One film twice: as a PNG sequence (frames packed the usual way) and as ProRes 4444 (frames packed for speed).
+  // An opaque red-to-blue bar, a half see-through green box over part of it, and nothing behind them.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-fastpng-'));
+  const site = await renderPage('<div id="bar" data-start="0" data-duration="0.5" style="position:absolute;left:20px;top:10px;width:80px;height:50px;background:linear-gradient(90deg,#f00,#00f)"></div><div id="glass" data-start="0" data-duration="0.5" style="position:absolute;left:60px;top:30px;width:80px;height:50px;background:rgba(0,255,0,.5)"></div>', { width: 160, height: 90, css: 'html,body,#stage{background:transparent}' });
+  fs.writeFileSync(path.join(dir, 'index.html'), site.html);
+  const rgba = (args) => spawnSync('ffmpeg', ['-v', 'error', ...args, '-frames:v', '1', '-pix_fmt', 'rgba', '-f', 'rawvideo', '-'], { encoding: 'buffer', maxBuffer: 16 * 1024 * 1024 }).stdout;
+  const at = (buf, x, y) => [...buf.subarray((y * 160 + x) * 4, (y * 160 + x) * 4 + 4)];
+  try {
+    const run = (o) => renderProject({ pageUrl: site.url, dir, workers: 1, audio: false, alpha: true, ...o });
+    const seq = await run({ format: 'png-seq', out: path.join(dir, 'seq') });
+    const mov = await run({ format: 'mov-prores', out: path.join(dir, 'fast.mov') });
+    const a = rgba(['-i', path.join(seq.out, 'frame-00003.png')]); const b = rgba(['-i', mov.out, '-vf', 'select=eq(n\\,2)']);
+    assert.equal(a.length, 160 * 90 * 4); assert.equal(b.length, a.length, 'the same size of picture');
+    // Empty where nothing is drawn, solid on the bar, half see-through on the glass: in both.
+    for (const [name, buf] of [['PNG sequence', a], ['ProRes', b]]) {
+      assert.equal(at(buf, 5, 5)[3], 0, `${name}: nothing in the corner`);
+      assert.equal(at(buf, 30, 20)[3], 255, `${name}: the bar is solid`);
+      assert.ok(Math.abs(at(buf, 130, 70)[3] - 128) <= 2, `${name}: the glass is half see-through (alpha ${at(buf, 130, 70)[3]})`);
+    }
+    // The same colours on the bar, left (red) to right (blue), within what ProRes costs.
+    for (const x of [25, 45, 60, 95]) { const p = at(a, x, 20), q = at(b, x, 20); assert.ok(Math.max(...[0, 1, 2].map((i) => Math.abs(p[i] - q[i]))) <= 6, `the bar at x=${x}: ${p} in the sequence, ${q} in ProRes`); }
+    assert.ok(at(a, 25, 20)[0] > 200 && at(a, 95, 20)[2] > 200, `the bar runs from red to blue (${at(a, 25, 20)} … ${at(a, 95, 20)})`);
+  } finally { site.close(); fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
 // ---- auto-ducking (data-duck): a clip that lowers itself under the others
 
 test('ducking is read from the composition, and set and removed by updateClip', () => {

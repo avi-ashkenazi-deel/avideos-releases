@@ -6,6 +6,7 @@
 #   chopchop update     get the latest version (restarts it if it was running)
 #   chopchop status     is it running, which version, where your work is
 #   chopchop logs       show the last lines of the log
+#   chopchop bench      time a render on this computer (add --hyperframes to compare on the same films)
 #
 # Your videos, renders and notes live in ~/ChopChop (CHOPCHOP_HOME); updates never touch them.
 # CHOPCHOP_PORT changes the port (default 8787). CHOPCHOP_NO_OPEN=1 skips opening the browser.
@@ -74,6 +75,7 @@ case "${1:-start}" in
   update) was=0; running && was=1; update; if [ "$was" = 1 ]; then stop; start --no-update; fi;;
   status) if running; then say "running at $URL · v$(version)"; else say "not running · v$(version)"; fi; say "app: $APP"; say "your work: $VIDEDITOR_HOME";;
   logs) tail -40 "$LOG";;
-  -h|--help|help) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//';;
+  bench) shift; exec node "$APP/tools/bench.mjs" "$@";;
+  -h|--help|help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//';;
   *) say "unknown command: $1 (try: chopchop help)"; exit 1;;
 esac

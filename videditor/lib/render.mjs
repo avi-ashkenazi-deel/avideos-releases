@@ -266,6 +266,13 @@ export async function footageAsks({ pageUrl, scale = 1 }) {
 }
 
 /**
+ * How Chrome is asked for one frame: { format, ... } for Page.captureScreenshot. type: 'jpeg' | 'png' (lossless).
+ * A lossless frame that only ffmpeg reads is packed for speed, not for size: the same pixels, taken about 2.5× faster
+ * (129 → 51 ms a 1080p frame, measured). The files of a PNG sequence are what the person keeps, so those stay small.
+ */
+export const captureFormat = (type, format) => type === 'jpeg' ? { format: 'jpeg', quality: 90 } : format === 'png-seq' ? { format: 'png' } : { format: 'png', optimizeForSpeed: true };
+
+/**
  * renderProject({ pageUrl, dir, out, fps, quality, workers, onProgress, onLog })
  * pageUrl: the composition served with the clock + runtime injected (…/index.html?runtime=1&render=1)
  *
@@ -313,8 +320,9 @@ export async function renderProject({ pageUrl, dir, assetsDir = null, out, fps: 
     if (first && fitNote(fit, info.width, info.height)) log(fitNote(fit, info.width, info.height));
     return { browser, page, cdp, info, fit, black: footage.bad.length };
   };
+  const shotFormat = captureFormat(type, format);
   // CDP ignores the page's device scale unless the clip says so: pass it explicitly (1.5× → 1080p from 720p, 3× → 4K).
-  const capture = async (w) => { const clip = { x: 0, y: 0, width: w.info.width, height: w.info.height, scale: w.fit.clipScale }; const { data } = await w.cdp.send('Page.captureScreenshot', { ...(type === 'jpeg' ? { format: 'jpeg', quality: 90 } : { format: 'png' }), clip, ...(w.fit.beyond ? { captureBeyondViewport: true } : {}) }); return Buffer.from(data, 'base64'); };
+  const capture = async (w) => { const clip = { x: 0, y: 0, width: w.info.width, height: w.info.height, scale: w.fit.clipScale }; const { data } = await w.cdp.send('Page.captureScreenshot', { ...shotFormat, clip, ...(w.fit.beyond ? { captureBeyondViewport: true } : {}) }); return Buffer.from(data, 'base64'); };
   // Checked again before each chunk: a window can shrink mid-render (a display unplugged, the lid closed).
   const refit = async (w) => { const was = w.fit; w.fit = await fitCapture(w.page, w.cdp, { width: w.info.width, height: w.info.height, scale }, was); if ((w.fit.cut && !was.cut) || (w.fit.pinned && !was.pinned)) log(fitNote(w.fit, w.info.width, w.info.height)); };
 
