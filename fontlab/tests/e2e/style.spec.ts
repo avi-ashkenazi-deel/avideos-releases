@@ -116,3 +116,28 @@ test('style slider: save looks, slide between them, play, keep them', async ({ p
   await expect(page.locator('[data-testid=style-rule]')).toBeHidden();
   expect(await weight(page)).toBe(0.8);
 });
+
+test('the label above the slider stays inside the slider, at both ends and with a long name', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('fontlab:welcomed', '1'); });
+  await page.reload();
+  const names = ['A calm and quiet beginning', 'Half wild']; page.on('dialog', (d) => void d.accept(names.shift()));
+  await page.locator('[data-testid=style-save]').click();
+  await page.locator('.effects .addsel').selectOption('wave');
+  await page.locator('[data-testid=style-save]').click();
+  const ticks = page.locator('.styletick');
+  await expect(ticks).toHaveCount(2);
+  for (const i of [0, 1]) {
+    await ticks.nth(i).click();
+    await expect(page.locator('.styleread')).toContainText(`${i}.00`);
+    const label = (await page.locator('.styleread').boundingBox())!, rule = (await page.locator('.styletrack').boundingBox())!;
+    expect(label.x).toBeGreaterThanOrEqual(rule.x - 1);
+    expect(label.x + label.width).toBeLessThanOrEqual(rule.x + rule.width + 1);
+  }
+});
+
+test('the letter search looks like the other fields', async ({ page }) => {
+  await page.goto('/');
+  const look = (sel: string) => page.locator(sel).evaluate((el) => { const c = getComputedStyle(el); return [c.backgroundColor, c.borderRadius, c.borderColor, c.color, c.fontSize, c.fontFamily]; });
+  expect(await look('[data-testid=grid-search]')).toEqual(await look('[data-testid=grid-filter]'));
+});

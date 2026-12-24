@@ -10,7 +10,7 @@ button:hover { border-color: var(--accent); }
 button.primary { background: var(--accent); color: #111; border-color: var(--accent); font-weight: 600; }
 button.big { padding: 12px 16px; font-size: 15px; width: 100%; }
 button.chip { padding: 3px 9px; border-radius: 999px; font-size: 12px; }
-input[type=text], input[type=number], select, textarea { font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+input[type=text], input[type=search], input[type=number], select, textarea { font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
 h2 { font-size: 15px; margin: 0 0 8px; display: flex; align-items: baseline; gap: 8px; }
 h2 small { color: var(--muted); font-weight: 400; font-size: 12px; }
 .big { font-size: 26px; color: var(--accent); font-weight: 700; }
@@ -361,7 +361,7 @@ canvas.editor.readonly { cursor: not-allowed; }
 html.phone, html.phone body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 html.phone .topbar, html.phone .layout { display: none; }
 html.phone .m-shell { display: flex; flex-direction: column; position: fixed; inset: 0; height: 100dvh; background: var(--bg); touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
-html.phone input[type=text], html.phone input[type=number], html.phone select, html.phone textarea { font-size: 16px; } /* smaller text makes iOS zoom the page on focus */
+html.phone input[type=text], html.phone input[type=search], html.phone input[type=number], html.phone select, html.phone textarea { font-size: 16px; } /* smaller text makes iOS zoom the page on focus */
 .m-shell .ib .icon { width: 20px; height: 20px; }
 .m-top { display: flex; align-items: center; gap: 2px; padding: 4px 6px; background: var(--panel); border-bottom: 1px solid var(--line); flex: none; }
 .m-top .ib { border: 0; background: transparent; padding: 10px; border-radius: 10px; color: var(--text); }
@@ -439,7 +439,7 @@ html.phone .m-sheetbody .topbar .sharewrap .ib { flex: 1; }
 .styleactions { gap: 6px; }
 .styleactions .ib { padding: 3px 8px; font-size: 12px; }
 .stylerule { position: relative; margin: 22px 6px 4px; }
-.styleread { position: absolute; top: -19px; transform: translateX(-50%); font: 600 11px ui-monospace, monospace; color: var(--text); white-space: nowrap; pointer-events: none; }
+.styleread { position: absolute; top: -19px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font: 600 11px ui-monospace, monospace; color: var(--text); white-space: nowrap; pointer-events: none; }
 .styletrack { position: relative; height: 30px; cursor: ew-resize; touch-action: pan-y; border-radius: 4px;
   background-image: linear-gradient(to right, var(--text) 2px, transparent 2px), linear-gradient(to right, var(--muted) 1px, transparent 1px); background-repeat: repeat-x; background-position: 0 100%;
   background-size: calc((100% - 2px) / (var(--minor, 10) / 10)) 75%, calc((100% - 1px) / var(--minor, 10)) 40%; }
@@ -460,7 +460,7 @@ html.phone .m-sheet.open[data-sheet="effects"] { max-height: calc(100dvh - var(-
 
 /* letters grid: search and filter */
 .gridtools { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 0 0 8px; }
-.gridsearch { flex: 1; min-width: 130px; }
+.gridsearch { flex: 1; min-width: 130px; -webkit-appearance: none; appearance: none; }
 .gridfilter { max-width: 190px; }
 .gridshown { font: 11px ui-monospace, monospace; white-space: nowrap; }
 .gridclear { text-transform: none; cursor: pointer; }

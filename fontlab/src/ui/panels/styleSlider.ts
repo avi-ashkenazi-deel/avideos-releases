@@ -68,7 +68,10 @@ export function styleSlider(): HTMLElement {
     if (n < 2) return;
     const near = s.stops[Math.round(s.pos)];
     read.textContent = `${near?.name ?? ''} ${s.pos.toFixed(2)}`;
-    read.style.left = `${(s.pos / (n - 1)) * 100}%`;
+    // centred in the middle, flush with the slider's ends: never sticks out of the panel
+    const at = (s.pos / (n - 1)) * 100;
+    read.style.left = `${at}%`;
+    read.style.transform = `translateX(-${at}%)`;
     range.value = String(s.pos);
     range.setAttribute('aria-valuetext', read.textContent);
     for (const [i, el] of [...ticks.children].entries()) el.classList.toggle('on', Math.round(s.pos) === i);
