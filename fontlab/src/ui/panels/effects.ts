@@ -7,6 +7,8 @@ import { newGroup, newLayer, mutateStack, newStack, randomStack } from '../../fx
 import type { FxStack } from '../../fx/types';
 import { xyPad } from './pad';
 import { styleSlider } from './styleSlider';
+import { NO_ZONE, ZONE_RANGE } from '../../fx/zone';
+import { editZone, zoneLayer } from '../zoneEdit';
 import { PRESETS } from '../../fx/presets';
 import type { FxGroup, FxLayer, GroupOp } from '../../fx/types';
 
@@ -39,6 +41,7 @@ export function effectsPanel(): HTMLElement {
     if (fx.groups.length > 1) advanced = true;
     advToggle.checked = advanced;
     list.replaceChildren(...fx.groups.map((g, gi) => groupCard(g, gi)));
+    syncZone();
     addGroupBtn.style.display = advanced ? '' : 'none';
   };
 
@@ -103,18 +106,48 @@ export function effectsPanel(): HTMLElement {
       if (p.hint) r.title = p.hint;
       return r;
     }));
+    // zone: the effect only inside a circle on the letter
+    const zoneBtn = NO_ZONE.has(l.type) ? null : iconButton('zone', l.zone ? 'Move the zone' : 'Only part of the letter', () => {
+      if (zoneLayer()?.id === l.id) { editZone(null); return; }
+      const had = !!l.zone;
+      editZone(l);
+      if (!had) { render(); changed(0); }
+    }, { iconOnly: true, cls: 'icon zonebtn', title: 'Zone: let this effect work only inside a circle you place on the letter', testid: 'fx-zone' });
+    let zoneBox: HTMLElement | null = null;
+    if (l.zone) {
+      const Z = (key: 'x' | 'y' | 'r' | 'soft', label: string, step: number, lo: number, hi: number, format: (v: number) => string) => {
+        const s = slider(label, { min: lo, max: hi, step, value: l.zone![key], onInput: (v) => { l.zone = { ...l.zone!, [key]: v }; store.emit('zone:moved'); changed(impl.def.slow ? 250 : 60); }, format });
+        s.dataset.zone = key;
+        return s;
+      };
+      zoneBox = h('div', { class: 'zonebox', 'data-testid': 'zone-box' },
+        Z('r', 'Zone size', 5, ZONE_RANGE.r[0], 800, (v) => v.toFixed(0)), Z('soft', 'Soft edge', 0.01, 0, 1, (v) => Math.round(v * 100) + '%'),
+        Z('x', 'Across', 0.01, -0.5, 1.5, (v) => Math.round(v * 100) + '%'), Z('y', 'Up', 5, -300, 1000, (v) => v.toFixed(0)),
+        h('button', { type: 'button', class: 'chip', 'data-testid': 'zone-remove', onClick: () => { delete l.zone; if (zoneLayer() === null) editZone(null); render(); changed(0); } }, 'Use on the whole letter'));
+    }
     const row = h('div', { class: 'fxlayer' + (l.enabled ? '' : ' off') + ' stage-' + impl.def.stage, 'data-type': l.type, 'data-layer': l.id },
       h('div', { class: 'fxrow' }, handle, enable, h('span', { class: 'fxname', title: impl.def.hint }, impl.def.label), h('span', { class: 'stage' }, STAGE_LABEL[impl.def.category ?? impl.def.stage]),
         impl.def.crisp ? h('span', { class: 'tag crisp', title: 'keeps corners sharp' }, 'crisp') : null,
         impl.def.slow ? h('span', { class: 'tag' }, 'slow') : null,
         impl.def.variable ? h('span', { class: 'tag var', title: 'can be a variable-font axis' }, 'VF') : null,
-        h('span', { class: 'spacer' }), up, down, del),
-      params);
+        h('span', { class: 'spacer' }), zoneBtn, up, down, del),
+      params, zoneBox);
     row.addEventListener('dragover', (e) => { e.preventDefault(); e.stopPropagation(); row.classList.add('over'); });
     row.addEventListener('dragleave', () => row.classList.remove('over'));
     row.addEventListener('drop', (e) => { e.preventDefault(); e.stopPropagation(); row.classList.remove('over'); if (dragging) moveLayer(dragging, { gi, li }); });
     return row;
   };
+
+  // the circle on the canvas and the sliders here show the same zone
+  const syncZone = () => {
+    const on = zoneLayer();
+    for (const el of list.querySelectorAll<HTMLElement>('.fxlayer')) {
+      const active = !!on && el.dataset.layer === on.id;
+      el.querySelector('.zonebtn')?.classList.toggle('primary', active);
+      if (active) for (const s of el.querySelectorAll<HTMLElement>('[data-zone]')) (s as any).setValue(on!.zone![s.dataset.zone as 'x']);
+    }
+  };
+  store.subscribe((ev) => { if (ev === 'zone:edit' || ev === 'zone:moved') syncZone(); });
 
   // preset dropdown
   const presetSel = h('select', { id: 'preset', 'aria-label': 'Preset' }, h('option', { value: '' }, 'Preset…'), ...Object.keys(PRESETS).map((n) => h('option', { value: n }, n)));

@@ -8,6 +8,7 @@ import { jitterSample } from '../dna/jitter';
 import { FX, FX_ORDER, defaultParams } from './registry';
 import { inkArea } from '../dna/util';
 import { runRaster } from './raster';
+import { KEEPS_POINTS, denseStrokes, zoneWeight, zonedOutline, zonedStrokes } from './zone';
 import type { FxCtx, FxGroup, FxLayer, FxStack, GroupOp } from './types';
 
 let counter = 0;
@@ -41,11 +42,12 @@ function runGroup(glyph: Glyph, group: FxGroup, stack: FxStack, metrics: FontMet
     const impl = FX[layer.type];
     const ctx: FxCtx = { rng: glyphRng(stack.seed, glyph.char, layer.id), metrics, glyph, time: stack.time };
     const params = { ...defaultParams(layer.type), ...layer.params };
+    if (layer.zone) { rep = runZoned(rep, layer, params, ctx, () => glyphRng(stack.seed, glyph.char, layer.id)); continue; }
     if (impl.def.stage === 'raster') {
       // batch consecutive raster layers into one bitmap round trip
       const steps: { op: NonNullable<typeof impl.raster>; params: Record<string, number>; ctx: FxCtx }[] = [];
       let j = i;
-      while (j < layers.length && FX[layers[j].type]?.def.stage === 'raster') {
+      while (j < layers.length && !layer.zone && !layers[j].zone && FX[layers[j].type]?.def.stage === 'raster') {
         const lj = layers[j];
         steps.push({ op: FX[lj.type].raster!, params: { ...defaultParams(lj.type), ...lj.params }, ctx: { rng: glyphRng(stack.seed, glyph.char, lj.id), metrics, glyph, time: stack.time } });
         j++;
@@ -68,6 +70,22 @@ function runGroup(glyph: Glyph, group: FxGroup, stack: FxStack, metrics: FontMet
   return toContours(rep);
 }
 
+/** One effect that works only in its zone. The random source starts afresh for every run, so that its pattern stays put. */
+function runZoned(rep: Rep, layer: FxLayer, params: Record<string, number>, ctx: FxCtx, rng: () => FxCtx['rng']): Rep {
+  const impl = FX[layer.type], zone = layer.zone!, advance = ctx.glyph.advance;
+  if (rep.kind === 'skeleton' && impl.skeleton && rep.glyph.kind === 'stroke') {
+    const before = denseStrokes(rep.glyph), mixed = zonedStrokes(before, impl.skeleton(before, params, { ...ctx, rng: rng() }), zone);
+    if (mixed) return { kind: 'skeleton', glyph: mixed };
+  }
+  const contours = toContours(rep);
+  if (impl.def.zoned && impl.outline) return { kind: 'contours', contours: impl.outline(contours, params, { ...ctx, rng: rng(), zone: zoneWeight(zone, advance) }) };
+  const run = (input: Contour[]): Contour[] => {
+    const c = { ...ctx, rng: rng() };
+    return impl.outline ? impl.outline(input, params, c) : impl.raster ? runRaster(input, [{ op: impl.raster, params, ctx: c }]) : input;
+  };
+  return { kind: 'contours', contours: zonedOutline(contours, zone, advance, run, { points: KEEPS_POINTS.has(layer.type) }) };
+}
+
 /** Evaluate the whole stack for one glyph → clean contours. */
 export function applyStack(glyph: Glyph, stack: FxStack, metrics: FontMetrics): Contour[] {
   if (isIdentityStack(stack)) return glyphToContours(glyph);
@@ -86,7 +104,7 @@ export function advanceAfterStack(glyph: Glyph, stack: FxStack): number {
   const g0 = stack.groups.find((g) => g.enabled);
   if (!g0) return adv;
   for (const l of g0.layers) {
-    if (!l.enabled) continue;
+    if (!l.enabled || l.zone) continue; // an effect on part of the letter leaves its spacing alone
     const a = l.params.amount ?? 0;
     if (l.type === 'weight') adv += Math.max(0, a) * 60;
     if (l.type === 'crispWeight') adv += Math.max(0, a) * 50;
@@ -118,7 +136,7 @@ export function stackToDna(stack: FxStack): DnaParams {
   const g0 = stack.groups.find((g) => g.enabled);
   if (!g0) return out;
   for (const l of g0.layers) {
-    if (!l.enabled) continue;
+    if (!l.enabled || l.zone) continue;
     if (l.type in out && typeof l.params.amount === 'number' && (out as any)[l.type] === 0) (out as any)[l.type] = l.params.amount;
   }
   return out;

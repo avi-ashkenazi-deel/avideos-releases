@@ -75,7 +75,16 @@ export function toPolygons(contours: Contour[]): [number, number][][][] {
 export function unionContours(contours: Contour[]): Contour[] {
   const polys = toPolygons(contours);
   if (polys.length === 0) return [];
-  return fromMulti(pc.union(...(polys as [any, ...any[]])));
+  return robust((p) => pc.union(...(p as [any, ...any[]])), polys) ?? contours;
+}
+
+type Polys = [number, number][][][];
+
+/** The clipper gives up on rare, nearly touching shapes: try again on ever coarser coordinates. Null when nothing helps. */
+function robust(op: (a: any, b: any) => any, a: Polys, b: Polys = []): Contour[] | null {
+  const snap = (p: Polys, q: number): Polys => (q ? p.map((poly) => poly.map((r) => r.map(([x, y]) => [Math.round(x * q) / q, Math.round(y * q) / q] as [number, number]))) : p);
+  for (const q of [0, 4, 3, 2, 1]) { try { return fromMulti(op(snap(a, q), snap(b, q))); } catch { /* next */ } }
+  return null;
 }
 
 export type BooleanOp = 'union' | 'subtract' | 'intersect' | 'xor';
@@ -83,15 +92,11 @@ export type BooleanOp = 'union' | 'subtract' | 'intersect' | 'xor';
 /** Generic boolean between two contour sets. */
 export function booleanContours(a: Contour[], b: Contour[], op: BooleanOp): Contour[] {
   const pa = toPolygons(a), pb = toPolygons(b);
-  if (op === 'union') { const all = [...pa, ...pb]; return all.length ? fromMulti(pc.union(...(all as [any, ...any[]]))) : []; }
-  if (!pa.length) return op === 'xor' ? (pb.length ? fromMulti(pc.union(...(pb as [any, ...any[]]))) : []) : [];
-  if (!pb.length) return op === 'intersect' ? [] : fromMulti(pc.union(...(pa as [any, ...any[]])));
-  const A = pa as any, B = pb as any;
-  switch (op) {
-    case 'subtract': return fromMulti(pc.difference(A, B));
-    case 'intersect': return fromMulti(pc.intersection(A, B));
-    case 'xor': return fromMulti(pc.xor(A, B));
-  }
+  const all = (p: Polys) => (p.length ? robust((x) => pc.union(...(x as [any, ...any[]])), p) : []);
+  if (op === 'union') return all([...pa, ...pb]) ?? [...a, ...b];
+  if (!pa.length) return op === 'xor' ? all(pb) ?? b : [];
+  if (!pb.length) return op === 'intersect' ? [] : all(pa) ?? a;
+  return robust(op === 'subtract' ? pc.difference : op === 'intersect' ? pc.intersection : pc.xor, pa, pb) ?? a;
 }
 
 /** a point guaranteed to be just inside the ring near its first vertex */

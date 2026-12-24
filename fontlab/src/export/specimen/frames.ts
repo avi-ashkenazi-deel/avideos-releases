@@ -2,14 +2,14 @@ import type { FontMetrics } from '../../core/glyph';
 import { layoutText, type GlyphLookup } from './svg';
 
 /** Draw one specimen frame onto a canvas (used by GIF + WebM export). */
-export function drawFrame(ctx: CanvasRenderingContext2D, text: string, lookup: GlyphLookup, metrics: FontMetrics, opts: { fill?: string; bg?: string } = {}): void {
+export function drawFrame(ctx: CanvasRenderingContext2D, text: string, lookup: GlyphLookup, metrics: FontMetrics, opts: { fill?: string; bg?: string; /** scale as if the text were this wide */ width?: number } = {}): void {
   const { width, height } = ctx.canvas;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = opts.bg ?? '#ffffff';
   ctx.fillRect(0, 0, width, height);
   const lay = layoutText(text, lookup, metrics);
   const pad = 60;
-  const s = Math.min((width - pad * 2) / Math.max(1, lay.width), (height - pad * 2) / Math.max(1, lay.height));
+  const s = Math.min((width - pad * 2) / Math.max(1, lay.width, opts.width ?? 0), (height - pad * 2) / Math.max(1, lay.height));
   const ox = (width - lay.width * s) / 2, oy = (height - lay.height * s) / 2 + metrics.ascender * s;
   ctx.fillStyle = opts.fill ?? '#111111';
   for (const it of lay.items) {

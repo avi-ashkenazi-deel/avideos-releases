@@ -6,7 +6,7 @@
 import type { Contour, Vec } from '../../core/glyph';
 import { bboxContours, clamp, dedupe, mapContours, pointInPolygon, signedArea } from '../../core/geometry';
 import type { Ring } from '../../outline/strokeExpand';
-import { intersectRect, normalizeContours, subtractRings, unionSets, unionWithRings } from '../../dna/clip';
+import { normalizeContours, subtractRings, unionSets, unionWithRings } from '../../dna/clip';
 import { densifyClosed, inkArea, ringNormals } from '../../dna/util';
 import type { FxCtx, FxParamDef, OutlineOp } from '../types';
 
@@ -39,24 +39,52 @@ const echo: OutlineOp = (contours, params) => {
   return orInput(unionSets(sets), contours);
 };
 
-/** horizontal bands, alternately shifted left / right */
-const slice: OutlineOp = (contours, params) => {
-  const strips = Math.round(num(params.strips, 2, 14, 6));
-  const shift = num(params.shift, 0, 120, 30);
-  if (!hasInk(contours) || shift === 0) return contours;
-  const b = bboxContours(contours);
-  const h = b.maxY - b.minY;
-  if (h <= 0) return contours;
-  const x0 = b.minX - 10, x1 = b.maxX + 10;
-  const sets: Contour[][] = [];
-  for (let i = 0; i < strips; i++) {
-    const y0 = b.minY + (h * i) / strips - (i === 0 ? 1 : 0);
-    const y1 = b.minY + (h * (i + 1)) / strips + (i === strips - 1 ? 1 : 0);
-    const band = intersectRect(contours, y0, y1, x0, x1);
-    if (band.length === 0) continue;
-    sets.push(translate(band, i % 2 === 0 ? shift : -shift, 0));
+/** the part of a ring between y0 and y1 (Sutherland–Hodgman against both edges) */
+function bandOf(points: Vec[], y0: number, y1: number): Vec[] {
+  let ring = points;
+  for (const [level, keep] of [[y0, 1], [y1, -1]] as const) {
+    const out: Vec[] = [];
+    for (let i = 0; i < ring.length; i++) {
+      const p = ring[i], q = ring[(i + 1) % ring.length], dp = (p[1] - level) * keep, dq = (q[1] - level) * keep;
+      if (dp >= 0) out.push(p);
+      if ((dp > 0 && dq < 0) || (dp < 0 && dq > 0)) out.push([p[0] + ((q[0] - p[0]) * dp) / (dp - dq), level]);
+    }
+    ring = out;
+    if (ring.length < 3) return [];
   }
-  return orInput(unionSets(sets), contours);
+  return ring;
+}
+
+/** strips at any angle, shifted along their length: alternately, or scattered */
+const slice: OutlineOp = (contours, params, ctx) => {
+  const strips = Math.round(num(params.strips, 2, 120, 6));
+  const shift = num(params.shift, 0, 200, 30), scatter = num(params.scatter, 0, 1, 0), gap = num(params.gap, 0, 20, 0);
+  const angle = (num(params.angle, -90, 90, 0) * Math.PI) / 180;
+  if (!hasInk(contours) || (shift === 0 && gap === 0)) return contours;
+  const m = bboxContours(contours), cx = (m.minX + m.maxX) / 2, cy = (m.minY + m.maxY) / 2, co = Math.cos(angle), si = Math.sin(angle);
+  const turn = ([x, y]: Vec, s: number): Vec => (angle === 0 ? [x, y] : [cx + (x - cx) * co - (y - cy) * s, cy + (x - cx) * s + (y - cy) * co]);
+  // lay the strips level, cut, shift, turn back
+  const level = mapContours(contours, (p) => turn(p, -si)), b = bboxContours(level), h = b.maxY - b.minY;
+  if (h <= 0) return contours;
+  // the clipper wants ink and holes apart: ink, minus its holes, plus what lies in those holes
+  const nested = level.filter((c) => c.points.length >= 3).map((c) => { const inside = level.filter((o) => o !== c && o.points.length >= 3 && pointInPolygon(c.points[0], o.points)).length; return { c, inside }; });
+  const depth = Math.max(0, ...nested.map((n) => n.inside));
+  const zone = ctx.zone, pieces: Contour[][] = Array.from({ length: depth + 1 }, () => []);
+  for (let i = 0; i < strips; i++) {
+    const y0 = b.minY + (h * i) / strips - (i === 0 ? 1 : 0) + gap / 2, y1 = b.minY + (h * (i + 1)) / strips + (i === strips - 1 ? 1 : 0) - gap / 2;
+    if (y1 - y0 < 0.5) continue;
+    const even = i % 2 === 0 ? 1 : -1;
+    // neighbours move somewhat alike, and drift with time
+    const wild = scatter > 0 ? clamp(1.7 * ctx.rng.noise2(i * 0.73 + 0.5, 11.3 + ctx.time * 2), -1, 1) : 0;
+    const d = shift * (even * (1 - scatter) + wild * scatter);
+    const move = (points: Vec[]): Vec[] => (zone ? densifyClosed(points, 24).map((p): Vec => { const o = turn(p, si); return [p[0] + d * zone(o[0], o[1]), p[1]]; }) : points.map((p): Vec => [p[0] + d, p[1]]));
+    for (const { c, inside } of nested) {
+      const part = bandOf(signedArea(c.points) < 0 ? [...c.points].reverse() : c.points, y0, y1);
+      if (part.length >= 3) pieces[inside].push({ points: move(part) });
+    }
+  }
+  const cut = pieces.reduce((acc, layer, i) => (!layer.length ? acc : i === 0 ? unionSets(layer.map((c) => [c])) : i % 2 ? subtractRings(acc, layer.map((c) => c.points)) : unionWithRings(acc, layer.map((c) => c.points))), [] as Contour[]);
+  return orInput(mapContours(cut, (p) => turn(p, si)), contours);
 };
 
 /** subtract seeded circles whose centres lie inside the ink */
@@ -118,18 +146,45 @@ const spikes: OutlineOp = (contours, params, ctx) => {
   return orInput(unionWithRings(contours, rings), contours);
 };
 
-/** quantise every vertex to a grid */
+/** quantise every vertex to a grid: stairs, or blobs once the corners are rounded */
 const gridSnap: OutlineOp = (contours, params) => {
-  const cell = num(params.cell, 8, 120, 40);
+  const cell = num(params.cell, 8, 160, 40), tall = num(params.tall, 0, 160, 0) || cell, round = num(params.round, 0, 100, 0);
+  const cellY = Math.max(8, tall);
   if (!hasInk(contours)) return contours;
-  const snap = ([x, y]: Vec): Vec => [Math.round(x / cell) * cell, Math.round(y / cell) * cell];
-  const minArea = cell * cell;
-  const snapped = cleanup(contours.map((c) => ({ points: densifyClosed(c.points, cell / 2).map(snap) })), minArea);
+  const snap = ([x, y]: Vec): Vec => [Math.round(x / cell) * cell, Math.round(y / cellY) * cellY];
+  const minArea = cell * cellY;
+  // walk the outline on the grid, one direction at a time, so that slopes become steps
+  const stairs = (points: Vec[]): Vec[] => {
+    const on = dedupe(densifyClosed(points, Math.min(cell, cellY) / 2).map(snap)), out: Vec[] = [];
+    if (params.steps < 0.5) return on;
+    on.forEach((p, i) => { const q = on[(i + 1) % on.length]; out.push(p); if (p[0] !== q[0] && p[1] !== q[1]) out.push([q[0], p[1]]); });
+    return out;
+  };
+  const snapped = cleanup(contours.map((c) => ({ points: stairs(c.points) })), minArea);
   if (snapped.length === 0) return contours;
   // the clipper can add off-grid intersection vertices; pull those back onto the grid too
   const out = cleanup(mapContours(normalizeContours(snapped), snap), minArea);
-  return orInput(out.length ? out : snapped, contours);
+  const done = out.length ? out : snapped;
+  return orInput(round >= 2 ? normalizeContours(roundSteps(dropStraight(done), round)) : done, contours);
 };
+
+/** Round every corner with a true arc; neighbours share the edge between them, so that small steps turn into a wave. */
+const roundSteps = (cs: Contour[], radius: number): Contour[] => cs.map((c) => {
+  const p = c.points, n = p.length, len = (i: number) => Math.hypot(p[(i + 1) % n][0] - p[i][0], p[(i + 1) % n][1] - p[i][1]), out: Vec[] = [];
+  for (let i = 0; i < n; i++) {
+    const v = p[i], a = p[(i + n - 1) % n], b = p[(i + 1) % n], la = len((i + n - 1) % n), lb = len(i), r = Math.min(radius, la / 2, lb / 2);
+    const s: Vec = [v[0] + ((a[0] - v[0]) * r) / la, v[1] + ((a[1] - v[1]) * r) / la], e: Vec = [v[0] + ((b[0] - v[0]) * r) / lb, v[1] + ((b[1] - v[1]) * r) / lb];
+    // the weight that makes a rational curve through the corner a circular arc
+    const cos = ((a[0] - v[0]) * (b[0] - v[0]) + (a[1] - v[1]) * (b[1] - v[1])) / (la * lb), k = Math.sqrt(Math.max(0, (1 - cos) / 2)), steps = Math.max(3, Math.min(12, Math.round(r / 5)));
+    for (let j = 0; j <= steps; j++) { const t = j / steps, m = 1 - t, w = m * m + 2 * k * m * t + t * t; out.push([(m * m * s[0] + 2 * k * m * t * v[0] + t * t * e[0]) / w, (m * m * s[1] + 2 * k * m * t * v[1] + t * t * e[1]) / w]); }
+  }
+  return { points: out };
+});
+
+/** remove vertices that lie on a straight line: rounding needs the real corners */
+const dropStraight = (cs: Contour[]): Contour[] => cs.map((c) => ({
+  points: c.points.filter((p, i, all) => { const a = all[(i + all.length - 1) % all.length], b = all[(i + 1) % all.length]; return Math.abs((p[0] - a[0]) * (b[1] - p[1]) - (p[1] - a[1]) * (b[0] - p[0])) > 1e-6; }),
+})).filter((c) => c.points.length >= 3);
 
 /** insert vertices where edges cross y = level */
 function splitAtY(points: Vec[], level: number): Vec[] {
@@ -177,10 +232,13 @@ export const WRECK_DEFS: Record<string, { label: string; hint: string; params: F
   },
   slice: {
     label: 'Slice',
-    hint: 'Horizontal bands shifted apart',
+    hint: 'Cut into strips at any angle and shift them, in turn or scattered',
     params: [
-      { key: 'strips', label: 'Strips', min: 2, max: 14, step: 1, default: 6 },
-      { key: 'shift', label: 'Shift', min: 0, max: 120, step: 1, default: 30 },
+      { key: 'strips', label: 'Strips', min: 2, max: 120, step: 1, default: 6, hint: 'Many strips make a large font file' },
+      { key: 'shift', label: 'Shift', min: 0, max: 200, step: 1, default: 30 },
+      { key: 'angle', label: 'Angle', min: -90, max: 90, step: 1, default: 0 },
+      { key: 'scatter', label: 'Scatter', min: 0, max: 1, step: 0.01, default: 0, hint: '0 = left and right in turn, 1 = every strip its own way' },
+      { key: 'gap', label: 'Gap', min: 0, max: 20, step: 1, default: 0, hint: 'White between the strips, in font units' },
     ],
   },
   holes: {
@@ -201,8 +259,13 @@ export const WRECK_DEFS: Record<string, { label: string; hint: string; params: F
   },
   gridSnap: {
     label: 'Grid snap',
-    hint: 'Everything on a grid',
-    params: [{ key: 'cell', label: 'Cell', min: 8, max: 120, step: 1, default: 40 }],
+    hint: 'Everything on a grid: stairs, or blobs with rounded corners',
+    params: [
+      { key: 'cell', label: 'Step width', min: 8, max: 160, step: 1, default: 40 },
+      { key: 'tall', label: 'Step height', min: 0, max: 160, step: 1, default: 0, hint: '0 = the same as the width' },
+      { key: 'round', label: 'Rounding', min: 0, max: 100, step: 1, default: 0, hint: 'Rounds every corner of the steps' },
+      { key: 'steps', label: 'Right angles only', min: 0, max: 1, step: 1, default: 0, hint: 'Slopes become stairs instead of short diagonals' },
+    ],
   },
   crush: {
     label: 'Crush',

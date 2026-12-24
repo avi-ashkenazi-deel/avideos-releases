@@ -11,6 +11,8 @@ import { VarDesign, auditLetters } from '../../export/variable/design';
 import { axisValues } from '../../check/axes';
 import { setVarAxes, varAxes } from '../tracks';
 import { stackToDna } from '../../fx/stack';
+import { stackAt } from '../../fx/blend';
+import { layoutText } from '../../export/specimen/svg';
 import { buildVariableFont, buildStaticTtf } from '../../export/variable';
 import { contoursToPathD } from '../../export/specimen/svg';
 import { typeTesterHtml } from '../../export/specimen/html';
@@ -136,18 +138,25 @@ export function openTester(): void {
 
 export { openAnimateDialog, openVariableDialog };
 
+/** Slider position at time `t` (0..1) of the loop: through all looks and back, slowing down at each. */
+export function lookPosition(t: number, looks: number): number {
+  const n = Math.max(1, looks - 1), p = (t < 0.5 ? t * 2 : 2 - t * 2) * n, i = Math.min(n - 1, Math.floor(p)), f = p - i;
+  return i + f * f * (3 - 2 * f);
+}
+
 /** Frames = a write-on reveal (stroke by stroke) or a sweep through DNA space (seed + axis), rendered to canvas, encoded as GIF or WebM. */
 function openAnimateDialog() {
   const dlg = h('dialog', { class: 'modal' });
   const text = h('input', { type: 'text', value: store.project.previewText.split('\n')[0].slice(0, 24) || 'Funky', class: 'labels' });
-  const axisSel = h('select', {}, h('option', { value: 'writeon' }, 'Write on (stroke by stroke)'), h('option', { value: 'time' }, 'time (living drift, seamless)'), h('option', { value: 'seed' }, 'seed'), ...['wobble', 'melt', 'weight', 'glitch', 'erode', 'bounce', 'jitter', 'inflate', 'blob', 'inkNoise', 'morph', 'pixel'].map((a) => h('option', { value: a }, FX[a]?.def.label ?? a)));
+  const axisSel = h('select', {}, h('option', { value: 'writeon' }, 'Write on (stroke by stroke)'), h('option', { value: 'looks', disabled: store.project.styles.stops.length < 2 }, store.project.styles.stops.length < 2 ? 'Your looks (save two in the style slider first)' : `Your looks: ${store.project.styles.stops.map((s) => s.name).join(' → ')}`), h('option', { value: 'time' }, 'time (living drift, seamless)'), h('option', { value: 'seed' }, 'seed'), ...['wobble', 'melt', 'weight', 'glitch', 'erode', 'bounce', 'jitter', 'inflate', 'blob', 'inkNoise', 'morph', 'pixel', 'edgeWave', 'slice'].map((a) => h('option', { value: a }, FX[a]?.def.label ?? a)));
   axisSel.value = 'writeon';
   axisSel.dataset.testid = 'animate-sweep';
-  let frames = 18, woFrames = 48;
+  let frames = 18, woFrames = 48, lookFrames = Math.min(120, 24 * Math.max(1, store.project.styles.stops.length - 1));
   const WO_HOLD = 1200;
-  const isWriteOn = () => axisSel.value === 'writeon';
+  const isWriteOn = () => axisSel.value === 'writeon', isLooks = () => axisSel.value === 'looks';
   const framesRow = slider('Frames', { min: 6, max: 48, step: 1, value: frames, onInput: (v) => (frames = v), format: (v) => String(v) });
   const woFramesRow = slider('Frames', { min: 6, max: 120, step: 1, value: woFrames, onInput: (v) => (woFrames = v), format: (v) => String(v) });
+  const lookFramesRow = slider('Frames', { min: 12, max: 160, step: 1, value: lookFrames, onInput: (v) => (lookFrames = v), format: (v) => String(v) });
   const canvas = h('canvas', { width: 960, height: 360, style: { width: '100%', background: '#fff', borderRadius: '8px' } });
   const status = h('div', { class: 'status' });
   const intro = h('p', {});
@@ -168,17 +177,19 @@ function openAnimateDialog() {
     canvas.getContext('2d')!.drawImage(out[out.length - 1], 0, 0);
     return out;
   };
-  const renderFrames = (): HTMLCanvasElement[] => {
+  const renderFrames = async (): Promise<HTMLCanvasElement[]> => {
     stopPlay();
     if (isWriteOn()) return renderWriteOn();
     const out: HTMLCanvasElement[] = [];
     const chars = [...new Set(text.value.replace(/\s/g, ''))];
-    for (let i = 0; i < frames; i++) {
-      const t = i / frames;
+    const count = isLooks() ? lookFrames : frames, stops = store.project.styles.stops, built: { glyphs: ReturnType<typeof buildAll>['glyphs']; metrics: FontProject['metrics'] }[] = [];
+    for (let i = 0; i < count; i++) {
+      const t = i / count;
       const p: FontProject = JSON.parse(JSON.stringify(store.project));
       const ax = axisSel.value;
       const wave = 0.5 - 0.5 * Math.cos(t * Math.PI * 2); // 0→1→0, loops cleanly
-      if (ax === 'seed') p.fx.seed = store.project.fx.seed + i;
+      if (ax === 'looks') { const fx = stackAt(stops, lookPosition(t, stops.length)); if (fx) p.fx = fx; }
+      else if (ax === 'seed') p.fx.seed = store.project.fx.seed + i;
       else if (ax === 'time') p.fx.time = store.project.fx.time + wave * 1.2; // palindromic sweep → seamless loop
       else {
         const layer = ensureLayer(p.fx, ax);
@@ -186,23 +197,31 @@ function openAnimateDialog() {
         layer.params[def.key] = def.min < 0 ? def.min + (def.max - def.min) * wave : def.min + (def.max - def.min) * wave;
       }
       const res = buildAll(p, { otf: false, chars });
-      const c = document.createElement('canvas'); c.width = canvas.width; c.height = canvas.height;
-      drawFrame(c.getContext('2d')!, text.value, (ch) => { const b = res.glyphs[ch]; return b && b.contours.length ? b : undefined; }, p.metrics);
-      out.push(c);
-      canvas.getContext('2d')!.drawImage(c, 0, 0);
+      built.push({ glyphs: res.glyphs, metrics: p.metrics });
+      if (i % 3 === 2) { status.textContent = `Drawing frame ${i + 1} of ${count}…`; await new Promise((r) => setTimeout(r, 0)); if (!dlg.isConnected) return []; }
     }
+    // the widest frame sets the size of all, so that the text does not zoom in and out
+    const lookupIn = (b: (typeof built)[number]) => (ch: string) => { const g = b.glyphs[ch]; return g && g.contours.length ? g : undefined; };
+    const width = Math.max(...built.map((b) => layoutText(text.value, lookupIn(b), b.metrics).width));
+    for (const b of built) {
+      const c = document.createElement('canvas'); c.width = canvas.width; c.height = canvas.height;
+      drawFrame(c.getContext('2d')!, text.value, lookupIn(b), b.metrics, { width });
+      out.push(c);
+    }
+    canvas.getContext('2d')!.drawImage(out[0], 0, 0);
     return out;
   };
   /** delay per frame: write-on plays in real time, sweeps at the fixed 70 ms */
-  const frameDelay = (n: number) => (isWriteOn() ? Math.max(20, Math.round(woCycle / Math.max(1, n))) : 70);
+  const frameDelay = (n: number) => (isWriteOn() ? Math.max(20, Math.round(woCycle / Math.max(1, n))) : isLooks() ? 50 : 70);
   const gifBtn = button('Download GIF', async () => {
     status.textContent = 'Rendering frames…';
     await new Promise((r) => setTimeout(r, 20));
     try {
-      const fr = renderFrames();
+      const fr = await renderFrames();
+      if (!fr.length) return;
       status.textContent = 'Encoding GIF…';
       const blob = await encodeGif(fr, frameDelay(fr.length), (p) => (status.textContent = `Encoding GIF… ${(p * 100).toFixed(0)}%`));
-      downloadBlob(blob, `${slug(store.project.name)}${isWriteOn() ? '-write-on' : ''}.gif`, 'image/gif');
+      downloadBlob(blob, `${slug(store.project.name)}${isWriteOn() ? '-write-on' : isLooks() ? '-looks' : ''}.gif`, 'image/gif');
       status.textContent = `GIF ready (${(blob.size / 1024).toFixed(0)} KB)`;
     } catch (e) { status.textContent = 'GIF failed: ' + (e as Error).message; }
   }, 'primary');
@@ -210,14 +229,15 @@ function openAnimateDialog() {
     status.textContent = 'Rendering frames…';
     await new Promise((r) => setTimeout(r, 20));
     try {
-      const fr = renderFrames();
+      const fr = await renderFrames();
+      if (!fr.length) return;
       status.textContent = 'Recording…';
       const ctx = canvas.getContext('2d')!;
       const wo = isWriteOn();
       const blob = wo
         ? await recordWebm(canvas, (i) => ctx.drawImage(fr[i % fr.length], 0, 0), fr.length, Math.max(1, Math.round(1000 / frameDelay(fr.length))))
-        : await recordWebm(canvas, (i) => ctx.drawImage(fr[i % fr.length], 0, 0), fr.length * 2, 14);
-      downloadBlob(blob, `${slug(store.project.name)}${wo ? '-write-on' : ''}.webm`, 'video/webm');
+        : await recordWebm(canvas, (i) => ctx.drawImage(fr[i % fr.length], 0, 0), fr.length * (isLooks() ? 1 : 2), isLooks() ? 20 : 14);
+      downloadBlob(blob, `${slug(store.project.name)}${wo ? '-write-on' : isLooks() ? '-looks' : ''}.webm`, 'video/webm');
       status.textContent = `WebM ready (${(blob.size / 1024).toFixed(0)} KB)`;
     } catch (e) { status.textContent = 'WebM failed: ' + (e as Error).message; }
   });
@@ -228,30 +248,33 @@ function openAnimateDialog() {
     status.textContent = 'Animated SVG downloaded (loops; plays in any browser).';
   });
   svgBtn.dataset.testid = 'btn-writeon-svg';
-  const previewBtn = button('Preview frames', () => {
-    const fr = renderFrames();
-    if (!isWriteOn()) { status.textContent = 'Previewed last frame'; return; }
-    // play the frames once at their real speed, ending on the finished text
+  const previewBtn = button('Preview frames', async () => {
+    const fr = await renderFrames();
+      if (!fr.length) return;
+    // play the frames once at their real speed
     const ctx = canvas.getContext('2d')!;
     let i = 0;
-    status.textContent = `${fr.length} frames · ${(woCycle / 1000).toFixed(1)} s`;
+    stopPlay();
+    status.textContent = `${fr.length} frames · ${((isWriteOn() ? woCycle : fr.length * frameDelay(fr.length)) / 1000).toFixed(1)} s`;
     playTimer = window.setInterval(() => { ctx.drawImage(fr[i], 0, 0); if (++i >= fr.length) stopPlay(); }, frameDelay(fr.length));
   });
   previewBtn.dataset.testid = 'btn-animate-preview';
   const syncMode = () => {
     const wo = isWriteOn();
-    framesRow.style.display = wo ? 'none' : '';
+    framesRow.style.display = wo || isLooks() ? 'none' : '';
+    lookFramesRow.style.display = isLooks() ? '' : 'none';
     woFramesRow.style.display = wo ? '' : 'none';
     svgBtn.style.display = wo ? '' : 'none';
     intro.textContent = wo
       ? 'Your letters write themselves, stroke by stroke, in the order they were drawn. Imported letters follow their traced centrelines.'
-      : 'Sweeps one DNA axis back and forth across the frames, so the loop is seamless.';
+      : isLooks() ? 'Your font moves through the looks saved in the style slider and back, resting a moment on each. The loop is seamless.'
+      : 'Sweeps one effect back and forth across the frames, so the loop is seamless.';
   };
   axisSel.addEventListener('change', () => { stopPlay(); syncMode(); });
   syncMode();
   dlg.append(h('h2', {}, 'Animated specimen'),
     intro,
-    h('div', { class: 'row' }, h('label', {}, 'Text ', text)), h('div', { class: 'row' }, h('label', {}, 'Sweep ', axisSel), framesRow, woFramesRow),
+    h('div', { class: 'row' }, h('label', {}, 'Text ', text)), h('div', { class: 'row' }, h('label', {}, 'Sweep ', axisSel), framesRow, lookFramesRow, woFramesRow),
     canvas, status,
     h('div', { class: 'row' }, previewBtn, gifBtn, webmBtn, svgBtn, button('Close', () => dlg.close())));
   document.body.append(dlg); dlg.showModal(); dlg.addEventListener('close', () => { stopPlay(); dlg.remove(); });

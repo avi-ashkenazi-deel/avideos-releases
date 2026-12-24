@@ -21,7 +21,7 @@ export interface BrushSettings {
 export const DEFAULT_BRUSH: BrushSettings = { width: 90, cap: 'round', pressure: 0.6, velocity: 0.35, smooth: 0.5, mirror: false };
 
 /** What the pointer does on the draw canvas. Only 'draw' is handled by `DrawCanvas` itself. */
-export type CanvasMode = 'draw' | 'edit' | 'pen' | 'rect' | 'ellipse' | 'knife' | 'note';
+export type CanvasMode = 'draw' | 'edit' | 'pen' | 'rect' | 'ellipse' | 'knife' | 'note' | 'zone';
 
 interface Live { pts: StrokePoint[]; lastT: number; lastX: number; lastY: number }
 

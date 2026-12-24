@@ -15,7 +15,7 @@ export function previewPanel(): HTMLElement {
   const sample = iconButton('text', 'Insert sample text', () => { text.value = samplePreview(store.project); store.project.previewText = text.value; out.textContent = text.value; store.emit('preview:typed'); }, { title: 'A pangram for every script you have switched on' });
   // Living mode: drift `time` and rebuild only the preview text while on
   let living = false, waiting = false, frames = 0, t0 = 0;
-  const DRIFT_OPS = new Set(['wobble', 'melt', 'inkNoise', 'reactionDiffusion']);
+  const DRIFT_OPS = new Set(['wobble', 'melt', 'inkNoise', 'reactionDiffusion', 'edgeWave', 'slice']);
   const hasDrift = () => store.project.fx.groups.some((g) => g.enabled && g.layers.some((l) => l.enabled && DRIFT_OPS.has(l.type)));
   const livingBtn = iconButton('wave', 'Drift', () => {
     if (!living && !hasDrift()) { return; }

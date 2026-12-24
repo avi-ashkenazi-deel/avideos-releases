@@ -20,6 +20,7 @@ import { RASTER_OPS } from './raster';
 import { CRISP_OPS } from './ops/crisp';
 import { WRECK_OPS, WRECK_DEFS } from './ops/wreck';
 import { WARP_OPS, WARP_DEFS } from './ops/warp';
+import { edgeWave, EDGE_DEFS } from './ops/edge';
 
 /** Build registry entries from a {defs, ops} pair (warp / wreck modules). */
 function fromModule(defs: Record<string, { label: string; hint: string; params: FxDef['params'] }>, ops: Record<string, OutlineOp>, extra: Partial<FxDef>): Record<string, FxImpl> {
@@ -203,9 +204,14 @@ export const FX: Record<string, FxImpl> = {
       { key: 'invert', label: 'Invert', min: 0, max: 1, step: 1, default: 0 }], hint: 'Coral, stripes and spots that grow along the letter', slow: true },
     raster: (b, p, ctx) => RASTER_OPS.reactionDiffusion(b, p, ctx),
   },
-  ...fromModule(WARP_DEFS, WARP_OPS, { category: 'warp', crisp: true }),
+  ...fromModule(WARP_DEFS, WARP_OPS, { category: 'warp', crisp: true, zoned: true }),
+  ...fromModule(EDGE_DEFS, { edgeWave }, { zoned: true }),
   ...fromModule(WRECK_DEFS, WRECK_OPS, { category: 'wreck' }),
 };
+
+// these two change the order of points, so a zone cuts them out instead of mixing them
+for (const t of ['flip', 'refraction']) FX[t].def.zoned = false;
+FX.slice.def.zoned = true;
 
 export const FX_ORDER = Object.keys(FX);
 export const FX_DEFS: FxDef[] = FX_ORDER.map((k) => FX[k].def);

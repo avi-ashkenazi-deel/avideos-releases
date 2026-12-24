@@ -255,5 +255,5 @@ test('Animate dialog defaults to Write on and exports an animated SVG', async ({
   await sel.selectOption('seed');
   await expect(page.locator('[data-testid=btn-writeon-svg]')).toBeHidden();
   await page.getByRole('button', { name: 'Preview frames' }).click();
-  await expect(page.locator('.modal .status')).toHaveText('Previewed last frame', { timeout: 30000 });
+  await expect(page.locator('.modal .status')).toHaveText('18 frames · 1.3 s', { timeout: 30000 });
 });

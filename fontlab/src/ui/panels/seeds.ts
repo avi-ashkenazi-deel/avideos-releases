@@ -9,6 +9,10 @@ import { ShapeTool, cssAccent } from '../../inputs/draw/shapes';
 import { KnifeTool, knifeCut } from '../../inputs/draw/knife';
 import { TouchGestures } from '../../inputs/draw/gestures';
 import { Loupe } from '../../inputs/draw/loupe';
+import { ZoneTool } from '../../inputs/draw/zone';
+import { editZone, zoneLayer } from '../zoneEdit';
+import { liveFinish, liveRequest } from '../liveBuild';
+import { FX } from '../../fx/registry';
 import { notesFor, openNoteCount, addNote, updateNote, removeNote, hitNote, drawNotePins, drawNoteLabel, buildNotePopover, placeNotePopover, NOTE_HIT_PX, type NotePopover } from '../../inputs/draw/notes';
 import { history } from '../history';
 import { fontActions } from '../actions';
@@ -77,6 +81,7 @@ const TOOLS: { id: CanvasMode; icon: IconName; label: string; key: string; hint:
 ];
 
 const TOOL_INFO: Record<Exclude<CanvasMode, 'draw'>, string> = {
+  zone: 'Zone: drag inside the circle to move it, drag its edge to resize it. The effect works inside and fades out towards the dashed line. It sits at the same place in every letter. Escape or any tool ends it.',
   edit: 'Edit points: drag nodes and handles. Double-click a segment to add a point, Delete removes, Alt+drag a node changes its width, Ctrl/Cmd+Z undoes.',
   pen: 'Pen: click for corners, click and drag for curves, click the first point or press Enter to close. Backspace removes the last point, Escape cancels. A shape drawn inside ink cuts a hole; inside a counter it fills.',
   rect: 'Rectangle: drag from corner to corner. Hold Shift for a square, Alt to grow from the centre. Drawn inside ink it cuts a hole; inside a counter it fills.',
@@ -87,6 +92,7 @@ const TOOL_INFO: Record<Exclude<CanvasMode, 'draw'>, string> = {
 
 /** The same hints for fingers: no keyboard, no hover. */
 const TOUCH_INFO: Record<CanvasMode, string> = {
+  zone: 'Drag inside the circle to move it, drag its edge to resize it. Pick any tool to end.',
   draw: 'Draw with one finger. Two fingers zoom and move the view.',
   edit: 'Drag points and handles; two fingers can each drag a point. Double-tap a line to add a point, the bin removes the selected ones. Two fingers on empty space zoom.',
   pen: 'Tap for corners, tap and drag for curves. Tap the first point or the tick to close the shape, the cross to cancel. Undo removes the last point.',
@@ -207,6 +213,20 @@ export function seedsPanel(): HTMLElement {
     redraw: () => dc.draw(),
   });
 
+  // ---------- zone of an effect: started from the effects list
+  const zoneTool = new ZoneTool(canvasEl, () => dc.getView(), {
+    zone: () => zoneLayer()?.zone ?? null,
+    advance: () => store.project.glyphs[store.selected]?.advance ?? 520,
+    onChange: (z) => { const l = zoneLayer(); if (!l) return; l.zone = z; store.emit('zone:moved'); liveRequest(); dc.draw(); },
+    onDone: () => { liveFinish(); store.emit('fx'); },
+    redraw: () => dc.draw(),
+  });
+  store.subscribe((ev) => {
+    if (ev === 'zone:edit') { if (zoneLayer()) { showTab('draw'); setTool('zone'); } else if (mode === 'zone') setTool('draw'); }
+    else if (mode === 'zone' && (ev === 'fx' || ev === 'fx:external' || ev === 'project:loaded') && !zoneLayer()) setTool('draw'); // its effect is gone
+    else if (mode === 'zone' && ev === 'zone:moved') dc.draw();
+  });
+
   // ---------- touch: two fingers zoom and pan in every tool; a magnifier shows what the finger hides
   const loupe = new Loupe(canvasEl);
   canvasWrap.append(loupe.el);
@@ -227,7 +247,7 @@ export function seedsPanel(): HTMLElement {
     setZoom: (z) => dc.setZoom(z),
     claims: (e) => mode === 'edit' && editor.wantsPointer(e),
     cancelTool: () => {
-      dc.cancelLive(); editor.cancelPointers(); pen.cancelPointer(); shapeTool.cancel(); knife.cancel();
+      dc.cancelLive(); editor.cancelPointers(); pen.cancelPointer(); shapeTool.cancel(); knife.cancel(); zoneTool.cancel();
       fingers.clear(); loupe.hide();
     },
   });
@@ -354,6 +374,7 @@ export function seedsPanel(): HTMLElement {
     else if (mode === 'pen') pen.draw(ctx, view);
     else if (mode === 'rect' || mode === 'ellipse') shapeTool.draw(ctx, view);
     else if (mode === 'knife') knife.draw(ctx, view);
+    else if (mode === 'zone') zoneTool.draw(ctx, view);
     drawPeerCursors(ctx, view);
     const list = letterNotes();
     if (!list.length && !notePop) { loupe.render(); return; }
@@ -498,6 +519,7 @@ export function seedsPanel(): HTMLElement {
       if (notePop) { closeNotePop(); return; }
       if (shapeTool.dragging) { shapeTool.cancel(); return; }
       if (knife.dragging) { knife.cancel(); return; }
+      if (zoneTool.dragging) { zoneTool.cancel(); return; }
       const sel = mode === 'edit' ? editor.getSelection() : null;
       if (sel && sel.nodes.length) return; // the point editor drops its selection first
       if (mode !== 'draw') { e.preventDefault(); setTool('draw'); }
@@ -505,7 +527,7 @@ export function seedsPanel(): HTMLElement {
     }
     if (e.shiftKey || e.repeat || e.key.length !== 1) return;
     const tool = TOOLS.find((x) => x.key === e.key.toUpperCase());
-    if (!tool || shapeTool.dragging || knife.dragging) return;
+    if (!tool || shapeTool.dragging || knife.dragging || zoneTool.dragging) return;
     e.preventDefault();
     if (mode !== tool.id) setTool(tool.id);
   });
@@ -527,7 +549,7 @@ export function seedsPanel(): HTMLElement {
     recomposeDependents(ch); scheduleBuild(0);
   }, { title: 'Convert this outline letter into centreline strokes' });
   // tool strip: one tool is active at a time; clicking the active one (other than the brush) goes back to the brush
-  const setTool = (t: CanvasMode) => { mode = t; applyMode(); };
+  const setTool = (t: CanvasMode) => { const wasZone = mode === 'zone'; mode = t; applyMode(); if (wasZone && t !== 'zone') editZone(null); };
   const toolName = h('span', { class: 'toolname', 'aria-live': 'polite' });
   const toolStrip = h('div', { class: 'toolstrip', role: 'toolbar', 'aria-label': 'Drawing tools' });
   const toolBtns = new Map<CanvasMode, HTMLButtonElement>();
@@ -576,6 +598,7 @@ export function seedsPanel(): HTMLElement {
     if (mode === 'pen') { pen.enable(); penChar = store.selected; } else { pen.disable(); penChar = null; }
     if (mode === 'rect' || mode === 'ellipse') shapeTool.enable(mode); else shapeTool.disable();
     if (mode === 'knife') knife.enable(); else knife.disable();
+    if (mode === 'zone') { zoneTool.enable(); toolName.replaceChildren(`Zone: ${FX[zoneLayer()?.type ?? '']?.def.label ?? ''}`); } else zoneTool.disable();
     if (mode !== 'note') closeNotePop();
     if (!LOUPE_TOOLS.has(mode)) loupe.hide();
     syncEditor();

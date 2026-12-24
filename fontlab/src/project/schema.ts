@@ -4,6 +4,7 @@ import type { ColorMode, ReviewNote } from '../core/glyph';
 import { migrateDna, newStack } from '../fx/stack';
 import { FX, defaultParams } from '../fx/registry';
 import { parseStyles } from '../fx/blend';
+import { parseZone } from '../fx/zone';
 
 /** Validate + normalise an untrusted JSON object into a FontProject. Throws on garbage. */
 export function parseProject(raw: unknown): FontProject {
@@ -81,6 +82,7 @@ function parseStack(raw: unknown) {
         type: l.type,
         enabled: l.enabled !== false,
         params: { ...defaultParams(l.type), ...Object.fromEntries(Object.entries(l.params ?? {}).filter(([, v]) => typeof v === 'number' && Number.isFinite(v))) },
+        ...(parseZone(l.zone) ? { zone: parseZone(l.zone) } : {}),
       })),
     }));
   }

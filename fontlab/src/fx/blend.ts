@@ -7,8 +7,9 @@
  * Everything here is pure: the result of a blend is an ordinary effect stack,
  * so the build, the preview and every export work on it unchanged.
  */
-import type { FxGroup, FxLayer, FxStack } from './types';
+import type { FxGroup, FxLayer, FxStack, FxZone } from './types';
 import { FX } from './registry';
+import { mixZone } from './zone';
 
 export interface StyleStop { id: string; name: string; fx: FxStack }
 export interface StyleSettings { stops: StyleStop[]; pos: number }
@@ -47,8 +48,10 @@ export function neutralParams(type: string): Record<string, number> | null {
   return amount && amount.min <= 0 && amount.max >= 0 ? { amount: 0 } : null;
 }
 
+const copyLayer = (l: FxLayer): FxLayer => ({ ...l, params: { ...l.params }, ...(l.zone ? { zone: { ...l.zone } } : {}) });
+
 export function cloneStack(s: FxStack): FxStack {
-  return { seed: s.seed, time: s.time, groups: s.groups.map((g) => ({ ...g, layers: g.layers.map((l) => ({ ...l, params: { ...l.params } })) })) };
+  return { seed: s.seed, time: s.time, groups: s.groups.map((g) => ({ ...g, layers: g.layers.map((l) => copyLayer(l)) })) };
 }
 
 const live = (g: FxGroup): FxLayer[] => g.layers.filter((l) => l.enabled && FX[l.type]);
@@ -95,12 +98,19 @@ function mixParams(type: string, a: Record<string, number>, b: Record<string, nu
   return out;
 }
 
+/** Between a zone and the whole letter, the circle grows until it covers everything. */
+function mixZones(a: FxZone | undefined, b: FxZone | undefined, t: number): FxZone | undefined {
+  if (!a && !b) return undefined;
+  const all = (z: FxZone): FxZone => ({ ...z, r: 1400 });
+  return mixZone(a ?? all(b!), b ?? all(a!), t);
+}
+
 /** A layer that exists on one side only, at strength `w` (1 = as saved, 0 = gone). */
 function faded(l: FxLayer, w: number): FxLayer | null {
   if (w <= 0) return null;
-  if (w >= 1) return { ...l, params: { ...l.params } };
+  if (w >= 1) return copyLayer(l);
   const neutral = neutralParams(l.type);
-  if (!neutral) return w >= 0.5 ? { ...l, params: { ...l.params } } : null;
+  if (!neutral) return w >= 0.5 ? copyLayer(l) : null;
   const full: Record<string, number> = {};
   for (const p of FX[l.type].def.params) full[p.key] = l.params[p.key] ?? p.default;
   return { ...l, params: mixParams(l.type, { ...full, ...neutral }, full, w) };
@@ -123,7 +133,8 @@ function blendLayers(a: FxLayer[], b: FxLayer[], t: number): FxLayer[] {
     const lb = kb.get(k);
     if (lb) {
       flushB(lb);
-      out.push({ id: la.id, type: la.type, enabled: true, params: mixParams(la.type, la.params, lb.params, t) });
+      const zone = mixZones(la.zone, lb.zone, t);
+      out.push({ id: la.id, type: la.type, enabled: true, params: mixParams(la.type, la.params, lb.params, t), ...(zone ? { zone } : {}) });
     } else { const f = faded(la, 1 - t); if (f) out.push(f); }
   }
   flushB(null);
@@ -149,7 +160,7 @@ export function blendStacks(a: FxStack, b: FxStack, t: number): FxStack {
       groups.push({ id: ga.id, enabled: ga.enabled || gb.enabled, op: g.op, layers: blendLayers(ga.enabled ? live(ga) : [], gb.enabled ? live(gb) : [], t) });
     } else if ((ga && t < 0.5) || (gb && t >= 0.5)) {
       const g = (ga ?? gb)!;
-      groups.push({ ...g, layers: g.layers.map((l) => ({ ...l, params: { ...l.params } })) });
+      groups.push({ ...g, layers: g.layers.map((l) => copyLayer(l)) });
     }
   }
   return { seed: near.seed, time: a.time, groups };
@@ -176,7 +187,7 @@ export function stopAt(stops: StyleStop[], pos: number): number {
 
 /** Two stacks that build the same letters (ids and animation time aside). */
 export function sameLook(a: FxStack, b: FxStack): boolean {
-  const norm = (s: FxStack) => JSON.stringify([s.seed, s.groups.filter((g) => g.enabled).map((g) => [g.op, live(g).map((l) => [l.type, FX[l.type].def.params.map((p) => round4(l.params[p.key] ?? p.default))])])]);
+  const norm = (s: FxStack) => JSON.stringify([s.seed, s.groups.filter((g) => g.enabled).map((g) => [g.op, live(g).map((l) => [l.type, FX[l.type].def.params.map((p) => round4(l.params[p.key] ?? p.default)), l.zone ? [l.zone.x, l.zone.y, l.zone.r, l.zone.soft].map(round4) : 0])])]);
   return norm(a) === norm(b);
 }
 

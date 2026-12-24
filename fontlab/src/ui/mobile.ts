@@ -14,6 +14,7 @@ import { store } from './state';
 import { PREVIEW_FAMILY } from './preview';
 import { featureCss } from './alternates';
 import type { DrawUi } from './panels/seeds';
+import { zoneLayer } from './zoneEdit';
 
 export const PHONE_QUERY = '(max-width: 760px)';
 const PREVIEW_KEY = 'fontlab:m-preview';
@@ -160,6 +161,7 @@ export function mountMobile(root: HTMLElement, parts: MobileParts, draw: DrawUi)
     if (ev === 'draw:state' || ev === 'select' || ev === 'glyph' || ev === 'project' || ev === 'project:loaded') sync();
     if (ev === 'preview:typed' || ev === 'preview:text' || ev === 'project:loaded' || ev === 'features' || ev === 'glyph') syncPreview();
     if (!open) return;
+    if (ev === 'zone:edit' && zoneLayer() && open.id === 'effects') { closeSheet(); return; } // place the circle on the canvas
     if (ev === 'select' && open.id === 'letters') closeSheet(); // picked a letter: back to the canvas
     else if (ev === 'project' && open.id === 'add') closeSheet(); // generated or imported: look at the result
   });

@@ -1,4 +1,4 @@
-import type { FxStack } from './types';
+import type { FxStack, FxZone } from './types';
 import { newStack, newLayer, newGroup } from './stack';
 
 type Build = (seed: number) => FxStack;
@@ -6,6 +6,13 @@ type Build = (seed: number) => FxStack;
 const one = (...layers: [string, Record<string, number>?][]): Build => (seed) => {
   const s = newStack(seed);
   s.groups[0].layers = layers.map(([t, p]) => newLayer(t, p));
+  return s;
+};
+
+/** a bold letter with one effect on part of it */
+const zoned = (type: string, params: Record<string, number>, zone: FxZone): Build => (seed) => {
+  const s = one(['weight', { amount: 0.6 }], [type, params])(seed);
+  s.groups[0].layers[1].zone = { ...zone };
   return s;
 };
 
@@ -45,6 +52,10 @@ export const PRESETS: Record<string, Build> = {
   Shredded: one(['slice', { strips: 8, shift: 36 }]),
   Spiky: one(['spikes', { amount: 0.45, length: 70 }]),
   Griddled: one(['gridSnap', { cell: 36 }]),
+  'Half wild': zoned('edgeWave', { amount: 40, waves: 46, teeth: 1 }, { x: 0.85, y: 350, r: 420, soft: 0.6 }),
+  Seasick: one(['weight', { amount: 0.6 }], ['edgeWave', { amount: 22, waves: 16 }]),
+  Brushed: one(['weight', { amount: 0.7 }], ['slice', { strips: 60, shift: 70, angle: 45, scatter: 1, gap: 2 }]),
+  'Blob stairs': one(['weight', { amount: 0.6 }], ['gridSnap', { cell: 60, tall: 70, steps: 1, round: 60 }]),
   Crushed: one(['crush', { amount: 0.6 }]),
   'Crisp bold': one(['crispWeight', { amount: 0.6 }]),
   Condensed: one(['stretch', { width: 0.8, height: 1 }], ['tracking', { amount: 10 }]),

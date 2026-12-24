@@ -31,6 +31,8 @@ export interface FxDef {
   slow?: boolean;
   /** keeps corners sharp: safe for subtle changes to imported fonts */
   crisp?: boolean;
+  /** scales its own movement by ctx.zone */
+  zoned?: boolean;
   /** menu grouping for outline ops that are not plain shape edits */
   category?: 'warp' | 'wreck';
 }
@@ -40,7 +42,12 @@ export interface FxLayer {
   type: string;
   enabled: boolean;
   params: Record<string, number>;
+  /** the effect works only here (see zone.ts); absent = the whole letter */
+  zone?: FxZone;
 }
+
+/** A circle with a soft edge. `x` is a share of the letter's advance width; the rest is in font units, `soft` 0..1 of the radius. */
+export interface FxZone { x: number; y: number; r: number; soft: number }
 
 export type GroupOp = 'union' | 'subtract' | 'intersect' | 'xor';
 
@@ -64,6 +71,8 @@ export interface FxCtx {
   metrics: FontMetrics;
   glyph: Glyph;
   time: number;
+  /** set when the effect has a zone and handles it itself: its strength at a point, 0..1 */
+  zone?: (x: number, y: number) => number;
 }
 
 export type SkeletonOp = (glyph: Glyph, params: Record<string, number>, ctx: FxCtx) => Glyph;

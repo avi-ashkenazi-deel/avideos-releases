@@ -11,7 +11,7 @@ import type { Contour, Vec } from '../../core/glyph';
 import { bboxContours, clamp } from '../../core/geometry';
 import { densifyClosed } from '../../dna/util';
 import { normalizeContours } from '../../dna/clip';
-import type { FxParamDef, OutlineOp } from '../types';
+import type { FxCtx, FxParamDef, OutlineOp } from '../types';
 
 const num = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && Number.isFinite(v) ? clamp(v, lo, hi) : d);
 const TAU = Math.PI * 2;
@@ -27,8 +27,11 @@ function frame(contours: Contour[]): Frame | null {
 }
 
 /** densify -> map -> normalize (falls back to the raw mapped rings if the clipper empties the result) */
-function warp(contours: Contour[], f: (p: Vec) => Vec, spacing = 12): Contour[] {
-  const mapped = contours.map((c) => ({ points: densifyClosed(c.points, spacing).map(f) }));
+function warp(contours: Contour[], f: (p: Vec) => Vec, ctx: FxCtx, spacing = 12): Contour[] {
+  const zone = ctx.zone;
+  // in a zone every point goes only part of the way
+  const g = zone ? (p: Vec): Vec => { const t = zone(p[0], p[1]); if (t <= 0) return p; const q = f(p); return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; } : f;
+  const mapped = contours.map((c) => ({ points: densifyClosed(c.points, spacing).map(g) }));
   const fixed = normalizeContours(mapped);
   return fixed.length ? fixed : mapped;
 }
@@ -39,11 +42,13 @@ const rot = (x: number, y: number, cx: number, cy: number, a: number): Vec => {
 };
 
 /** rotate about the bbox centre (affine: no densify / normalize needed) */
-export const rotate: OutlineOp = (contours, p) => {
+export const rotate: OutlineOp = (contours, p, ctx) => {
   const deg = num(p.degrees, -180, 180, 12);
   const fr = frame(contours);
   if (!fr || deg === 0) return contours;
   const a = rad(deg);
+  // turned by less towards the edge of a zone: a swirl
+  if (ctx.zone) { const zone = ctx.zone; return warp(contours, ([x, y]) => rot(x, y, fr.cx, fr.cy, a * zone(x, y)), { ...ctx, zone: undefined }); }
   return contours.map((c) => ({ points: c.points.map(([x, y]) => rot(x, y, fr.cx, fr.cy, a)) }));
 };
 
@@ -60,57 +65,57 @@ export const flip: OutlineOp = (contours, p) => {
 };
 
 /** keystone: widen the top and narrow the bottom (or the reverse for k < 0) */
-export const perspective: OutlineOp = (contours, p) => {
+export const perspective: OutlineOp = (contours, p, ctx) => {
   const k = num(p.amount, -1, 1, 0.4);
   const fr = frame(contours);
   if (!fr || k === 0) return contours;
-  return warp(contours, ([x, y]) => [fr.cx + (x - fr.cx) * (1 + (k * (y - fr.cy)) / fr.h), y]);
+  return warp(contours, ([x, y]) => [fr.cx + (x - fr.cx) * (1 + (k * (y - fr.cy)) / fr.h), y], ctx);
 };
 
 /** rotate each point about the centre by an angle proportional to its height */
-export const twist: OutlineOp = (contours, p) => {
+export const twist: OutlineOp = (contours, p, ctx) => {
   const deg = num(p.degrees, -180, 180, 30);
   const fr = frame(contours);
   if (!fr || deg === 0) return contours;
   const a = rad(deg);
-  return warp(contours, ([x, y]) => rot(x, y, fr.cx, fr.cy, (a * (y - fr.cy)) / fr.h));
+  return warp(contours, ([x, y]) => rot(x, y, fr.cx, fr.cy, (a * (y - fr.cy)) / fr.h), ctx);
 };
 
 /** squeeze the waist (k > 0) or bulge it (k < 0); top and bottom keep their width */
-export const pinch: OutlineOp = (contours, p) => {
+export const pinch: OutlineOp = (contours, p, ctx) => {
   const k = num(p.amount, -1, 1, 0.5);
   const fr = frame(contours);
   if (!fr || k === 0) return contours;
   const half = fr.h / 2;
-  return warp(contours, ([x, y]) => [fr.cx + (x - fr.cx) * (1 - k * (1 - Math.abs(y - fr.cy) / half)), y]);
+  return warp(contours, ([x, y]) => [fr.cx + (x - fr.cx) * (1 - k * (1 - Math.abs(y - fr.cy) / half)), y], ctx);
 };
 
 /** vertical shear: the right side is pulled up (k > 0) and the left side down */
-export const pull: OutlineOp = (contours, p) => {
+export const pull: OutlineOp = (contours, p, ctx) => {
   const k = num(p.amount, -1, 1, 0.3);
   const fr = frame(contours);
   if (!fr || k === 0) return contours;
-  return warp(contours, ([x, y]) => [x, y + (k * fr.h * (x - fr.cx)) / fr.w]);
+  return warp(contours, ([x, y]) => [x, y + (k * fr.h * (x - fr.cx)) / fr.w], ctx);
 };
 
 /** horizontal sine displacement that runs up the glyph */
-export const wave: OutlineOp = (contours, p) => {
+export const wave: OutlineOp = (contours, p, ctx) => {
   const A = num(p.amount, 0, 120, 30), waves = num(p.waves, 0.5, 4, 1.5);
   const fr = frame(contours);
   if (!fr || A === 0) return contours;
-  return warp(contours, ([x, y]) => [x + A * Math.sin((TAU * waves * (y - fr.minY)) / fr.h), y]);
+  return warp(contours, ([x, y]) => [x + A * Math.sin((TAU * waves * (y - fr.minY)) / fr.h), y], ctx);
 };
 
 /** vertical sine displacement that runs across the glyph */
-export const ripple: OutlineOp = (contours, p) => {
+export const ripple: OutlineOp = (contours, p, ctx) => {
   const A = num(p.amount, 0, 120, 20), waves = num(p.waves, 0.5, 6, 2);
   const fr = frame(contours);
   if (!fr || A === 0) return contours;
-  return warp(contours, ([x, y]) => [x, y + A * Math.sin((TAU * waves * (x - fr.minX)) / fr.w)]);
+  return warp(contours, ([x, y]) => [x, y + A * Math.sin((TAU * waves * (x - fr.minX)) / fr.w)], ctx);
 };
 
 /** radial lens about the centre: k > 0 inflates the middle, k < 0 sucks it in; the bbox corners stay put */
-export const bulge: OutlineOp = (contours, p) => {
+export const bulge: OutlineOp = (contours, p, ctx) => {
   const k = num(p.amount, -1, 1, 0.4);
   const fr = frame(contours);
   if (!fr || k === 0) return contours;
@@ -120,7 +125,7 @@ export const bulge: OutlineOp = (contours, p) => {
     if (r >= R || r === 0) return [x, y];
     const f = 1 + k * (1 - r / R);
     return [fr.cx + dx * f, fr.cy + dy * f];
-  });
+  }, ctx);
 };
 
 /**
@@ -180,7 +185,7 @@ export const wind: OutlineOp = (contours, p, ctx) => {
     const t = (y - fr.minY) / fr.h;
     const n = gust ? ctx.rng.noise2(y / 80, 0) : 0;
     return [x + k * fr.w * (t * t - 1 / 3) * (1 + gust * n), y];
-  });
+  }, ctx);
 };
 
 /**
@@ -191,7 +196,7 @@ export const wind: OutlineOp = (contours, p, ctx) => {
  * width at moderate angles; bending about the midline is fold-free until
  * |deg| > 2·w/h rad.)
  */
-export const curl: OutlineOp = (contours, p) => {
+export const curl: OutlineOp = (contours, p, ctx) => {
   const deg = num(p.degrees, -180, 180, 40);
   const fr = frame(contours);
   if (!fr || deg === 0) return contours;
@@ -200,7 +205,7 @@ export const curl: OutlineOp = (contours, p) => {
     const phi = (x - fr.minX) / R;
     const r = R - (y - fr.cy) * s;
     return [fr.minX + r * Math.sin(phi), fr.cy + s * (R - r * Math.cos(phi))];
-  });
+  }, ctx);
 };
 
 export const WARP_OPS: Record<string, OutlineOp> = { rotate, flip, perspective, twist, pinch, pull, wave, ripple, bulge, refraction, wind, curl };

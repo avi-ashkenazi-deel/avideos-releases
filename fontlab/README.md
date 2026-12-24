@@ -147,6 +147,29 @@ and offers a Reload. Variable-font export needs a connection the first time
 (it downloads Python); live sessions always need one. None of this applies
 to `npm start` on your own machine: the dev server has no service worker.
 
+## Zones: an effect on part of the letter
+
+Every effect in the list (except Tracking) has a dashed-circle button. It
+puts a circle on the canvas; the effect works inside it and fades out towards
+the edge, so half a letter can stay calm while the other half goes wild.
+
+- Drag inside the circle to move it, drag its edge to resize it. The sliders
+  under the effect do the same and set the soft edge. Escape or any drawing
+  tool ends placing; the effect keeps its zone. **Use on the whole letter**
+  removes it.
+- The zone is the same for all letters: across, it is a share of each letter's
+  width; its height and size are in font units.
+- Zones are saved with the font, blend in the style slider and travel in
+  shared sessions. An effect in a zone does not change a letter's spacing and
+  is left out of variable fonts.
+
+Made for it: **Outline wave** runs a wave along the edge of the letter, from a
+soft ripple to saw teeth. **Slice** cuts up to 120 strips at any angle, with
+scatter and gaps. **Grid snap** has its own step height, right-angled stairs
+and rounding, from stairs to blobs. The presets *Half wild*, *Seasick*,
+*Brushed* and *Blob stairs* show them. Many strips or waves make a large font
+file; the Check panel says when a letter gets too detailed.
+
 ## Style slider
 
 One slider that morphs the whole font from one look to the next (after
@@ -162,6 +185,9 @@ Katagami's Mono → Round → Sans → Text → Serif ruler).
 4. Wherever the slider stands is the font's current effects, so the preview,
    the tester and every export use that position. **Save look** at an
    in-between position keeps it as a new stop.
+
+**Export → Animation → Your looks** saves the slider's movement as a GIF or
+WebM: through all looks and back, resting on each.
 
 Click a stop's name to jump to it; there you can **Rename**, **Delete** or,
 after changing the effects by hand, **Update** it. The looks are saved with
