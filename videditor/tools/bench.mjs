@@ -22,7 +22,8 @@ const flag = (name) => { const a = args.find((x) => x === `--${name}` || x.start
 const value = (name) => { const v = flag(name); if (typeof v === 'string') return v; const i = args.indexOf(`--${name}`); return i >= 0 && args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : null; };
 if (flag('help') || args.includes('-h')) { process.stdout.write(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 13).map((l) => l.replace(/^\/\/ ?/, '')).join('\n') + '\n'); process.exit(0); }
 const RUNS = Math.max(1, Math.min(9, Number(value('runs')) || 3));
-const HF = flag('hyperframes'); const HF_VERSION = typeof HF === 'string' ? HF : 'latest';
+const HF_ASKED = flag('hyperframes'); const HF_VERSION = typeof HF_ASKED === 'string' ? HF_ASKED : 'latest';
+let HF = !!HF_ASKED; let hfMissing = ''; // HyperFrames is left out, with the reason, when it cannot be installed
 const KEEP = !!flag('keep'); const SWEEP = !!flag('sweep');
 const FILMS = { ui: ['ui.html', 'Interface motion'], script: ['script.html', 'Drawn by script'], footage: ['footage.html', 'Footage'] };
 const GSAP = '3.15.1';
@@ -123,12 +124,20 @@ async function graphics() {
 const QUIET = { HYPERFRAMES_NO_TELEMETRY: '1', DO_NOT_TRACK: '1', HYPERFRAMES_NO_UPDATE_CHECK: '1', CI: '1' };
 const ownBrowser = Object.fromEntries(Object.entries(process.env).filter(([k]) => !['PUPPETEER_EXECUTABLE_PATH', 'CHROME_PATH', 'CHROME_BIN'].includes(k)));
 const hf = { bin: '', version: '', browser: '', said: {}, env: { ...ownBrowser, ...QUIET } };
+// When it cannot be installed (no network, a registry that does not have that version yet), the benchmark goes on
+// with ChopChop alone and says why, in npm's words.
 function installHyperFrames() {
   note(`installing HyperFrames (${HF_VERSION}) into a temporary folder…`);
   const dir = path.join(tmp, 'hf'); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, 'package.json'), '{"name":"bench","private":true}');
-  const r = sh('npm', ['install', `hyperframes@${HF_VERSION}`, '--no-audit', '--no-fund', '--silent'], { cwd: dir });
   hf.bin = path.join(dir, 'node_modules', 'hyperframes', 'bin', 'hyperframes.mjs');
-  if (r.status !== 0 || !fs.existsSync(hf.bin)) die(`Could not install HyperFrames: ${first(r.stderr) || 'npm install failed'}`);
+  const install = () => sh('npm', ['install', `hyperframes@${HF_VERSION}`, '--no-audit', '--no-fund', '--loglevel=error'], { cwd: dir, timeout: 10 * 60 * 1000 });
+  let r = install();
+  if (r.status !== 0 || !fs.existsSync(hf.bin)) { note('npm could not install it; trying once more…'); r = install(); }
+  if (r.status !== 0 || !fs.existsSync(hf.bin)) {
+    const why = `${r.stderr || ''}\n${r.error?.message || ''}`.split('\n').map((l) => l.replace(/^npm (error|ERR!)\s*/i, '').trim()).filter((l) => l && !/^A complete log of this run|debug-\d+\.log$|_logs\//.test(l)).slice(0, 4).join(' | ').replace(os.homedir(), '~').slice(0, 400);
+    hfMissing = `HyperFrames (${HF_VERSION}) could not be installed, so only ChopChop was measured. npm said: ${why || 'nothing'}`;
+    note(hfMissing); HF = false; return;
+  }
   const pkg = JSON.parse(fs.readFileSync(path.join(dir, 'node_modules', 'hyperframes', 'package.json'), 'utf8')); hf.version = pkg.version;
   const need = String(pkg.engines?.node || '').match(/>=\s*(\d+)(?:\.(\d+))?/); const [major, minor] = process.versions.node.split('.').map(Number);
   if (need && (major < Number(need[1]) || (major === Number(need[1]) && minor < Number(need[2] || 0)))) die(`HyperFrames ${hf.version} needs Node ${need[1]}.${need[2] || 0} or newer, and this is Node ${process.versions.node}. Update Node (brew upgrade node), or run the benchmark without --hyperframes.`);
@@ -213,6 +222,7 @@ if (SWEEP) {
   }
 }
 if (HF) { say(); say(`HyperFrames' browser: ${hf.browser || 'unknown'}`); say('What HyperFrames said about its last render of each film:'); for (const [key, [, label]] of Object.entries(FILMS)) say(`  ${label}: ${(hf.said[key] || []).join(' · ') || 'nothing'}`); }
+if (hfMissing) { say(); say(hfMissing); say('A version that installed before can be named: --hyperframes=0.10.62'); }
 if (failed.length) { say(); say('Failed:'); for (const f of failed) say(`  ${f}`); }
 say('------------------------------------------------------------');
 if (KEEP) say(`The films and the renders are in ${tmp}`);
