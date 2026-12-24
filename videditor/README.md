@@ -47,12 +47,13 @@ subscription: Claude Code (a Claude account) or Codex (a ChatGPT account). No ot
     the file. A clip with transparency (a WebM with an alpha channel, ProRes 4444) gets a VP9 copy that
     keeps it, so a transition that lets the layer below show through renders as it previews. Copies unused
     for 30 days are deleted.
-  - Measured against HyperFrames 0.10.68 on the same machine and films (10 s, 1080p30, CRF 18; a 4-core
-    Linux machine without a graphics card, each tool with the browser it prefers): interface motion 9.8 s
-    vs 11.5 s, a picture drawn by script 19.9 s vs 23.6 s, footage 16.3 s vs 15.1 s, with the same moment
-    on every frame. A Mac will give other numbers, and HyperFrames has a capture route of its own there:
-    `chopchop bench --hyperframes` measures both on your computer. `VD_PROFILE=1` logs where render time
-    goes; `VD_NO_REUSE=1` turns unchanged-frame reuse off for comparison.
+  - Measured against HyperFrames on the same machine and films (10 s, 1080p30, CRF 18, each tool with the
+    browser it prefers; ChopChop first). On a 14-core Apple M4 Pro, HyperFrames 0.10.62: interface motion
+    4.7 s vs 8.2 s, a picture drawn by script 6.1 s vs 8.1 s, footage 7.7 s vs 8.0 s. On a 4-core Linux
+    machine without a graphics card, HyperFrames 0.10.68: 9.8 s vs 11.5 s, 19.9 s vs 23.6 s, 16.3 s vs
+    15.1 s, with the same moment on every frame. `chopchop bench --hyperframes` measures both on your
+    computer. `VD_PROFILE=1` logs where render time goes; `VD_NO_REUSE=1` turns unchanged-frame reuse
+    off for comparison.
 
 **Assets and media analysis**
 - Link any folder on your computer (**Studio → Assets**, or when creating a video). ChopChop watches it:

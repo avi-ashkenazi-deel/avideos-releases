@@ -285,6 +285,16 @@ export function availableMemory() {
 // most 3 there), at least ~40 frames each. frames is left out before the page has said how long the video is.
 export const autoWorkers = ({ cpus, memory, big = false, frames = Infinity }) => Math.max(1, Math.min(cpus - 1, Math.floor(memory / (big ? 1.2e9 : 6e8)), big ? 3 : 6, Math.ceil(frames / 40)));
 
+// How many frames go into one chunk. Each chunk starts with a keyframe, so fewer, longer chunks keep files small:
+// two per worker (so busy and static stretches even out), at least a second each. A video too short for two a
+// worker gets one each: with a number of chunks that is not a multiple of the workers, some of them stand idle in
+// the last round (10 seconds on 6 workers was 10 chunks: six at work, then four, each round as long as the other).
+export const chunkLength = (frames, fps, nWorkers) => {
+  if (nWorkers <= 1) return frames;
+  const each = Math.max(1, Math.min(2, Math.floor(frames / (nWorkers * Math.round(fps)))));
+  return Math.max(Math.round(fps), Math.ceil(frames / (nWorkers * each)));
+};
+
 /**
  * How Chrome is asked for one frame: { format, ... } for Page.captureScreenshot. type: 'jpeg' | 'png' (lossless).
  * A lossless frame that only ffmpeg reads is packed for speed, not for size: the same pixels, taken about 2.5× faster
@@ -379,8 +389,7 @@ export async function renderProject({ pageUrl, dir, assetsDir = null, out, fps: 
     if (lame.length) { ws = ws.filter((w) => w.black <= w0.black); for (const w of lame) await w.browser.close().catch(() => {}); log(`${lame.length} of the ${ws.length + lame.length} render browsers could not load all the footage and ${lame.length === 1 ? 'was' : 'were'} left out, so this render is slower`); }
     // Work queue: short chunks in film order; each worker takes the next free one, so busy and static
     // stretches even out. A worker's chunks only move forward in time, so its clock never runs backwards.
-    // Each chunk starts with a keyframe, so fewer, longer chunks keep files small: about two per worker, at least 1 s.
-    const chunk = nWorkers === 1 ? frames : Math.max(Math.round(fps), Math.ceil(frames / (nWorkers * 2)));
+    const chunk = chunkLength(frames, fps, nWorkers);
     const chunks = []; for (let a = 0, k = 0; a < frames; a += chunk, k++) chunks.push({ k, a, b: Math.min(frames, a + chunk) });
     let nextChunk = 0; const take = () => (nextChunk < chunks.length ? chunks[nextChunk++] : null);
     if (process.env.VD_PROFILE) log(`profile, before the first frame (ms): ${JSON.stringify({ ...w0.took, allBrowsersReady: Date.now() - tStart, memoryGB: Math.round(memory / 1e8) / 10, freememGB: Math.round(os.freemem() / 1e8) / 10 })}`);

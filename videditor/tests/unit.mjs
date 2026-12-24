@@ -757,6 +757,25 @@ test('the number of render workers follows the memory a Mac can give, not the li
   assert.ok(availableMemory() >= os.freemem() * 0.5 && availableMemory() > 0, 'on this computer: a real amount');
 });
 
+test('a video is cut into chunks that keep every worker busy: two each, or one each when it is short', async () => {
+  const { chunkLength } = await import('../lib/render.mjs');
+  const plan = (frames, fps, workers) => { const len = chunkLength(frames, fps, workers); return [len, Math.ceil(frames / len)]; };
+  // Long enough for two chunks of a second or more per worker: as it always was.
+  assert.deepEqual(plan(300, 30, 3), [50, 6]);
+  assert.deepEqual(plan(300, 30, 4), [38, 8]);
+  assert.deepEqual(plan(360, 30, 6), [30, 12]);
+  assert.deepEqual(plan(1800, 30, 6), [150, 12]);
+  assert.deepEqual(plan(900, 30, 8), [57, 16]);
+  // Too short for that: one chunk each, where it used to be 10 chunks for 6 workers (six at work, then only four).
+  assert.deepEqual(plan(300, 30, 6), [50, 6]);
+  assert.deepEqual(plan(240, 30, 6), [40, 6]);
+  assert.deepEqual(plan(600, 30, 16), [38, 16]);
+  // Never shorter than a second, one worker takes the whole video, and every frame is in a chunk.
+  assert.deepEqual(plan(100, 60, 3), [60, 2]);
+  assert.deepEqual(plan(300, 30, 1), [300, 1]);
+  for (const [frames, fps, workers] of [[1, 30, 1], [7, 30, 2], [299, 29.97, 6], [301, 30, 6], [5000, 24, 5], [450, 15, 6]]) { const [len, n] = plan(frames, fps, workers); assert.ok(len >= 1 && n * len >= frames && (n - 1) * len < frames, `${frames} frames at ${fps} on ${workers}: ${n} chunks of ${len}`); }
+});
+
 const canProResTest = () => { const no = canRenderTest(); if (no) return no; return /\bprores_ks\b/.test(spawnSync('ffmpeg', ['-hide_banner', '-encoders'], { encoding: 'utf8' }).stdout || '') ? false : 'ffmpeg has no ProRes encoder'; };
 
 test('a lossless frame that only ffmpeg reads is taken the fast way and shows the same picture, see-through parts included; a PNG sequence keeps its small files', { skip: canProResTest(), timeout: 180000 }, async () => {
