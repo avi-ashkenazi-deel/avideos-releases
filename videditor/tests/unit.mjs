@@ -736,6 +736,27 @@ test('a composition with an odd size exports (one row or column short), and an e
   } finally { site.close(); fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
+test('the number of render workers follows the memory a Mac can give, not the little it calls free', async () => {
+  const { parseVmStat, autoWorkers, availableMemory } = await import('../lib/render.mjs');
+  // vm_stat on a 24 GB Mac in ordinary use: 92 MB "free", and 7 GB more that the system hands back when asked.
+  const vmStat = ['Mach Virtual Memory Statistics: (page size of 16384 bytes)', 'Pages free:                                5621.', 'Pages active:                            456498.', 'Pages inactive:                          441721.', 'Pages speculative:                         2710.', 'Pages throttled:                              0.', 'Pages wired down:                        157513.', 'Pages purgeable:                          18563.', '"Translation faults":                1385843530.', 'File-backed pages:                       330157.', 'Anonymous pages:                         570772.', 'Pages stored in compressor:             1037330.'].join('\n');
+  assert.equal(parseVmStat(vmStat), (5621 + 441721 + 2710) * 16384, 'free, inactive and speculative pages, in bytes');
+  assert.equal(parseVmStat(''), null); assert.equal(parseVmStat('vm_stat: command not found'), null); assert.equal(parseVmStat(vmStat.replace(/^Pages inactive.*\n/m, '')), null, 'a line missing: no guess');
+  // What that Mac did before (one worker on 14 cores) and does now.
+  assert.equal(autoWorkers({ cpus: 14, memory: 5621 * 16384, frames: 300 }), 1);
+  assert.equal(autoWorkers({ cpus: 14, memory: parseVmStat(vmStat), frames: 300 }), 6);
+  // The other limits are as they were: a core left over, six at most, three above 1440p at twice the memory each,
+  // about forty frames a worker, and never fewer than one.
+  assert.equal(autoWorkers({ cpus: 4, memory: 16e9, frames: 300 }), 3);
+  assert.equal(autoWorkers({ cpus: 14, memory: 2e9, frames: 300 }), 3, '600 MB a browser');
+  assert.equal(autoWorkers({ cpus: 14, memory: 24e9, big: true, frames: 900 }), 3);
+  assert.equal(autoWorkers({ cpus: 14, memory: 3e9, big: true, frames: 900 }), 2, '1.2 GB a browser above 1440p');
+  assert.equal(autoWorkers({ cpus: 14, memory: 24e9, frames: 60 }), 2);
+  assert.equal(autoWorkers({ cpus: 14, memory: 24e9 }), 6, 'before the length of the video is known');
+  assert.equal(autoWorkers({ cpus: 1, memory: 0, frames: 1 }), 1);
+  assert.ok(availableMemory() >= os.freemem() * 0.5 && availableMemory() > 0, 'on this computer: a real amount');
+});
+
 const canProResTest = () => { const no = canRenderTest(); if (no) return no; return /\bprores_ks\b/.test(spawnSync('ffmpeg', ['-hide_banner', '-encoders'], { encoding: 'utf8' }).stdout || '') ? false : 'ffmpeg has no ProRes encoder'; };
 
 test('a lossless frame that only ffmpeg reads is taken the fast way and shows the same picture, see-through parts included; a PNG sequence keeps its small files', { skip: canProResTest(), timeout: 180000 }, async () => {

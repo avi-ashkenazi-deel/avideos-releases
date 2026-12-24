@@ -266,6 +266,26 @@ export async function footageAsks({ pageUrl, scale = 1 }) {
 }
 
 /**
+ * Memory that programs can still take, in bytes. macOS keeps spare memory busy as a file cache and calls only
+ * the rest "free": os.freemem() says a few hundred MB on a Mac with 15 GB to spare, which made every render
+ * there run on one worker. On a Mac the pages that are free, inactive or speculative are counted instead (what
+ * the system gives back when a program asks). Elsewhere os.freemem() already means this.
+ */
+export const parseVmStat = (text) => {
+  const page = Number((/page size of (\d+) bytes/.exec(text || '') || [])[1]);
+  const pages = ['free', 'inactive', 'speculative'].map((k) => Number((new RegExp(`^Pages ${k}:\\s+(\\d+)`, 'm').exec(text || '') || [])[1]));
+  return page > 0 && pages.every(Number.isFinite) ? pages.reduce((a, b) => a + b, 0) * page : null;
+};
+export function availableMemory() {
+  if (process.platform !== 'darwin') return os.freemem();
+  for (const cmd of ['/usr/bin/vm_stat', 'vm_stat']) { try { const n = parseVmStat(spawnSync(cmd, [], { encoding: 'utf8', timeout: 3000 }).stdout); if (n) return Math.max(n, os.freemem()); } catch {} }
+  return Math.max(os.freemem(), os.totalmem() / 4); // vm_stat did not answer: a quarter of the Mac's memory, a careful guess
+}
+// How many workers: leave a core for ffmpeg and the system, ~600 MB per Chrome (twice that above 1440p, and at
+// most 3 there), at least ~40 frames each. frames is left out before the page has said how long the video is.
+export const autoWorkers = ({ cpus, memory, big = false, frames = Infinity }) => Math.max(1, Math.min(cpus - 1, Math.floor(memory / (big ? 1.2e9 : 6e8)), big ? 3 : 6, Math.ceil(frames / 40)));
+
+/**
  * How Chrome is asked for one frame: { format, ... } for Page.captureScreenshot. type: 'jpeg' | 'png' (lossless).
  * A lossless frame that only ffmpeg reads is packed for speed, not for size: the same pixels, taken about 2.5× faster
  * (129 → 51 ms a 1080p frame, measured). The files of a PNG sequence are what the person keeps, so those stay small.
@@ -295,7 +315,8 @@ export async function renderProject({ pageUrl, dir, assetsDir = null, out, fps: 
 
   const opened = []; const ffs = []; const parts = []; let shut = false;
   const openWorker = async (first) => {
-    const browser = await launchBrowser(pw); opened.push(browser);
+    const took = {}; let lap = Date.now(); const mark = (k) => { took[k] = Date.now() - lap; lap = Date.now(); };
+    const browser = await launchBrowser(pw); opened.push(browser); mark('launch');
     if (shut) { await browser.close().catch(() => {}); throw new Error('stopped'); } // the render ended while this browser was starting
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: scale });
     // The first page's errors go to the render log, each kind once (44 clips that fail the same way are one line, with the first address).
@@ -304,10 +325,11 @@ export async function renderProject({ pageUrl, dir, assetsDir = null, out, fps: 
     await page.waitForFunction(() => !!window.__videditor, null, { timeout: 15000 });
     const info = await page.evaluate(() => window.__videditor.info());
     await page.setViewportSize({ width: info.width, height: info.height });
+    mark('load');
     const cdp = await page.context().newCDPSession(page);
     if (enc.alpha) await cdp.send('Emulation.setDefaultBackgroundColorOverride', { color: { r: 0, g: 0, b: 0, a: 0 } });
     // Every <video> clip must load, or it renders as black frames: retried, then reported with the reason.
-    const footage = await checkFootage(page);
+    const footage = await checkFootage(page); mark('footage');
     if (first) {
       if (footage.plain.length) log(`the render copy of ${footage.plain.length === 1 ? footage.plain[0].name : `${footage.plain.length} clips`} did not load (${footage.plain[0].why}), so the original file${footage.plain.length === 1 ? ' is' : 's are'} used: same picture, a slower render`);
       // Every clip black is never the video anyone wants: stop now and say why, instead of minutes of black frames.
@@ -316,9 +338,9 @@ export async function renderProject({ pageUrl, dir, assetsDir = null, out, fps: 
       if (none) throw new Error(`none of the ${footage.total} video clips load in the render browser (${browser.vdKind || 'Chrome'} ${browser.version()}), so the render was stopped instead of making a black video. Why: ${footage.bad[0].why}.`);
     }
     await squeezeWindow(page, cdp);
-    const fit = await fitCapture(page, cdp, { width: info.width, height: info.height, scale });
+    const fit = await fitCapture(page, cdp, { width: info.width, height: info.height, scale }); mark('fit');
     if (first && fitNote(fit, info.width, info.height)) log(fitNote(fit, info.width, info.height));
-    return { browser, page, cdp, info, fit, black: footage.bad.length };
+    return { browser, page, cdp, info, fit, black: footage.bad.length, took };
   };
   const shotFormat = captureFormat(type, format);
   // CDP ignores the page's device scale unless the clip says so: pass it explicitly (1.5× → 1080p from 720p, 3× → 4K).
@@ -328,7 +350,8 @@ export async function renderProject({ pageUrl, dir, assetsDir = null, out, fps: 
 
   try {
     // Start the likely number of workers right away (they load in parallel); extras are closed once we know the frame count.
-    const guess = format === 'gif' ? 1 : Math.max(1, Math.min(16, workersOpt === 'auto' || !workersOpt ? Math.max(1, Math.min(os.cpus().length - 1, 6)) : Number(workersOpt) || 1));
+    const memory = availableMemory(); const tStart = Date.now();
+    const guess = format === 'gif' ? 1 : Math.max(1, Math.min(16, workersOpt === 'auto' || !workersOpt ? autoWorkers({ cpus: os.cpus().length, memory }) : Number(workersOpt) || 1));
     const early = [openWorker(true), ...Array.from({ length: guess - 1 }, () => openWorker(false).catch(() => null))];
     const w0 = await early[0];
     log(`browser: ${w0.browser.vdKind || w0.browser.browserType().name()} ${w0.browser.version()}`);
@@ -341,15 +364,15 @@ export async function renderProject({ pageUrl, dir, assetsDir = null, out, fps: 
     const outDur = r1 - r0;
     const frames = Math.max(1, Math.round(outDur * fps));
 
-    // How many workers: leave a core for ffmpeg and the system, ~600 MB per Chrome, at least ~40 frames each.
     const big = width * height * scale * scale > 2560 * 1440;
-    const auto = Math.max(1, Math.min(os.cpus().length - 1, Math.floor(os.freemem() / (big ? 1.2e9 : 6e8)), big ? 3 : 6, Math.ceil(frames / 40)));
+    const auto = autoWorkers({ cpus: os.cpus().length, memory, big, frames });
     const nWorkers = format === 'gif' ? 1 : Math.max(1, Math.min(16, workersOpt === 'auto' || !workersOpt ? auto : Number(workersOpt) || 1, frames));
     log(`composition ${info.id}: ${width}×${height}${scale !== 1 ? ` × ${scale} = ${Math.round(width * scale)}×${Math.round(height * scale)}` : ''}, ${r0 || r1 !== info.duration ? `${r0}–${r1}s of ${info.duration}s` : `${info.duration}s`} @ ${fps}fps → ${frames} frames on ${nWorkers} worker${nWorkers > 1 ? 's' : ''}`);
     log(`format: ${enc.format.label}${enc.crf !== null ? ` · crf ${enc.crf}` : ''}${enc.alpha ? ' · transparent' : ''}${audio && enc.format.acodec ? '' : ' · no audio'}`);
 
     const ready = (await Promise.all(early.slice(1))).filter(Boolean);
-    for (const extra of ready.splice(nWorkers - 1)) await extra.browser.close().catch(() => {});
+    // Browsers that turned out not to be needed close in the background; the first frame does not wait for them.
+    for (const extra of ready.splice(nWorkers - 1)) extra.browser.close().catch(() => {});
     let ws = [w0, ...ready, ...(await Promise.all(Array.from({ length: Math.max(0, nWorkers - 1 - ready.length) }, () => openWorker(false))))];
     // A browser that loaded less footage than the first one would put black stretches into the video: leave it out.
     const lame = ws.filter((w) => w.black > w0.black);
@@ -360,6 +383,7 @@ export async function renderProject({ pageUrl, dir, assetsDir = null, out, fps: 
     const chunk = nWorkers === 1 ? frames : Math.max(Math.round(fps), Math.ceil(frames / (nWorkers * 2)));
     const chunks = []; for (let a = 0, k = 0; a < frames; a += chunk, k++) chunks.push({ k, a, b: Math.min(frames, a + chunk) });
     let nextChunk = 0; const take = () => (nextChunk < chunks.length ? chunks[nextChunk++] : null);
+    if (process.env.VD_PROFILE) log(`profile, before the first frame (ms): ${JSON.stringify({ ...w0.took, allBrowsersReady: Date.now() - tStart, memoryGB: Math.round(memory / 1e8) / 10, freememGB: Math.round(os.freemem() / 1e8) / 10 })}`);
     const t0 = Date.now(); let done = 0; let reused = 0; const prof = { seek: 0, capture: 0, write: 0, encodeTail: 0 };
     const tick = (t) => { if (signal?.aborted) throw new Error('stopped'); done++; if (done % Math.max(1, Math.round(fps / 2)) === 0 || done === frames) onProgress?.({ frame: done, frames, t, elapsed: (Date.now() - t0) / 1000 }); };
 
