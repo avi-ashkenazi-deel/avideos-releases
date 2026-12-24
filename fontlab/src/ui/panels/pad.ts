@@ -69,13 +69,13 @@ export function xyPad(onParam: (layerId: string, key: string, v: number) => void
   const drawPad = () => {
     const { ctx, w, h: H } = size(pad);
     const css = getComputedStyle(document.documentElement);
-    const accent = css.getPropertyValue('--accent').trim() || '#ffd166';
+    const accent = css.getPropertyValue('--accent').trim() || '#8b8ffa';
     const muted = css.getPropertyValue('--muted').trim() || '#888';
     ctx.clearRect(0, 0, w, H);
     ctx.strokeStyle = 'rgba(255,255,255,.07)'; ctx.lineWidth = 1;
     for (let i = 1; i < 10; i++) { const x = (w * i) / 10, y = (H * i) / 10; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
     const ax = axis(xSel), ay = axis(ySel);
-    ctx.fillStyle = muted; ctx.font = '10px ui-monospace, monospace';
+    ctx.fillStyle = muted; ctx.font = '10px \'Inter UI\', system-ui, sans-serif';
     if (ax) { ctx.fillText(fmt(ax.p, ax.p.min), 4, H - 4); const t = fmt(ax.p, ax.p.max); ctx.fillText(t, w - 4 - ctx.measureText(t).width, H - 4); }
     if (ay) { ctx.fillText(fmt(ay.p, ay.p.max), 4, 12); }
     const px = norm(ax) * w, py = (1 - (ay ? norm(ay) : 0.5)) * H;

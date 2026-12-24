@@ -59,8 +59,10 @@ describe('canvas zoom', () => {
 
 describe('fitView on a narrow canvas', () => {
   const m = DEFAULT_METRICS;
-  it('is unchanged when the letter fits the width', () => {
-    expect(fitView(480, 504, m, 24, 520)).toEqual(fitView(480, 504, m));
+  it('keeps its size when the letter fits the width, and puts it in the middle', () => {
+    const plain = fitView(480, 504, m), v = fitView(480, 504, m, 24, 520);
+    expect([v.s, v.oy]).toEqual([plain.s, plain.oy]);
+    expect(v.ox + (520 * v.s) / 2).toBeCloseTo(240, 6);
   });
   it('scales a wide letter down to the width and centres it vertically', () => {
     const tall = fitView(390, 700, m), v = fitView(390, 700, m, 24, 1000);

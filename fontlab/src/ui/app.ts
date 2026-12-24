@@ -28,7 +28,9 @@ export async function mountApp(root: HTMLElement): Promise<void> {
   if (!getCurrentId()) { const saved = loadLocal(); if (saved) store.project = saved; }
   const header = headerBar(), seeds = seedsPanel(), grid = gridPanel((ch) => { store.selected = ch; store.emit('select'); });
   const effects = effectsPanel(), preview = previewPanel();
-  root.replaceChildren(header, h('main', { class: 'layout' }, seeds, grid, h('div', { class: 'right' }, effects, preview)));
+  // letters on the left, the canvas with the live preview in the middle, effects on the right
+  root.replaceChildren(header, h('main', { class: 'layout' },
+    h('div', { class: 'left' }, grid, drawUi?.letterTools), h('div', { class: 'center' }, seeds, preview), h('div', { class: 'right' }, effects)));
   // on a phone the same pieces are laid out as one screen with sheets
   if (drawUi) mountMobile(root, { header, seeds, grid, effects, preview }, drawUi);
   store.emit('project:loaded');

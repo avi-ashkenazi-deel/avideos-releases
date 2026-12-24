@@ -6,8 +6,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#111216",
-  "theme_color": "#111216",
+  "background_color": "#08090a",
+  "theme_color": "#08090a",
   "categories": ["graphics", "design", "productivity"],
   "icons": [
     { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },

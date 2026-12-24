@@ -116,7 +116,7 @@ test('letters grid: search and filters', async ({ page }) => {
   await search.fill('caps');
   await expect(visible).toHaveCount(26);
   await expect(shown).toHaveText('26 of 62');
-  await expect(page.locator('.grid-group:visible')).toHaveText('Latin · 26 of 62');
+  await expect(page.locator('[data-testid=sec-generated] .n')).toHaveText('26 of 61');
   await search.fill('xyz');
   await expect(visible).toHaveCount(6);
   await search.fill('U+0041');

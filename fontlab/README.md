@@ -123,6 +123,28 @@ straight away; the screen is also under **Font → Start screen** and the
 Intro button. Opening a .json file never replaces a font saved in My fonts:
 it opens as a new unsaved font.
 
+## The screen
+
+Everything fits one window; each part scrolls on its own.
+
+| Where | What |
+| --- | --- |
+| Left | **Letters**, in three groups: **Yours** (drawn, traced or from a font), **Generated** (made to match yours) and **Not made yet**. Draw over a generated letter and it moves up to Yours. Click a heading to fold it. Character set and Generate sit below. |
+| Middle | The canvas with its tools, and the live preview under it |
+| Right | Effects. Click an effect's name to fold it, or **Fold all** |
+
+**Focus on one part.** The buttons at the top (keys `1` `2` `3` `4`) show
+**All**, **Draw** (letters and a big canvas), **Effects** (effects and a big
+preview) or only the **Preview**. Opening a letter or placing a zone brings the
+canvas back when it is hidden.
+
+**Command menu.** `Ctrl/Cmd+K` finds any action, effect, preset, tool or letter
+by name.
+
+**Sliders** are one bar with the name and the value inside: drag anywhere on it,
+click the number to type one, double-click to go back to the default (effect
+settings; a small notch marks it), or use the arrow keys.
+
 ## Finding letters
 
 Above the Letters grid, a search box and a filter:
@@ -251,7 +273,7 @@ tabs: **Draw**, **Photo or video**, **Font file**.
    numbered pins, are listed under Check → Review notes, travel in the
    `.json` and the specimen site, and a reviewer's notes come back with
    Font → Import review notes.
-3. **Generate the rest of the alphabet.** FontLab measures your seeds (stroke
+3. **Generate the alphabet.** FontLab measures your seeds (stroke
    width, x-height, cap height, slant, overshoot, spacing, terminals, wobble)
    and builds the missing letters from parametric recipes. Letters related to a
    seed are borrowed from it (`n → h m u`, `b → d p q`). **Mutation** adds
@@ -407,3 +429,6 @@ src/ui          panels (header menus, add-letters tabs, grid, effects, preview, 
 src/project     schema, json storage, in-browser Fonts library (IndexedDB)
 tests/unit      vitest; tests/e2e Playwright
 ```
+
+The interface is set in [Inter](https://rsms.me/inter/) (SIL Open Font License
+1.1), bundled through `@fontsource-variable/inter`.

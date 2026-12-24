@@ -33,7 +33,7 @@ const colours = (page: Page) => page.evaluate(async () => {
 });
 
 test('colour font: strokes get their own colours in the preview and COLR/CPAL in the export', async ({ page }) => {
-  await page.locator('.chbtn[data-ch="H"]').click();
+  await page.locator('.cell[data-char="H"]').click();
   await drawStroke(page, [[0.25, 0.7], [0.25, 0.25]]);
   await drawStroke(page, [[0.55, 0.7], [0.55, 0.25]]);
   await drawStroke(page, [[0.25, 0.48], [0.55, 0.48]]);

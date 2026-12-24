@@ -1,4 +1,6 @@
-import { h, toast, menu, iconButton, fileInput } from '../dom';
+import { h, toast, menu, iconButton, fileInput, type MenuItem } from '../dom';
+import { focusBar } from '../focus';
+import { openPalette, provideCommands, SHORTCUT } from '../palette';
 import { store } from '../state';
 import { downloadProject, readProjectFile, saveLocal } from '../../project/storage';
 import { newProject } from '../../core/glyph';
@@ -113,7 +115,7 @@ export function headerBar(): HTMLElement {
     } catch (e) { toast('Not a FontLab file: ' + (e as Error).message); }
   });
 
-  const fontMenu = menu('Font', [
+  const fontItems: MenuItem[] = [
     { label: 'Save', icon: 'save', onClick: () => void save(false), hint: 'Save to this browser (Ctrl/Cmd+S)', testid: 'menu-save' },
     { label: 'Save as new…', icon: 'copy', onClick: () => void save(true) },
     { label: 'Start screen…', icon: 'grid', onClick: () => openStart(), hint: 'New font, sample font, open a file, recent fonts', testid: 'menu-start' },
@@ -127,9 +129,10 @@ export function headerBar(): HTMLElement {
     { label: 'Import review notes…', icon: 'upload', onClick: () => importNotes.click(), hint: 'Take only the pinned notes from a reviewer’s copy of this font', testid: 'menu-import-notes' },
     { label: 'Install FontLab…', icon: 'download', onClick: () => void installApp(), hint: 'Its own window and icon, works offline, updates itself', separatorBefore: true, testid: 'menu-install' },
     { label: 'Reset', icon: 'reset', onClick: () => void reset(), hint: 'Start a blank font (asks to save first)', danger: true, separatorBefore: true, testid: 'menu-reset' },
-  ], { icon: 'type', testid: 'menu-font' });
+  ];
+  const fontMenu = menu('Font', fontItems, { icon: 'type', testid: 'menu-font' });
 
-  const exportMenu = menu('Export', [
+  const exportItems: MenuItem[] = [
     { label: 'Font file (.otf)', icon: 'download', onClick: downloadOtf, hint: 'Install it anywhere', testid: 'menu-otf' },
     { label: 'TrueType font (.ttf)', icon: 'download', onClick: () => void downloadTtf(), hint: 'For apps that reject CFF fonts. The first use downloads a 12 MB converter.', testid: 'menu-ttf' },
     { label: 'Variable font…', icon: 'sliders', onClick: openVariableDialog, hint: 'Real axes you can animate in CSS', testid: 'menu-variable' },
@@ -139,18 +142,31 @@ export function headerBar(): HTMLElement {
     { label: 'SVG glyphs (one group per letter)', icon: 'image', onClick: downloadSvgGlyphs, hint: 'Every letter as a separate vector group, for Illustrator or Figma', testid: 'menu-svg-glyphs' },
     { label: 'SVG specimen', icon: 'image', onClick: downloadSvgSpecimen, hint: 'A poster of your text as vector shapes', testid: 'menu-svg' },
     { label: 'Specimen site (.html)', icon: 'code', onClick: downloadSpecimenSite, hint: 'A one-page site for your font: hero, features, type tester, every glyph and a download button', testid: 'menu-html' },
-  ], { icon: 'download', testid: 'menu-export' });
+  ];
+  const exportMenu = menu('Export', exportItems, { icon: 'download', cls: 'cta', testid: 'menu-export' });
+
+  const testerItem = { group: 'Font', label: 'Test: type with your font', icon: 'flask' as const, words: 'tester waterfall try', run: () => openTester() };
+  provideCommands(() => [
+    testerItem,
+    { group: 'Font', label: 'Spacing and kerning', icon: 'text', words: 'space kern pairs', run: () => openSpacingDialog() },
+    { group: 'Font', label: 'Check the font', icon: 'check', words: 'problems issues errors', run: () => check.click() },
+    ...[...fontItems.map((it) => ({ it, group: 'Font' })), ...exportItems.map((it) => ({ it, group: 'Export' }))].map(({ it, group }) => ({ group, label: it.label, icon: it.icon ?? 'type', words: it.hint, run: it.onClick })),
+  ]);
+  const check = checkButton();
 
   const bar = h('header', { class: 'topbar' },
     h('div', { class: 'namewrap' }, name, dirtyDot),
+    focusBar(),
     h('div', { class: 'actions' },
+      iconButton('search', 'Search', () => openPalette(), { cls: 'cmdkbtn', title: `Find any action, effect or letter (${SHORTCUT})`, testid: 'btn-cmdk' }),
       shareButton(),
       iconButton('text', 'Spacing', () => openSpacingDialog(), { title: 'Letter spacing and kerning: auto space, auto kern, edit pairs', testid: 'btn-spacing' }),
-      checkButton(),
+      check,
       iconButton('info', 'Intro', () => openStart(), { iconOnly: true, title: 'Start screen: how FontLab works, new font, recent fonts', testid: 'btn-intro' }),
       iconButton('flask', 'Test', openTester, { title: 'Type with your font, waterfall, dark mode', testid: 'btn-test' }),
-      exportMenu, fontMenu, importJson, importNotes),
+      fontMenu, exportMenu, importJson, importNotes),
   );
+  bar.querySelector('.cmdkbtn')?.append(h('kbd', {}, SHORTCUT));
   store.subscribe((ev) => {
     if ((ev === 'project:loaded' || ev === 'project') && name.value !== store.project.name && document.activeElement !== name) name.value = store.project.name;
     if (ev === 'dirty' || ev === 'project' || ev === 'glyph' || ev === 'fx' || ev === 'charset') dirtyDot.classList.toggle('on', isDirty());

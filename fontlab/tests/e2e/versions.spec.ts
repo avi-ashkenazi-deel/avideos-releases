@@ -21,7 +21,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('versions: save, compare, restore (with an automatic safety version) and survive a reload', async ({ page }) => {
-  await page.locator('.chbtn[data-ch="l"]').click();
+  await page.locator('.cell[data-char="l"]').click();
   await drawStroke(page, [[0.3, 0.75], [0.3, 0.25]]);
   await expect(page.locator('.cell[data-char="l"]')).not.toHaveClass(/empty/);
   await openVersions(page);
@@ -33,7 +33,7 @@ test('versions: save, compare, restore (with an automatic safety version) and su
   await dlg.getByRole('button', { name: 'Close' }).click();
 
   // change the font: add a second letter
-  await page.locator('.chbtn[data-ch="i"]').click();
+  await page.locator('.cell[data-char="i"]').click();
   await drawStroke(page, [[0.4, 0.7], [0.4, 0.45]]);
   await expect(page.locator('.cell[data-char="i"]')).not.toHaveClass(/empty/);
 

@@ -40,7 +40,7 @@ export function charsetPanel(onChange: () => void): HTMLElement {
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
   renderChips();
   store.subscribe((ev) => { if (ev === 'project:loaded') { for (const [id, cb] of boxes) cb.checked = id === 'latin' || store.project.blocks.includes(id); renderChips(); } });
-  return h('details', { class: 'charset', open: true },
+  return h('details', { class: 'charset' },
     h('summary', {}, 'Character set'),
     blocks,
     h('div', { class: 'custom' }, input, button('Add', add), chips),

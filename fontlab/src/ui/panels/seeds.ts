@@ -11,6 +11,8 @@ import { TouchGestures } from '../../inputs/draw/gestures';
 import { Loupe } from '../../inputs/draw/loupe';
 import { ZoneTool } from '../../inputs/draw/zone';
 import { editZone, zoneLayer } from '../zoneEdit';
+import { provideCommands } from '../palette';
+import { revealCanvas } from '../focus';
 import { liveFinish, liveRequest } from '../liveBuild';
 import { FX } from '../../fx/registry';
 import { notesFor, openNoteCount, addNote, updateNote, removeNote, hitNote, drawNotePins, drawNoteLabel, buildNotePopover, placeNotePopover, NOTE_HIT_PX, type NotePopover } from '../../inputs/draw/notes';
@@ -25,7 +27,7 @@ import { fitVerticalMetrics } from '../../generate/metrics';
 import { keepAlternate } from '../alternates';
 import type { Glyph, Stroke, CapStyle, CurveContour, ReviewNote, Vec } from '../../core/glyph';
 import { DEFAULT_STATS } from '../../core/glyph';
-import { projectCharset, groupCharset, BLOCK_BY_ID } from '../../core/charsets';
+import { projectCharset } from '../../core/charsets';
 import { charsetPanel } from './charset';
 import { generateGlyphs, regenerateOne, dependentsOf } from '../../generate/compose';
 import { measureStats } from '../../generate/stats';
@@ -46,6 +48,8 @@ const SIDEBEARING = 60;
  * the store when the tool, selection, pen path, zoom or snapping changes.
  */
 export interface DrawUi {
+  /** character set and Generate (under the letters on desktop, in the Add sheet on a phone) */
+  letterTools: HTMLElement;
   canvasWrap: HTMLElement;
   toolStrip: HTMLElement;
   holdBanner: HTMLElement;
@@ -168,7 +172,6 @@ export function runGenerate(): void {
 export function seedsPanel(): HTMLElement {
   // ---------- draw tab
   const canvasEl = h('canvas', { class: 'editor' });
-  const strip = h('div', { class: 'charstrip' });
   const title = h('div', { class: 'drawtitle' });
   const info = h('div', { class: 'info' });
   const dc = new DrawCanvas(canvasEl, store.project.metrics);
@@ -331,7 +334,7 @@ export function seedsPanel(): HTMLElement {
       ctx.save();
       ctx.fillStyle = p.color; ctx.strokeStyle = '#111'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 4, y + 15); ctx.lineTo(x + 8, y + 10); ctx.lineTo(x + 14, y + 10); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.font = '600 11px system-ui, sans-serif';
+      ctx.font = '600 11px \'Inter UI\', system-ui, sans-serif';
       const w = ctx.measureText(p.name).width + 10;
       ctx.beginPath(); (ctx as any).roundRect ? (ctx as any).roundRect(x + 12, y + 14, w, 17, 6) : ctx.rect(x + 12, y + 14, w, 17); ctx.fill();
       ctx.fillStyle = '#111'; ctx.fillText(p.name, x + 17, y + 26.5);
@@ -347,13 +350,6 @@ export function seedsPanel(): HTMLElement {
     else if (watchOnly) holdBanner.replaceChildren('You are watching this session. Use the Note tool (N) to leave comments; only the host edits.');
     holdBanner.style.display = holder || watchOnly ? '' : 'none';
     canvasEl.classList.toggle('readonly', inSession() && !canEditLetter(ch));
-    for (const b of strip.children) {
-      const el = b as HTMLElement, c = el.dataset.ch;
-      if (!c) continue;
-      const on = peersOn(c);
-      el.classList.toggle('peer', on.length > 0);
-      if (on.length) el.style.setProperty('--peer', on[0].color); else el.style.removeProperty('--peer');
-    }
     dc.draw();
   };
   store.subscribe((ev) => { if (ev === 'collab' || ev === 'select' || ev === 'charset' || ev === 'project:loaded') syncCollab(); else if (ev === 'collab:cursor' && others().some((p) => p.ch === store.selected)) dc.draw(); });
@@ -402,7 +398,6 @@ export function seedsPanel(): HTMLElement {
     if (mode === 'pen' && penChar !== ch) { pen.cancel(); penChar = ch; } // a half-drawn path belongs to the letter it was started on
     // an open note popover belongs to its letter (and to a note that still exists, e.g. after Undo)
     if (notePop && (notePop.ch !== ch || (notePop.noteId && !store.project.notes?.some((n) => n.id === notePop!.noteId)))) closeNotePop();
-    for (const b of strip.children) b.classList.toggle('selected', (b as HTMLElement).dataset.ch === ch);
     const src = g ? ({ drawn: 'drawn by hand', traced: 'traced from a photo', imported: 'from a font file', generated: 'generated' } as const)[g.source] : 'empty';
     const ns = g?.strokes?.length ?? 0, nc = g?.contours?.length ?? 0;
     const parts = !g ? 'draw to create' : g.kind === 'stroke' ? `${ns} strokes` : `${nc} contours${ns ? ` + ${ns} stroke${ns === 1 ? '' : 's'}` : ''}`;
@@ -414,14 +409,6 @@ export function seedsPanel(): HTMLElement {
     info.textContent = coarsePointer() && (mode !== 'draw' || g?.source !== 'generated') ? TOUCH_INFO[mode] : mode !== 'draw' ? TOOL_INFO[mode]
       : g?.source === 'generated' ? 'Generated from your seeds. Draw over it to replace it, re-roll for another take, or switch to Edit points.' : 'Draw with mouse, pen or finger. Pressure and speed change the width. Edit points lets you adjust what is there.';
   };
-  const renderStrip = () => {
-    strip.replaceChildren();
-    for (const [block, chars] of groupCharset(projectCharset(store.project))) {
-      strip.append(h('div', { class: 'strip-group' }, BLOCK_BY_ID[block]?.name ?? 'Custom'));
-      for (const ch of chars) strip.append(h('button', { type: 'button', class: 'chbtn' + (BLOCK_BY_ID[block]?.rtl ? ' rtl' : ''), 'data-ch': ch, onClick: () => select(ch) }, ch));
-    }
-  };
-  renderStrip();
 
   dc.onStroke = (s: Stroke) => {
     const ch = store.selected;
@@ -482,7 +469,7 @@ export function seedsPanel(): HTMLElement {
   };
   const doUndo = () => { if (mode === 'edit') editor.undo(); else if (mode === 'pen' && pen.inProgress) pen.undoLast(); else undoProject(); };
   const doRedo = () => { if (mode === 'edit') editor.redo(); else if (mode === 'pen' && pen.inProgress) return; else redoProject(); };
-  const undoBtn = iconButton('undo', 'Undo', doUndo, { title: 'Undo the last change to the font: stroke, delete, generate, import… (Ctrl/Cmd+Z)', testid: 'btn-undo' });
+  const undoBtn = iconButton('undo', 'Undo', doUndo, { iconOnly: true, title: 'Undo the last change to the font: stroke, delete, generate, import… (Ctrl/Cmd+Z)', testid: 'btn-undo' });
   const redoBtn = iconButton('redo', 'Redo', doRedo, { iconOnly: true, title: 'Redo (Shift+Ctrl/Cmd+Z)', testid: 'btn-redo' });
   /** previous / next letter of the character set (wraps around) */
   const stepLetter = (dir: -1 | 1) => {
@@ -492,7 +479,6 @@ export function seedsPanel(): HTMLElement {
     if (!next) return;
     showTab('draw');
     select(next);
-    strip.querySelector<HTMLElement>(`.chbtn[data-ch="${CSS.escape(next)}"]`)?.scrollIntoView({ block: 'nearest' });
   };
   window.addEventListener('keydown', (e) => {
     if (editor.enabled) return; // the point editor has its own history while open
@@ -608,7 +594,7 @@ export function seedsPanel(): HTMLElement {
   const syncEditTools = () => { const w = editor.getSelectedWidth(); if (w != null) (nodeWidth as any).setValue(w); };
 
   const mutationRow = slider('Mutation', { min: 0, max: 1, step: 0.05, value: store.project.mutation, onInput: (v) => (store.project.mutation = v) });
-  const genBtn = iconButton('sparkle', 'Generate the rest of the alphabet', () => {
+  const genBtn = iconButton('sparkle', 'Generate the alphabet', () => {
     if (collectSeeds().length === 0) toast('No seeds yet: generating a default alphabet. Draw or import a few letters for your own style.');
     runGenerate();
   }, { cls: 'primary big', testid: 'btn-generate' });
@@ -616,7 +602,7 @@ export function seedsPanel(): HTMLElement {
   // ---------- photo tab
   const importImage = (f: File) => openImageDialog(f, () => { refreshStatsFromSeeds(); scheduleBuild(0); });
   const imgFile = fileInput('image/*,video/*', importImage);
-  const photoTab = h('div', { class: 'tab-body' },
+  const photoTab = h('div', { class: 'tab-body' }, h('span', { class: 'tab-hero' }, icon('image', 22)),
     h('p', {}, 'Photograph handwriting, a type specimen, or pick a frame from a video. Light-on-dark is detected, frames and halos are removed and glued letters are split. You label each tile with its letter.'),
     iconButton('image', 'Choose photo or video', () => imgFile.click(), { cls: 'primary', testid: 'btn-photo' }), imgFile);
 
@@ -641,7 +627,7 @@ export function seedsPanel(): HTMLElement {
   };
   const fontFile = fileInput('.ttf,.otf,.woff,.woff2', (f) => void importFont(f));
   Object.assign(fontActions, { importFontFile: importFont, importImage });
-  const fontTab = h('div', { class: 'tab-body' },
+  const fontTab = h('div', { class: 'tab-body' }, h('span', { class: 'tab-hero' }, icon('type', 22)),
     h('p', {}, 'Open a .ttf, .otf, .woff or .woff2. The letters come in exactly as they are, ready for crisp effects or point editing.'),
     iconButton('upload', 'Choose font file', () => fontFile.click(), { cls: 'primary', testid: 'btn-font' }), fontFile,
     h('label', { class: 'toggle' }, convertOnImport, ' Convert to centreline strokes ', help('Needed for Weight, terminals and variable axes. Changes the exact shapes (round ends, single-width strokes).')),
@@ -653,12 +639,13 @@ export function seedsPanel(): HTMLElement {
     }, { testid: 'btn-all-strokes' }));
 
   // ---------- draw tab body
+  const brushBox = h('details', { class: 'brush' }, h('summary', {}, icon('sliders', 14), 'Brush'),
+    h('div', { class: 'brushbody' }, widthRow, pressureRow, velRow, smoothRow, h('div', { class: 'row' }, h('label', {}, 'Cap ', capSel), h('label', {}, mirror, ' Mirror')), advRow));
+  document.addEventListener('pointerdown', (e) => { if (brushBox.open && !brushBox.contains(e.target as Node) && !document.documentElement.classList.contains('phone')) brushBox.open = false; });
   const drawTab = h('div', { class: 'tab-body draw' },
-    strip, title, holdBanner, toolRow, canvasWrap, info,
-    h('div', { class: 'row' }, undoBtn, redoBtn, clear, lock, reroll, keepAltBtn, toStrokesBtn),
-    editTools, trackTools,
-    h('details', { class: 'brush' }, h('summary', {}, 'Brush'), widthRow, pressureRow, velRow, smoothRow,
-      h('div', { class: 'row' }, h('label', {}, 'Cap ', capSel), h('label', {}, mirror, ' Mirror')), advRow),
+    holdBanner, toolRow, canvasWrap,
+    h('div', { class: 'row actrow' }, undoBtn, redoBtn, clear, lock, reroll, keepAltBtn, toStrokesBtn, brushBox),
+    editTools, trackTools, info,
   );
   editTools.style.display = trackTools.style.display = 'none';
   applyMode(); // light up the brush in the tool strip
@@ -674,6 +661,7 @@ export function seedsPanel(): HTMLElement {
   const showTab = (id: string) => {
     for (const t of tabs) { t.body.style.display = t.id === id ? '' : 'none'; }
     for (const b of tabBar.children) b.classList.toggle('active', (b as HTMLElement).dataset.tab === id);
+    title.style.visibility = id === 'draw' ? '' : 'hidden';
     if (id === 'draw') dc.resize();
   };
   for (const t of tabs) {
@@ -682,16 +670,21 @@ export function seedsPanel(): HTMLElement {
   }
   showTab('draw');
 
-  const csPanel = charsetPanel(() => { renderStrip(); syncEditor(); scheduleBuild(0); });
+  const csPanel = charsetPanel(() => { syncEditor(); scheduleBuild(0); });
+  /** what makes more letters: which ones the font has, and Generate */
+  const letterTools = h('div', { class: 'lettertools' }, csPanel, h('div', { class: 'gen' }, mutationRow, genBtn));
+  provideCommands(() => [
+    { group: 'Letters', label: 'Generate the rest of the alphabet', icon: 'sparkle', words: 'make create', run: () => genBtn.click() },
+    ...TOOLS.map((t) => ({ group: 'Tools', label: t.label, icon: t.icon, hint: t.key, words: `tool draw ${t.hint}`, run: () => { revealCanvas(); showTab('draw'); setTool(t.id); } })),
+    { group: 'Letters', label: 'Trace letters from a photo or video', icon: 'image', words: 'import picture', run: () => { revealCanvas(); showTab('photo'); imgFile.click(); } },
+    { group: 'Letters', label: 'Open a font file', icon: 'upload', words: 'import otf ttf woff', run: () => { revealCanvas(); showTab('font'); fontFile.click(); } },
+    { group: 'Letters', label: 'Undo', icon: 'undo', run: doUndo }, { group: 'Letters', label: 'Redo', icon: 'redo', run: doRedo },
+  ]);
   const panel = h('section', { class: 'panel seeds' },
-    h('h2', {}, 'Add letters'),
-    tabBar, bodies,
-    csPanel,
-    h('div', { class: 'gen' }, mutationRow, genBtn),
+    h('div', { class: 'edithead' }, tabBar, title), bodies,
   );
 
   store.subscribe((ev) => {
-    if (ev === 'project:loaded' || ev === 'charset') renderStrip();
     if (ev === 'notes') syncEditor(); // someone else changed the notes: refresh the pins and the count
     if (ev === 'built' || ev === 'glyph' || ev === 'select' || ev === 'project' || ev === 'project:loaded') {
       syncEditor();
@@ -702,7 +695,7 @@ export function seedsPanel(): HTMLElement {
   });
   select(store.selected);
   drawUi = {
-    canvasWrap, toolStrip, holdBanner,
+    canvasWrap, toolStrip, holdBanner, letterTools,
     tool: () => mode,
     toolLabel: () => TOOLS.find((t) => t.id === mode)?.label ?? '',
     setTool,

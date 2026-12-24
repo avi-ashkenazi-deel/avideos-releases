@@ -24,7 +24,7 @@ for (const place of PLACES) {
     expect((await page.request.get(`${place}fontlab.config.json`)).status()).toBe(200);
 
     // the build worker runs (its script is loaded relative to the page)
-    await page.getByRole('button', { name: /Generate the rest/ }).click();
+    await page.locator('[data-testid=btn-generate]').click();
     await expect(page.locator('.cell:not(.empty)')).toHaveCount(62, { timeout: 60000 });
     await expect.poll(() => page.locator('.status').textContent(), { timeout: 60000 }).toMatch(/built [1-9]\d* glyphs/);
     await expect.poll(() => page.evaluate(() => (document as any).fonts.check('12px FunkyPreview')), { timeout: 20000 }).toBe(true);
@@ -52,7 +52,7 @@ test('a shared session works on the built site, and its link keeps the sub-folde
   await host.goto('/sub/fontlab/?via=local');
   await host.evaluate(() => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('fontlab:welcomed', '1'); });
   await host.reload();
-  await host.getByRole('button', { name: /Generate the rest/ }).click();
+  await host.locator('[data-testid=btn-generate]').click();
   await expect(host.locator('.cell:not(.empty)')).toHaveCount(62, { timeout: 60000 });
   await host.locator('[data-testid=btn-share]').click();
   await host.locator('[data-testid=share-name]').fill('Hana');
@@ -114,7 +114,7 @@ test('the built site works offline once it has been opened', async ({ page, cont
   await page.reload();
   await expect(page.locator('.fontname')).toBeVisible();
   // the build worker and the font pipeline come from the cache too
-  await page.getByRole('button', { name: /Generate the rest/ }).click();
+  await page.locator('[data-testid=btn-generate]').click();
   await expect(page.locator('.cell:not(.empty)')).toHaveCount(62, { timeout: 60000 });
   await expect.poll(() => page.locator('.status').textContent(), { timeout: 60000 }).toMatch(/built [1-9]\d* glyphs/);
   // a link with a query (a shared session, say) still opens the app

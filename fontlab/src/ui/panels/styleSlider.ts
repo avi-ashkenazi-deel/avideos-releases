@@ -214,6 +214,6 @@ export function styleSlider(): HTMLElement {
   recheck();
   sync();
   return h('div', { class: 'stylebox', 'data-testid': 'stylebox' },
-    h('div', { class: 'row stylehead' }, h('strong', {}, 'Style slider'), help('Save two or more looks of your font and slide between them: the whole alphabet morphs. The position you leave the slider at is what gets exported.'), h('span', { class: 'spacer' }), playBtn, saveBtn),
+    h('div', { class: 'row stylehead' }, h('button', { type: 'button', class: 'fxname stylefold', 'data-testid': 'style-fold', 'aria-expanded': 'true', title: 'Click to fold', onClick: (e: MouseEvent) => { const b = e.currentTarget as HTMLElement; const shut = b.closest('.stylebox')!.classList.toggle('folded'); b.setAttribute('aria-expanded', String(!shut)); } }, 'Style slider'), help('Save two or more looks of your font and slide between them: the whole alphabet morphs. The position you leave the slider at is what gets exported.'), h('span', { class: 'spacer' }), playBtn, saveBtn),
     rule, hint, actions);
 }

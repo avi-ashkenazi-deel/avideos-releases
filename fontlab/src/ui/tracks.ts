@@ -124,7 +124,7 @@ export function drawTracks(ctx: CanvasRenderingContext2D, view: View, tracks: Tr
   }
   // one label per axis at the high end of its longest track, moved down until it is free of the others
   const W = ctx.canvas.clientWidth || ctx.canvas.width, taken: { x: number; y: number; w: number }[] = [];
-  ctx.font = '600 10px ui-monospace, monospace'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.85)';
+  ctx.font = '600 10px \'Inter UI\', system-ui, sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.85)';
   for (const axis of new Set(shown.map((t) => t.axis))) {
     const t = shown.find((x) => x.axis === axis)!, end = t.font[t.font.length - 1];
     const text = `${AXIS_DEFS[axis].name} ${Math.round(t.range[1])}`, w = ctx.measureText(text).width;

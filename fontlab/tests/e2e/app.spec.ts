@@ -38,7 +38,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('draw a letter, see it in the grid and as a real font', async ({ page }) => {
-  await page.locator('.chbtn[data-ch="l"]').click();
+  await page.locator('.cell[data-char="l"]').click();
   await drawStroke(page, [[0.3, 0.75], [0.3, 0.25]]);
   await expect(page.locator('.drawtitle')).toContainText('1 strokes');
   await expect(page.locator('.cell[data-char="l"]')).not.toHaveClass(/empty/);
@@ -48,11 +48,11 @@ test('draw a letter, see it in the grid and as a real font', async ({ page }) =>
 });
 
 test('generate the alphabet from seeds and export an OTF', async ({ page }) => {
-  await page.locator('.chbtn[data-ch="o"]').click();
+  await page.locator('.cell[data-char="o"]').click();
   await drawStroke(page, [[0.3, 0.5], [0.45, 0.4], [0.6, 0.5], [0.45, 0.7], [0.3, 0.5]]);
-  await page.locator('.chbtn[data-ch="n"]').click();
+  await page.locator('.cell[data-char="n"]').click();
   await drawStroke(page, [[0.3, 0.72], [0.3, 0.45], [0.5, 0.4], [0.6, 0.5], [0.6, 0.72]]);
-  await page.getByRole('button', { name: /Generate the rest/ }).click();
+  await page.locator('[data-testid=btn-generate]').click();
   await expect(page.locator('.cell:not(.empty)')).toHaveCount(62, { timeout: 20000 });
   await expect.poll(() => page.locator('.status').textContent(), { timeout: 20000 }).toMatch(/built 62 glyphs/);
   const download = await exportOtf(page);
@@ -64,7 +64,7 @@ test('generate the alphabet from seeds and export an OTF', async ({ page }) => {
 });
 
 test('DNA sliders visibly change the glyphs', async ({ page }) => {
-  await page.locator('.chbtn[data-ch="H"]').click();
+  await page.locator('.cell[data-char="H"]').click();
   await drawStroke(page, [[0.25, 0.7], [0.25, 0.25]]);
   await drawStroke(page, [[0.55, 0.7], [0.55, 0.25]]);
   await drawStroke(page, [[0.25, 0.48], [0.55, 0.48]]);
@@ -80,7 +80,7 @@ test('DNA sliders visibly change the glyphs', async ({ page }) => {
 });
 
 test('project survives reload and JSON round-trip', async ({ page }) => {
-  await page.locator('.chbtn[data-ch="i"]').click();
+  await page.locator('.cell[data-char="i"]').click();
   await drawStroke(page, [[0.3, 0.72], [0.3, 0.45]]);
   await page.locator('.fontname').fill('Roundtrip');
   await page.locator('.fontname').dispatchEvent('change');
@@ -109,7 +109,7 @@ test('trace a handwriting photo into seeds', async ({ page }) => {
 });
 
 test('edit points: drag a node of a drawn letter and undo it', async ({ page }) => {
-  await page.locator('.chbtn[data-ch="l"]').click();
+  await page.locator('.cell[data-char="l"]').click();
   await drawStroke(page, [[0.3, 0.75], [0.3, 0.25]]);
   await expect(page.locator('.drawtitle')).toContainText('1 strokes');
   const before = await page.evaluate(() => JSON.stringify((window as any).__fontlab?.project?.glyphs?.l?.strokes ?? null));
@@ -132,7 +132,7 @@ test('drawing on an imported letter adds to it; deleting a tile is undoable', as
   await expect(page.locator('.cell[data-char="A"] .badge')).toHaveAttribute('data-source', 'imported', { timeout: 60000 });
   // draw across the imported A: it keeps its contours and gains a stroke
   await page.locator('[data-testid=tab-draw]').click();
-  await page.locator('.chbtn[data-ch="A"]').click();
+  await page.locator('.cell[data-char="A"]').click();
   await expect(page.locator('.drawtitle')).toContainText('contours');
   const beforeTitle = await page.locator('.drawtitle small').innerText();
   const nContours = Number(/(\d+) contours/.exec(beforeTitle)![1]);
@@ -176,6 +176,8 @@ test('grid: Delete key, shift-select and the right-click menu remove letters (un
   await page.keyboard.press('Control+z');
   for (const ch of 'bcde') await expect(cell(ch)).not.toHaveClass(/empty/);
   // right-click: remove all lowercase
+  await cell('g').scrollIntoViewIfNeeded(); // a menu closes when the pane under it scrolls
+  await page.waitForTimeout(200);
   await cell('g').click({ button: 'right' });
   await page.locator('[data-testid=ctx-remove-lower]').click();
   for (const ch of 'agz') await expect(cell(ch)).toHaveClass(/empty/);
@@ -184,13 +186,13 @@ test('grid: Delete key, shift-select and the right-click menu remove letters (un
 });
 
 test('arrow keys move between letters; the intro shows once on a fresh profile', async ({ page }) => {
-  await page.locator('.chbtn[data-ch="b"]').click();
+  await page.locator('.cell[data-char="b"]').click();
   await page.mouse.click(5, 500);
   await page.keyboard.press('ArrowRight');
-  await expect(page.locator('.chbtn.selected')).toHaveAttribute('data-ch', 'c');
+  await expect(page.locator('.cell.selected')).toHaveAttribute('data-char', 'c');
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('ArrowLeft');
-  await expect(page.locator('.chbtn.selected')).toHaveAttribute('data-ch', 'a');
+  await expect(page.locator('.cell.selected')).toHaveAttribute('data-char', 'a');
   // fresh profile → the start screen with the intro; closed, it stays closed after reload
   await page.evaluate(() => localStorage.removeItem('fontlab:welcomed'));
   await page.reload();
@@ -206,7 +208,7 @@ test('arrow keys move between letters; the intro shows once on a fresh profile',
 });
 
 test('pen: click points, close the path on the first point, undo removes it', async ({ page }) => {
-  await page.locator('.chbtn[data-ch="x"]').click();
+  await page.locator('.cell[data-char="x"]').click();
   await expect(page.locator('.cell[data-char="x"]')).toHaveClass(/empty/);
   await page.locator('[data-testid=btn-pen]').click();
   await expect(page.locator('[data-testid=btn-pen]')).toHaveClass(/primary/);
@@ -226,7 +228,7 @@ test('pen: click points, close the path on the first point, undo removes it', as
 });
 
 test('tool strip: R drags out a rectangle on an empty letter, Escape returns to the brush', async ({ page }) => {
-  await page.locator('.chbtn[data-ch="x"]').click();
+  await page.locator('.cell[data-char="x"]').click();
   await expect(page.locator('.cell[data-char="x"]')).toHaveClass(/empty/);
   await expect(page.locator('[data-testid=tool-brush]')).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('r');
@@ -254,7 +256,7 @@ test('tool strip: R drags out a rectangle on an empty letter, Escape returns to 
 });
 
 test('knife: a drag across a stroke cuts it in two, undo joins it again', async ({ page }) => {
-  await page.locator('.chbtn[data-ch="l"]').click();
+  await page.locator('.cell[data-char="l"]').click();
   await drawStroke(page, [[0.3, 0.8], [0.3, 0.2]]);
   await expect(page.locator('.drawtitle')).toContainText('1 strokes');
   await page.waitForTimeout(400); // changes within 300 ms of each other share one undo step
@@ -276,7 +278,7 @@ test('knife: a drag across a stroke cuts it in two, undo joins it again', async 
 });
 
 test('note: N pins a review note to a spot on the letter', async ({ page }) => {
-  await page.locator('.chbtn[data-ch="g"]').click();
+  await page.locator('.cell[data-char="g"]').click();
   await page.keyboard.press('n');
   await expect(page.locator('[data-testid=tool-note]')).toHaveAttribute('aria-pressed', 'true');
   const canvas = page.locator('canvas.editor');

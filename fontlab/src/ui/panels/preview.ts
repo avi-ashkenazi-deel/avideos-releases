@@ -1,3 +1,4 @@
+import { getFocus } from '../focus';
 import { h, slider, help, iconButton } from '../dom';
 import { store } from '../state';
 import { PREVIEW_FAMILY } from '../preview';
@@ -11,8 +12,12 @@ export function previewPanel(): HTMLElement {
   const out = h('div', { class: 'preview-out', contenteditable: 'true', spellcheck: false, role: 'textbox', 'aria-label': 'preview text (editable)', title: 'Type here to test the font', style: { fontFamily: `'${PREVIEW_FAMILY}', monospace`, fontSize: '64px' } }, store.project.previewText);
   out.addEventListener('input', () => { store.project.previewText = out.textContent ?? ''; if (text.value !== store.project.previewText) text.value = store.project.previewText; store.emit('preview:typed'); });
   text.addEventListener('input', () => { store.project.previewText = text.value; out.textContent = text.value; store.emit('preview:typed'); });
-  const size = slider('Size', { min: 16, max: 220, step: 1, value: 64, onInput: (v) => { out.style.fontSize = v + 'px'; }, format: (v) => v + 'px' });
-  const sample = iconButton('text', 'Insert sample text', () => { text.value = samplePreview(store.project); store.project.previewText = text.value; out.textContent = text.value; store.emit('preview:typed'); }, { title: 'A pangram for every script you have switched on' });
+  // the docked preview and the big one (when it has the screen to itself) each keep their own size
+  const sizes = { dock: 64, big: 128 };
+  const place = () => (['effects', 'preview'].includes(getFocus()) && !document.documentElement.classList.contains('phone') ? 'big' : 'dock');
+  const size = slider('Size', { min: 16, max: 220, step: 1, value: sizes.dock, onInput: (v) => { sizes[place()] = v; out.style.fontSize = v + 'px'; }, format: (v) => v + 'px' });
+  window.addEventListener('fontlab:focus', () => { const v = sizes[place()]; (size as any).setValue(v); out.style.fontSize = v + 'px'; });
+  const sample = iconButton('text', 'Sample text', () => { text.value = samplePreview(store.project); store.project.previewText = text.value; out.textContent = text.value; store.emit('preview:typed'); }, { title: 'A pangram for every script you have switched on' });
   // Living mode: drift `time` and rebuild only the preview text while on
   let living = false, waiting = false, frames = 0, t0 = 0;
   const DRIFT_OPS = new Set(['wobble', 'melt', 'inkNoise', 'reactionDiffusion', 'edgeWave', 'slice']);
@@ -55,7 +60,8 @@ export function previewPanel(): HTMLElement {
     stage.append(canvas);
     out.style.visibility = 'hidden';
     const ctx = canvas.getContext('2d')!;
-    const opts = { pad: 14 * dpr, maxScale: (fontPx / 1000) * dpr, align: 'start' as const };
+    const look = getComputedStyle(out);
+    const opts = { fill: look.color, bg: stage.classList.contains('paper') ? '#fff' : 'transparent', pad: 14 * dpr, maxScale: (fontPx / 1000) * dpr, align: 'start' as const };
     const HOLD = 800;
     let raf = 0;
     const t0 = performance.now();
@@ -98,6 +104,14 @@ export function previewPanel(): HTMLElement {
   };
   store.subscribe((ev) => { if (ev === 'glyph' || ev === 'project:loaded' || ev === 'features') renderChips(); });
   renderChips();
+  // black on white, for judging the font the way it will be printed
+  const PAPER = 'fontlab:paper';
+  const paperBtn = iconButton('contrast', 'White background', () => setPaper(!stage.classList.contains('paper')), { iconOnly: true, testid: 'btn-paper' });
+  const setPaper = (on: boolean) => {
+    stage.classList.toggle('paper', on); paperBtn.classList.toggle('primary', on); paperBtn.setAttribute('aria-pressed', String(on));
+    try { localStorage.setItem(PAPER, on ? '1' : '0'); } catch { /* private mode */ }
+  };
+  try { setPaper(localStorage.getItem(PAPER) === '1'); } catch { /* private mode */ }
   const status = h('div', { class: 'status' });
   store.subscribe((ev) => {
     if (ev === 'font:preview' && living) {
@@ -108,11 +122,11 @@ export function previewPanel(): HTMLElement {
     }
   });
   store.subscribe((ev) => {
-    if ((ev === 'status' || ev === 'built') && !living) status.textContent = (store.busy ? '⏳ ' : '') + store.status;
+    if ((ev === 'status' || ev === 'built') && !living) { status.textContent = store.status; status.classList.toggle('busy', store.busy); }
     if (ev === 'project:loaded' || ev === 'preview:text') { text.value = store.project.previewText; if (document.activeElement !== out) out.textContent = text.value; }
   });
   return h('section', { class: 'panel preview' },
-    h('h2', {}, 'Preview', help('A real font built from your letters, rendered by the browser. Click the text to edit it.')),
-    (stage.append(out), stage), chips, h('div', { class: 'row' }, size, sample, livingBtn, writeOnBtn), h('details', { class: 'plain', 'data-testid': 'preview-plain' }, h('summary', {}, 'Edit as plain text'), text), status,
+    h('div', { class: 'previewhead' }, h('h2', {}, 'Preview', help('A real font built from your letters, rendered by the browser. Click the text to edit it.')), size, sample, livingBtn, writeOnBtn, paperBtn),
+    (stage.append(out), stage), h('div', { class: 'previewfoot' }, status, chips, h('details', { class: 'plain', 'data-testid': 'preview-plain' }, h('summary', {}, 'Edit as plain text'), text)),
   );
 }

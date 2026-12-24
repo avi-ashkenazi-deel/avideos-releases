@@ -1,4 +1,5 @@
 import { h, toast, help, contextMenu, type MenuItem } from '../dom';
+import { provideCommands } from '../palette';
 import { icon } from '../icons';
 import { store } from '../state';
 import { projectCharset, groupCharset, blockOf, BLOCK_BY_ID } from '../../core/charsets';
@@ -13,7 +14,7 @@ import { LETTER_FILTERS, matchesSearch, passesFilter, type LetterFilter, type Le
 import { openNoteCount } from '../../inputs/draw/notes';
 import { currentIssues } from './checkPanel';
 
-const SOURCE_COLOR: Record<string, string> = { drawn: '#ffd166', traced: '#06d6a0', imported: '#8ecae6', generated: '#e0e0e0' };
+const SOURCE_COLOR: Record<string, string> = { drawn: '#f7f8f8', traced: '#f7f8f8', imported: '#f7f8f8', generated: '#b3b6bf' };
 
 /** 62-cell grid of thumbnails. Click selects a glyph for the editor. */
 export function gridPanel(onSelect: (ch: string) => void): HTMLElement {
@@ -46,8 +47,8 @@ export function gridPanel(onSelect: (ch: string) => void): HTMLElement {
   };
   const pick = (ch: string, e: MouseEvent) => {
     if (e.shiftKey && anchor) {
-      const a = current.indexOf(anchor), b = current.indexOf(ch);
-      if (a >= 0 && b >= 0) { if (!(e.metaKey || e.ctrlKey)) multi.clear(); for (let i = Math.min(a, b); i <= Math.max(a, b); i++) multi.add(current[i]); }
+      const a = visual.indexOf(anchor), b = visual.indexOf(ch);
+      if (a >= 0 && b >= 0) { if (!(e.metaKey || e.ctrlKey)) multi.clear(); for (let i = Math.min(a, b); i <= Math.max(a, b); i++) if (!cells.get(visual[i])!.root.hidden) multi.add(visual[i]); }
       refresh(); return;
     }
     if (e.metaKey || e.ctrlKey) { if (multi.has(ch)) multi.delete(ch); else multi.add(ch); anchor = ch; refresh(); return; }
@@ -104,14 +105,34 @@ export function gridPanel(onSelect: (ch: string) => void): HTMLElement {
   // ---- search and filter: which tiles are shown
   let query = '';
   let filter: LetterFilter = 'all';
-  const search = h('input', { type: 'search', class: 'gridsearch', placeholder: 'Search: abc, U+00E9, lowercase…', 'aria-label': 'Search letters', 'data-testid': 'grid-search', title: 'Type letters (aeo), a code (U+00E9), or a word: lowercase, caps, digits, punctuation, accents, cyrillic…' });
+  const search = h('input', { type: 'search', class: 'gridsearch', placeholder: 'Search letters', 'aria-label': 'Search letters', 'data-testid': 'grid-search', title: 'Type letters (aeo), a code (U+00E9), or a word: lowercase, caps, digits, punctuation, accents, cyrillic…' });
   const filterSel = h('select', { class: 'gridfilter', 'aria-label': 'Show which letters', 'data-testid': 'grid-filter' });
   const shown = h('span', { class: 'gridshown muted', 'data-testid': 'grid-shown', 'aria-live': 'polite' });
   const clearBtn = h('button', { type: 'button', class: 'chip gridclear', 'data-testid': 'grid-clear', onClick: () => { query = ''; filter = 'all'; search.value = ''; applyFilter(); } }, 'Show all');
   const nothing = h('div', { class: 'fxempty gridnothing', style: { display: 'none' } }, 'No letters match. ');
   search.addEventListener('input', () => { query = search.value; applyFilter(); });
   filterSel.addEventListener('change', () => { filter = filterSel.value as LetterFilter; applyFilter(); });
-  const groups: { head: HTMLElement; block: string; chars: string[] }[] = [];
+  /** whose letters: the ones you made, the ones FontLab made from them, and the gaps */
+  type SectionId = 'yours' | 'generated' | 'missing';
+  const SECTIONS: { id: SectionId; label: string; hint: string }[] = [
+    { id: 'yours', label: 'Yours', hint: 'Letters you drew, traced from a photo or took from a font file' },
+    { id: 'generated', label: 'Generated', hint: 'Made to match yours. Draw over one and it moves up to Yours.' },
+    { id: 'missing', label: 'Not made yet', hint: 'Draw these, or press Generate' },
+  ];
+  const sectionOf = (ch: string): SectionId => { const g = store.project.glyphs[ch]; return !hasInk(g) ? 'missing' : g!.source === 'generated' ? 'generated' : 'yours'; };
+  const folded = new Set<SectionId>();
+  const yoursHint = h('div', { class: 'gridhint', 'data-testid': 'yours-hint' }, 'Nothing here yet. Draw a letter, or bring in a photo or a font.');
+  const heads = new Map(SECTIONS.map((s) => {
+    const count = h('span', { class: 'n' });
+    const root = h('button', { type: 'button', class: 'gridsec', title: s.hint, 'data-testid': `sec-${s.id}`, 'aria-expanded': 'true', onClick: () => { if (folded.has(s.id)) folded.delete(s.id); else folded.add(s.id); applyFilter(); } }, h('span', {}, s.label), count);
+    return [s.id, { root, count }] as const;
+  }));
+  /** which section every letter was in when the tiles were last laid out */
+  let placed = '';
+  const placing = () => current.map((ch) => sectionOf(ch)[0]).join('');
+  /** the letters in the order they are on screen (Shift-click ranges follow it) */
+  let visual: string[] = [];
+  const groups: { head: HTMLElement; section: SectionId; block: string; chars: string[] }[] = [];
   const factsOf = (ch: string, problems: Map<string, number>): LetterFacts => {
     const g = store.project.glyphs[ch];
     return { glyph: g, hasInk: hasInk(g), openNotes: openNoteCount(store.project, ch), problems: problems.get(ch) ?? 0 };
@@ -127,19 +148,31 @@ export function gridPanel(onSelect: (ch: string) => void): HTMLElement {
       return h('option', { value: f.id, selected: f.id === keep, disabled: n === 0 && f.id !== keep }, `${f.label} (${n})`);
     }));
     let total = 0;
+    const active = filter !== 'all' || query.trim() !== '';
+    const count: Record<SectionId, [number, number]> = { yours: [0, 0], generated: [0, 0], missing: [0, 0] };
+    const scripts = new Set(groups.map((g) => g.block)).size;
     for (const grp of groups) {
       const name = BLOCK_BY_ID[grp.block]?.name ?? 'Custom';
       let n = 0;
       for (const ch of grp.chars) {
         const on = passesFilter(filter, facts.get(ch)!) && matchesSearch(ch, query, name);
-        cells.get(ch)!.root.hidden = !on;
+        // a search looks inside folded sections too
+        cells.get(ch)!.root.hidden = !on || (folded.has(grp.section) && !active);
         if (on) n++;
       }
-      grp.head.hidden = n === 0;
+      count[grp.section][0] += n; count[grp.section][1] += grp.chars.length;
+      // the script's name only helps when the font has more than one
+      grp.head.hidden = n === 0 || scripts < 2 || (folded.has(grp.section) && !active);
       grp.head.textContent = n === grp.chars.length ? `${name} · ${n}` : `${name} · ${n} of ${grp.chars.length}`;
       total += n;
     }
-    const active = filter !== 'all' || query.trim() !== '';
+    for (const s of SECTIONS) {
+      const [n, all] = count[s.id], head = heads.get(s.id)!, shut = folded.has(s.id) && !active;
+      head.root.hidden = active ? n === 0 : all === 0 && s.id !== 'yours';
+      head.root.setAttribute('aria-expanded', String(!shut));
+      head.count.textContent = n === all ? String(all) : `${n} of ${all}`;
+      if (s.id === 'yours') yoursHint.hidden = all > 0 || active || shut;
+    }
     shown.textContent = active ? `${total} of ${current.length}` : '';
     clearBtn.style.display = active ? '' : 'none';
     nothing.style.display = total === 0 && current.length ? '' : 'none';
@@ -147,19 +180,36 @@ export function gridPanel(onSelect: (ch: string) => void): HTMLElement {
 
   const layout = () => {
     current = projectCharset(store.project);
-    grid.replaceChildren();
-    groups.length = 0;
-    for (const [block, chars] of groupCharset(current)) {
-      const head = h('div', { class: 'grid-group' });
-      groups.push({ head, block, chars });
-      grid.append(head);
-      for (const ch of chars) grid.append(cellFor(ch, !!BLOCK_BY_ID[block]?.rtl).root);
+    const top = grid.scrollTop, focused = document.activeElement as HTMLElement | null, keepFocus = !!focused && grid.contains(focused);
+    placed = placing();
+    groups.length = 0; visual = [];
+    const out: HTMLElement[] = [];
+    for (const s of SECTIONS) {
+      out.push(heads.get(s.id)!.root);
+      if (s.id === 'yours') out.push(yoursHint);
+      for (const [block, all] of groupCharset(current)) {
+        const chars = all.filter((ch) => sectionOf(ch) === s.id);
+        if (!chars.length) continue;
+        const head = h('div', { class: 'grid-group' });
+        groups.push({ head, section: s.id, block, chars });
+        out.push(head, ...chars.map((ch) => cellFor(ch, !!BLOCK_BY_ID[block]?.rtl).root));
+        visual.push(...chars);
+      }
     }
+    grid.replaceChildren(...out);
+    grid.scrollTop = top;
+    if (keepFocus) focused!.focus({ preventScroll: true });
     applyFilter();
   };
   layout();
   const refresh = () => {
-    if (current.length !== projectCharset(store.project).length) layout();
+    if (current.length !== projectCharset(store.project).length || placed !== placing()) {
+      const was = placed[current.indexOf(store.selected)];
+      layout();
+      // the open letter changed section (it was generated, now it is yours): follow it there
+      const now = placed[current.indexOf(store.selected)];
+      if (now && was && now !== was) { folded.delete(sectionOf(store.selected)); cells.get(store.selected)?.root.scrollIntoView({ block: 'nearest' }); }
+    }
     for (const ch of current) {
       const c = cells.get(ch)!;
       const g = store.project.glyphs[ch];
@@ -191,7 +241,17 @@ export function gridPanel(onSelect: (ch: string) => void): HTMLElement {
   store.subscribe((ev) => { if (ev === 'collab' || ev === 'charset' || ev === 'project:loaded') peerDots(); });
   store.subscribe((ev) => { if (ev === 'checks' || ev === 'notes') applyFilter(); });
   store.subscribe((ev) => { if (ev === 'charset' || ev === 'project:loaded') layout(); if (ev === 'built' || ev === 'select' || ev === 'project' || ev === 'project:loaded' || ev === 'glyph' || ev === 'charset') refresh(); });
+  // stepping through the alphabet keeps the letter in sight
+  store.subscribe((ev) => {
+    if (ev !== 'select') return;
+    if (current.includes(store.selected) && folded.delete(sectionOf(store.selected))) applyFilter();
+    cells.get(store.selected)?.root.scrollIntoView({ block: 'nearest' });
+  });
+  provideCommands((q) => {
+    const hit = [...q].length === 1 ? current.filter((c) => c === q || c.toLowerCase() === q.toLowerCase()) : [];
+    return hit.map((ch) => ({ group: 'Letters', label: `Go to ${ch}`, words: `${ch} letter`, icon: 'type' as const, run: () => { multi.clear(); anchor = ch; onSelect(ch); } }));
+  });
   requestAnimationFrame(refresh);
-  return h('section', { class: 'panel gridpanel' }, h('h2', {}, 'Letters ', help('Click a tile to edit it. Shift-click or Cmd/Ctrl-click to select several. Delete removes the selection. Right-click a tile for Lock, Re-roll and "remove all lowercase / uppercase / digits".'), ' ', h('small', { class: 'legend' }, icon('pen', 11), ' drawn ', icon('image', 11), ' traced ', icon('upload', 11), ' from font ', icon('sparkle', 11), ' generated ', icon('lock', 11), ' locked')),
+  return h('section', { class: 'panel gridpanel' }, h('h2', {}, 'Letters ', help('Yours are the letters you drew, traced or took from a font. Generated ones are made to match them: draw over one and it becomes yours. Click a heading to fold it. Click a tile to edit it. Shift-click or Cmd/Ctrl-click to select several. Delete removes the selection. Right-click a tile for Lock, Re-roll and "remove all lowercase / uppercase / digits".')),
     h('div', { class: 'gridtools' }, search, filterSel, shown, clearBtn), nothing, grid);
 }

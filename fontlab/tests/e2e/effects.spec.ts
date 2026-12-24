@@ -19,7 +19,7 @@ const builtStatus = (page: Page) => expect.poll(() => page.locator('.status').te
 const thumb = (page: Page, ch: string) => page.locator(`.cell[data-char="${ch}"] canvas`).screenshot();
 
 async function seedH(page: Page) {
-  await page.locator('.chbtn[data-ch="H"]').click();
+  await page.locator('.cell[data-char="H"]').click();
   await drawStroke(page, [[0.25, 0.7], [0.25, 0.25]]);
   await drawStroke(page, [[0.55, 0.7], [0.55, 0.25]]);
   await drawStroke(page, [[0.25, 0.48], [0.55, 0.48]]);
@@ -110,7 +110,7 @@ test('import a font as strokes, then HTML type tester downloads', async ({ page 
   await (await chooser).setFiles(otfPath);
   await expect(page.locator('.cell[data-char="H"] .badge')).toHaveAttribute('data-source', 'imported', { timeout: 30000 });
   await page.locator('[data-testid=tab-draw]').click();
-  await page.locator('.chbtn[data-ch="H"]').click();
+  await page.locator('.cell[data-char="H"]').click();
   await expect(page.locator('.drawtitle')).toContainText('strokes');
   await builtStatus(page);
   await page.locator('[data-testid=menu-export]').click();

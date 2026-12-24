@@ -514,7 +514,7 @@ export class KnifeTool {
   private opts: KnifeToolOptions;
   private on = false;
   private drag: KnifeDrag | null = null;
-  private accent = '#ffd166';
+  private accent = '#8b8ffa';
 
   constructor(canvas: HTMLCanvasElement, getView: () => View, opts: KnifeToolOptions) {
     this.canvas = canvas;

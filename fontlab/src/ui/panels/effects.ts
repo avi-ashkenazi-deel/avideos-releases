@@ -7,6 +7,7 @@ import { newGroup, newLayer, mutateStack, newStack, randomStack } from '../../fx
 import type { FxStack } from '../../fx/types';
 import { xyPad } from './pad';
 import { styleSlider } from './styleSlider';
+import { provideCommands } from '../palette';
 import { NO_ZONE, ZONE_RANGE } from '../../fx/zone';
 import { editZone, zoneLayer } from '../zoneEdit';
 import { PRESETS } from '../../fx/presets';
@@ -41,9 +42,14 @@ export function effectsPanel(): HTMLElement {
     if (fx.groups.length > 1) advanced = true;
     advToggle.checked = advanced;
     list.replaceChildren(...fx.groups.map((g, gi) => groupCard(g, gi)));
-    syncZone();
+    syncZone(); syncFold();
     addGroupBtn.style.display = advanced ? '' : 'none';
   };
+
+  // fold or open all effects at once
+  const allLayers = () => store.project.fx.groups.flatMap((g) => g.layers);
+  const foldAll = h('button', { type: 'button', class: 'foldall', 'data-testid': 'fx-fold-all', onClick: () => { const shut = allLayers().some((l) => !folded.has(l.id)); folded.clear(); if (shut) for (const l of allLayers()) folded.add(l.id); render(); } });
+  const syncFold = () => { const ls = allLayers(); foldAll.style.display = ls.length > 1 ? '' : 'none'; foldAll.textContent = ls.some((l) => !folded.has(l.id)) ? 'Fold all' : 'Open all'; };
 
   const moveLayer = (from: { gi: number; li: number }, to: { gi: number; li: number }) => {
     const fx = store.project.fx;
@@ -85,13 +91,15 @@ export function effectsPanel(): HTMLElement {
     return card;
   };
 
+  /** effects folded down to their name */
+  const folded = new Set<string>();
   const layerRow = (g: FxGroup, gi: number, l: FxLayer, li: number): HTMLElement => {
     const impl = FX[l.type];
     const enable = h('input', { type: 'checkbox', checked: l.enabled, title: 'enable' });
     enable.addEventListener('change', () => { l.enabled = enable.checked; row.classList.toggle('off', !l.enabled); changed(0); });
-    const up = iconButton('up', 'Move up', () => { if (li > 0) moveLayer({ gi, li }, { gi, li: li - 1 }); }, { iconOnly: true, cls: 'icon' });
-    const down = iconButton('down', 'Move down', () => { if (li < g.layers.length - 1) moveLayer({ gi, li }, { gi, li: li + 2 }); }, { iconOnly: true, cls: 'icon' });
-    const del = iconButton('x', 'Remove effect', () => { g.layers.splice(li, 1); render(); changed(0); }, { iconOnly: true, cls: 'icon' });
+    const up = iconButton('up', 'Move up', () => { if (li > 0) moveLayer({ gi, li }, { gi, li: li - 1 }); }, { iconOnly: true, cls: 'icon quiet' });
+    const down = iconButton('down', 'Move down', () => { if (li < g.layers.length - 1) moveLayer({ gi, li }, { gi, li: li + 2 }); }, { iconOnly: true, cls: 'icon quiet' });
+    const del = iconButton('x', 'Remove effect', () => { g.layers.splice(li, 1); render(); changed(0); }, { iconOnly: true, cls: 'icon quiet' });
     const handle = h('span', { class: 'handle', draggable: true, title: 'drag to reorder' }, icon('grip', 14));
     handle.addEventListener('dragstart', (e) => { dragging = { gi, li }; (e as DragEvent).dataTransfer?.setData('text/plain', l.id); });
     const params = h('div', { class: 'fxparams' }, ...impl.def.params.map((p) => {
@@ -101,7 +109,7 @@ export function effectsPanel(): HTMLElement {
         cb.addEventListener('change', () => { l.params[p.key] = cb.checked ? 1 : 0; changed(0); });
         return h('label', { class: 'toggle' }, cb, ' ', p.label);
       }
-      const r = slider(p.label, { min: p.min, max: p.max, step: p.step, value: l.params[p.key] ?? p.default, onInput: (v) => { l.params[p.key] = v; changed(impl.def.slow ? 250 : 60); }, format: (v) => (p.step < 0.01 ? v.toFixed(3) : p.step < 1 ? v.toFixed(2) : v.toFixed(0)) });
+      const r = slider(p.label, { min: p.min, max: p.max, step: p.step, value: l.params[p.key] ?? p.default, def: p.default, onInput: (v) => { l.params[p.key] = v; changed(impl.def.slow ? 250 : 60); }, format: (v) => (p.step < 0.01 ? v.toFixed(3) : p.step < 1 ? v.toFixed(2) : v.toFixed(0)) });
       r.dataset.key = p.key;
       if (p.hint) r.title = p.hint;
       return r;
@@ -125,8 +133,13 @@ export function effectsPanel(): HTMLElement {
         Z('x', 'Across', 0.01, -0.5, 1.5, (v) => Math.round(v * 100) + '%'), Z('y', 'Up', 5, -300, 1000, (v) => v.toFixed(0)),
         h('button', { type: 'button', class: 'chip', 'data-testid': 'zone-remove', onClick: () => { delete l.zone; if (zoneLayer() === null) editZone(null); render(); changed(0); } }, 'Use on the whole letter'));
     }
-    const row = h('div', { class: 'fxlayer' + (l.enabled ? '' : ' off') + ' stage-' + impl.def.stage, 'data-type': l.type, 'data-layer': l.id },
-      h('div', { class: 'fxrow' }, handle, enable, h('span', { class: 'fxname', title: impl.def.hint }, impl.def.label), h('span', { class: 'stage' }, STAGE_LABEL[impl.def.category ?? impl.def.stage]),
+    const name = h('button', { type: 'button', class: 'fxname', title: `${impl.def.hint ?? impl.def.label}. Click to fold.`, 'aria-expanded': String(!folded.has(l.id)), 'data-testid': 'fx-fold', onClick: () => {
+      const shut = !folded.has(l.id);
+      if (shut) folded.add(l.id); else folded.delete(l.id);
+      row.classList.toggle('folded', shut); name.setAttribute('aria-expanded', String(!shut)); syncFold();
+    } }, impl.def.label);
+    const row = h('div', { class: 'fxlayer' + (l.enabled ? '' : ' off') + (folded.has(l.id) ? ' folded' : '') + ' stage-' + impl.def.stage, 'data-type': l.type, 'data-layer': l.id },
+      h('div', { class: 'fxrow' }, handle, enable, name, h('span', { class: 'stage' }, STAGE_LABEL[impl.def.category ?? impl.def.stage]),
         impl.def.crisp ? h('span', { class: 'tag crisp', title: 'keeps corners sharp' }, 'crisp') : null,
         impl.def.slow ? h('span', { class: 'tag' }, 'slow') : null,
         impl.def.variable ? h('span', { class: 'tag var', title: 'can be a variable-font axis' }, 'VF') : null,
@@ -151,7 +164,7 @@ export function effectsPanel(): HTMLElement {
 
   // preset dropdown
   const presetSel = h('select', { id: 'preset', 'aria-label': 'Preset' }, h('option', { value: '' }, 'Preset…'), ...Object.keys(PRESETS).map((n) => h('option', { value: n }, n)));
-  presetSel.addEventListener('change', () => { if (!presetSel.value) return; store.project.fx = PRESETS[presetSel.value](store.project.fx.seed); render(); changed(0); });
+  presetSel.addEventListener('change', () => { if (!presetSel.value) return; applyPreset(presetSel.value); });
   store.subscribe((ev) => { if (ev === 'fx') presetSel.value = ''; });
 
   const seedInput = h('input', { type: 'number', value: store.project.fx.seed, min: 0, step: 1, class: 'seed', 'aria-label': 'Seed' });
@@ -173,6 +186,7 @@ export function effectsPanel(): HTMLElement {
     backBtn.style.display = '';
     render(); changed(0);
   }, { title: 'Throw the dice: 2 to 4 random effects with random settings. Back undoes it.', testid: 'btn-randomize' });
+  const clearBtn = iconButton('reset', 'Clear effects', () => { store.project.fx = newStack(store.project.fx.seed); render(); changed(0); });
   const addGroupBtn = iconButton('layers', 'Add a set', () => { store.project.fx.groups.push(newGroup('subtract')); render(); changed(0); toast('New set: starts from the original letter and is cut from the result. Change “cut from” to combine differently.'); }, { testid: 'btn-add-group' });
 
   // two-axis drag pad
@@ -217,18 +231,26 @@ export function effectsPanel(): HTMLElement {
   };
   renderColor();
   store.subscribe((ev) => { if (ev === 'project:loaded' || ev === 'fx:external') renderColor(); });
+  const applyPreset = (n: string) => { store.project.fx = PRESETS[n](store.project.fx.seed); render(); changed(0); };
+  provideCommands(() => [
+    { group: 'Effects', label: 'Randomize effects', icon: 'sparkle', words: 'dice surprise', run: () => randomBtn.click() },
+    { group: 'Effects', label: 'Clear effects', icon: 'reset', words: 'remove none', run: () => clearBtn.click() },
+    { group: 'Effects', label: store.bypassFx ? 'Show the effects' : 'Show the original letters', icon: 'eye', words: 'bypass before after', run: () => bypass.click() },
+    ...Object.keys(PRESETS).map((n) => ({ group: 'Presets', label: n, icon: 'wand' as const, words: 'preset look', run: () => applyPreset(n) })),
+    ...FX_ORDER.map((t) => ({ group: 'Add an effect', label: FX[t].def.label, icon: 'plus' as const, words: `effect ${FX[t].def.hint ?? ''}`, run: () => { store.project.fx.groups[0].layers.push(newLayer(t)); render(); changed(0); } })),
+  ]);
   const panel = h('section', { class: 'panel effects' },
-    h('h2', {}, 'Effects', help('Effects run top to bottom on every letter. Reorder by dragging. Crisp effects keep corners sharp; textures go through a bitmap.')),
+    h('h2', {}, 'Effects', help('Effects run top to bottom on every letter. Reorder by dragging. Crisp effects keep corners sharp; textures go through a bitmap. Click an effect’s name to fold it. On a slider: drag anywhere, click the number to type one, double-click to reset.'), h('span', { class: 'spacer' }), foldAll),
     h('div', { class: 'row' }, presetSel, padBtn, h('label', { class: 'toggle', for: 'bypassfx' }, bypass, ' Show original', help('Preview and export the letters exactly as drawn or imported, ignoring every effect. Turns on by itself after a font import.'))),
     pad,
     styleSlider(),
     list,
-    h('div', { class: 'row' },
+    h('div', { class: 'row fxdice' },
       h('label', {}, 'Seed ', seedInput),
       iconButton('shuffle', 'Shuffle seed', () => { const s = Math.floor(Math.random() * 1e6); seedInput.value = String(s); store.project.fx.seed = s; changed(0); }, { title: 'Random effects get a new roll; same seed = same result' }),
-      iconButton('dice', 'Mutate', () => { mutateStack(store.project.fx); render(); changed(0); }, { cls: 'primary', title: 'Nudge every slider a little' }),
+      iconButton('dice', 'Mutate', () => { mutateStack(store.project.fx); render(); changed(0); }, { title: 'Nudge every slider a little' }),
       randomBtn, backBtn,
-      iconButton('reset', 'Clear effects', () => { store.project.fx = newStack(store.project.fx.seed); render(); changed(0); }),
+      clearBtn,
     ),
     colorBox,
     h('div', { class: 'row advrow' }, h('label', { class: 'toggle', for: 'fxadv' }, advToggle, ' Advanced: sets', help('Sets let one stack of effects be cut from, added to, or intersected with another. Most looks do not need them.')), addGroupBtn),

@@ -74,7 +74,7 @@ export function dragCorners(start: Vec, cur: Vec, opts: { square?: boolean; cent
 
 /** The app's accent colour (CSS `--accent`), with a fallback outside a styled document. */
 export function cssAccent(): string {
-  try { return getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#ffd166'; } catch { return '#ffd166'; }
+  try { return getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#8b8ffa'; } catch { return '#8b8ffa'; }
 }
 
 /** '#rgb' / '#rrggbb' → rgba(); other colour strings are returned unchanged. */
@@ -93,11 +93,11 @@ export const toFont = (c: Vec, v: View): Vec => [(c[0] - v.ox) / v.s, (v.oy - c[
 /** Small dark pill with light text, used for size / hint read-outs next to the cursor. */
 export function drawPill(ctx: CanvasRenderingContext2D, text: string, x: number, y: number): void {
   ctx.save();
-  ctx.font = '600 10px ui-monospace, monospace';
+  ctx.font = '600 10px \'Inter UI\', system-ui, sans-serif';
   const w = ctx.measureText(text).width + 10, hgt = 16;
   const maxX = (ctx.canvas.clientWidth || ctx.canvas.width) - w - 2;
   const px = Math.max(2, Math.min(maxX, x)), py = Math.max(2, y);
-  ctx.fillStyle = 'rgba(17,18,22,.88)';
+  ctx.fillStyle = 'rgba(23,24,27,.94)';
   ctx.beginPath();
   if (typeof (ctx as any).roundRect === 'function') (ctx as any).roundRect(px, py, w, hgt, 5); else ctx.rect(px, py, w, hgt);
   ctx.fill();
@@ -128,7 +128,7 @@ export class ShapeTool {
   private opts: ShapeToolOptions;
   private on = false;
   private drag: ShapeDrag | null = null;
-  private accent = '#ffd166';
+  private accent = '#8b8ffa';
 
   constructor(canvas: HTMLCanvasElement, getView: () => View, opts: ShapeToolOptions) {
     this.canvas = canvas;

@@ -18,7 +18,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('Check panel lists issues, a fix clears one, and a letter chip opens that letter', async ({ page }) => {
-  await page.locator('.chbtn[data-ch="l"]').click();
+  await page.locator('.cell[data-char="l"]').click();
   await drawStroke(page, [[0.3, 0.75], [0.3, 0.25]]);
   await expect(page.locator('.cell[data-char="l"]')).not.toHaveClass(/empty/);
   // the header badge appears once the build has been checked (unnamed font is a warning)
@@ -40,7 +40,7 @@ test('Check panel lists issues, a fix clears one, and a letter chip opens that l
 });
 
 test('UFO export downloads a zip with a .ufo folder and glif files', async ({ page }) => {
-  await page.locator('.chbtn[data-ch="l"]').click();
+  await page.locator('.cell[data-char="l"]').click();
   await drawStroke(page, [[0.3, 0.75], [0.3, 0.25]]);
   await expect.poll(() => page.locator('.status').textContent(), { timeout: 30000 }).toMatch(/built [1-9]\d* glyphs/);
   await page.locator('[data-testid=menu-export]').click();

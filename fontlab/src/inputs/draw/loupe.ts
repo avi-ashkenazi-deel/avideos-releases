@@ -48,7 +48,7 @@ export class Loupe {
     const ctx = this.el.getContext('2d');
     if (!ctx) return;
     const span = this.size / this.mag; // CSS pixels of the source shown in the loupe
-    ctx.fillStyle = '#0b0c10';
+    ctx.fillStyle = '#0f1011';
     ctx.fillRect(0, 0, px, px);
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(src, (this.at[0] - span / 2) * dpr, (this.at[1] - span / 2) * dpr, span * dpr, span * dpr, 0, 0, px, px);

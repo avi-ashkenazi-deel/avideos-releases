@@ -110,21 +110,21 @@ function pin(ctx: CanvasRenderingContext2D, x: number, y: number, label: string,
   ctx.fillStyle = 'rgba(0,0,0,.6)';
   ctx.beginPath(); ctx.arc(x, y, r + 1.5, 0, Math.PI * 2); ctx.fill();
   ctx.beginPath(); ctx.arc(x, y, r - 1, 0, Math.PI * 2);
-  ctx.fillStyle = style.fill ?? 'rgba(26,28,34,.92)';
+  ctx.fillStyle = style.fill ?? 'rgba(23,24,27,.92)';
   ctx.fill();
   ctx.setLineDash(style.dashed ? [3, 3] : []);
   ctx.strokeStyle = style.stroke; ctx.lineWidth = 2;
   ctx.stroke();
   ctx.setLineDash([]);
   ctx.fillStyle = style.text;
-  ctx.font = `700 ${label.length > 1 ? 9 : 11}px system-ui, sans-serif`;
+  ctx.font = `700 ${label.length > 1 ? 9 : 11}px 'Inter UI', system-ui, sans-serif`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(label, x, y + 0.5);
 }
 
 /** Numbered pins for one letter's notes: open ones filled with the accent, resolved ones hollow and grey. */
 export function drawNotePins(ctx: CanvasRenderingContext2D, view: View, notes: ReviewNote[], opts: NotePinOptions = {}): void {
-  const accent = opts.accent ?? '#ffd166';
+  const accent = opts.accent ?? '#8b8ffa';
   ctx.save();
   notes.forEach((n, i) => {
     const x = view.ox + n.x * view.s, y = view.oy - n.y * view.s;
@@ -169,28 +169,28 @@ function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number,
 export function drawNoteLabel(ctx: CanvasRenderingContext2D, view: View, note: ReviewNote, number: number, width: number, height: number): void {
   const px = view.ox + note.x * view.s, py = view.oy - note.y * view.s;
   ctx.save();
-  ctx.font = '12px system-ui, sans-serif';
+  ctx.font = '12px \'Inter UI\', system-ui, sans-serif';
   const maxW = Math.max(80, Math.min(220, width - 24));
   const lines = wrapText(ctx, note.text, maxW, 5);
   const head = `Note ${number}${note.done ? ' · resolved' : ''}${note.author ? ' · ' + note.author : ''}`;
-  ctx.font = '600 10px system-ui, sans-serif';
+  ctx.font = '600 10px \'Inter UI\', system-ui, sans-serif';
   const headW = ctx.measureText(head).width;
-  ctx.font = '12px system-ui, sans-serif';
+  ctx.font = '12px \'Inter UI\', system-ui, sans-serif';
   const w = Math.max(headW, ...lines.map((l) => ctx.measureText(l).width)) + 16;
   const hgt = 12 + 14 + lines.length * 15;
   let x = px + NOTE_PIN_RADIUS + 8, y = py - hgt / 2;
   if (x + w > width - 4) x = px - NOTE_PIN_RADIUS - 8 - w;
   x = Math.max(4, Math.min(width - w - 4, x));
   y = Math.max(4, Math.min(height - hgt - 4, y));
-  ctx.fillStyle = 'rgba(26,28,34,.96)';
+  ctx.fillStyle = 'rgba(23,24,27,.96)';
   ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 1;
   ctx.beginPath();
   if (typeof (ctx as any).roundRect === 'function') (ctx as any).roundRect(x, y, w, hgt, 7); else ctx.rect(x, y, w, hgt);
   ctx.fill(); ctx.stroke();
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = '#9aa0ad'; ctx.font = '600 10px system-ui, sans-serif';
+  ctx.fillStyle = '#9aa0ad'; ctx.font = '600 10px \'Inter UI\', system-ui, sans-serif';
   ctx.fillText(head, x + 8, y + 15);
-  ctx.fillStyle = note.done ? '#9aa0ad' : '#e9e9ee'; ctx.font = '12px system-ui, sans-serif';
+  ctx.fillStyle = note.done ? '#9aa0ad' : '#e9e9ee'; ctx.font = '12px \'Inter UI\', system-ui, sans-serif';
   lines.forEach((l, i) => ctx.fillText(l, x + 8, y + 32 + i * 15));
   ctx.restore();
 }

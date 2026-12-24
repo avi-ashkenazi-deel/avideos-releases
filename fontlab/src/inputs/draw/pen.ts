@@ -191,7 +191,7 @@ export class PenTool {
   private pointerId: number | null = null;
   /** the last pointer was a finger: larger hit areas */
   private touch = false;
-  private accent = '#ffd166';
+  private accent = '#8b8ffa';
   private prevCursor = '';
 
   constructor(canvas: HTMLCanvasElement, getView: () => View, opts: PenToolOptions) {
@@ -290,8 +290,8 @@ export class PenTool {
   private readAccent(): void {
     try {
       const v = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
-      this.accent = v || '#ffd166';
-    } catch { this.accent = '#ffd166'; }
+      this.accent = v || '#8b8ffa';
+    } catch { this.accent = '#8b8ffa'; }
   }
 
   private px(e: MouseEvent): Vec {

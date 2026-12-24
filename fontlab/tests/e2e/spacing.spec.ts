@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
 
 test('auto spacing, auto kerning and a hand-set pair reach the font', async ({ page }) => {
   // a whole alphabet to work with
-  await page.getByRole('button', { name: /Generate the rest/ }).click();
+  await page.locator('[data-testid=btn-generate]').click();
   await expect(page.locator('.cell:not(.empty)')).toHaveCount(62, { timeout: 60000 });
   await built(page);
   const width = (text: string, kern: 'normal' | 'none') => page.evaluate(([t, k]) => {

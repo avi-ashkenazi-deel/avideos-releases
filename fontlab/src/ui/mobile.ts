@@ -175,7 +175,7 @@ export function mountMobile(root: HTMLElement, parts: MobileParts, draw: DrawUi)
     active = mq.matches;
     document.documentElement.classList.toggle('phone', active);
     if (active) {
-      undock = [dock(draw.canvasWrap, stage), dock(draw.holdBanner, stage), dock(draw.toolStrip, tools)];
+      undock = [dock(draw.letterTools, parts.seeds), dock(draw.canvasWrap, stage), dock(draw.holdBanner, stage), dock(draw.toolStrip, tools)];
       stage.append(ctx, said); // stay above the canvas
     } else {
       closeSheet();

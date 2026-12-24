@@ -537,7 +537,7 @@ export class PointEditor {
   /** the last pointer was a finger: larger hit areas and markers */
   private touch = false;
   private hover: Hit | null = null;
-  private accent = '#ffd166';
+  private accent = '#8b8ffa';
   private lastEmitted: Glyph | null = null;
   private prevCursor = '';
 
@@ -684,8 +684,8 @@ export class PointEditor {
   private readAccent(): void {
     try {
       const v = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
-      this.accent = v || '#ffd166';
-    } catch { this.accent = '#ffd166'; }
+      this.accent = v || '#8b8ffa';
+    } catch { this.accent = '#8b8ffa'; }
   }
 
   private px(e: MouseEvent): Vec {

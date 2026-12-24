@@ -12,7 +12,8 @@ export function fitView(width: number, height: number, metrics: FontMetrics, pad
   let s = (height - pad * 2) / (top - bottom);
   if (advance !== undefined && width > pad * 2) s = Math.min(s, (width - pad * 2) / (advance + 80));
   const spare = height - pad * 2 - (top - bottom) * s;
-  return { ox: pad + 40 * s, oy: pad + spare / 2 + top * s, s };
+  // the letter sits in the middle, however wide the canvas is
+  return { ox: advance === undefined ? pad + 40 * s : (width - advance * s) / 2, oy: pad + spare / 2 + top * s, s };
 }
 
 export function contourPath(contours: Contour[], v: View): Path2D {
@@ -48,41 +49,35 @@ export function drawStrokeRaw(ctx: CanvasRenderingContext2D, s: Stroke, v: View,
   }
 }
 
+/** the interface font, for text drawn on a canvas */
+export const UI_FONT = "'Inter UI', system-ui, sans-serif";
+
 export function drawGuides(ctx: CanvasRenderingContext2D, v: View, m: FontMetrics, advance: number, width: number, opts: { values?: boolean } = {}): void {
-  const line = (y: number, color: string, label: string) => {
-    const cy = v.oy - y * v.s;
-    ctx.strokeStyle = color; ctx.lineWidth = 1; ctx.setLineDash(y === 0 ? [] : [4, 4]);
+  const label = 'rgba(255,255,255,.42)';
+  const line = (y: number, name: string) => {
+    const cy = v.oy - y * v.s, base = y === 0;
+    ctx.strokeStyle = base ? 'rgba(255,255,255,.3)' : 'rgba(255,255,255,.12)'; ctx.lineWidth = 1; ctx.setLineDash(base ? [] : [3, 4]);
     ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(width, cy); ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = color; ctx.font = '10px ui-monospace, monospace'; ctx.fillText(label, 4, cy - 3);
-    if (opts.values) valuePill(ctx, String(Math.round(y)), width - 6, cy, color);
+    ctx.fillStyle = label; ctx.font = `500 10px ${UI_FONT}`; ctx.fillText(name, 10, cy - 5);
+    if (opts.values) { const t = String(Math.round(y)); ctx.fillText(t, width - 10 - ctx.measureText(t).width, cy - 5); }
   };
-  line(m.ascender, 'rgba(120,120,255,.5)', 'ascender');
-  line(m.capHeight, 'rgba(255,140,0,.6)', 'cap');
-  line(m.xHeight, 'rgba(0,180,120,.6)', 'x-height');
-  line(0, 'rgba(255,255,255,.55)', 'baseline');
-  line(m.descender, 'rgba(255,80,120,.5)', 'descender');
+  line(m.ascender, 'Ascender');
+  line(m.capHeight, 'Cap height');
+  line(m.xHeight, 'x-height');
+  line(0, 'Baseline');
+  line(m.descender, 'Descender');
   // sidebearings
-  ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.setLineDash([2, 4]);
+  ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.setLineDash([3, 4]);
   for (const x of [0, advance]) { const cx = v.ox + x * v.s; ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, ctx.canvas.height); ctx.stroke(); }
   ctx.setLineDash([]);
   if (opts.values) {
     // advance width, centred between the sidebearing lines just under the descender
     const y = v.oy - m.descender * v.s + 14, x0 = v.ox, x1 = v.ox + advance * v.s;
-    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.font = '10px ui-monospace, monospace';
-    const t = `width ${Math.round(advance)}`; ctx.fillText(t, (x0 + x1) / 2 - ctx.measureText(t).width / 2, y - 3);
+    ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
+    ctx.fillStyle = label;
+    const t = `Width ${Math.round(advance)}`; ctx.fillText(t, (x0 + x1) / 2 - ctx.measureText(t).width / 2, y - 4);
   }
-}
-
-/** Right-aligned value label in a small rounded pill (inspector metrics). */
-function valuePill(ctx: CanvasRenderingContext2D, text: string, right: number, cy: number, color: string): void {
-  ctx.font = '600 10px ui-monospace, monospace';
-  const w = ctx.measureText(text).width + 10, hgt = 15;
-  const x = right - w, y = cy - hgt / 2;
-  ctx.fillStyle = color;
-  ctx.beginPath(); (ctx as any).roundRect ? (ctx as any).roundRect(x, y, w, hgt, 7) : ctx.rect(x, y, w, hgt); ctx.fill();
-  ctx.fillStyle = '#111'; ctx.fillText(text, x + 5, cy + 3.5);
 }
 
 /** Render contours to a small thumbnail canvas (used by the glyph grid). */
