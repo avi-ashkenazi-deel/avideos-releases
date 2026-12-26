@@ -1,4 +1,5 @@
 import * as ai from "./ai.js";
+import * as make from "./create.js";
 
 const COLORS = {red:"#d84a4a", orange:"#e08a3c", yellow:"#e0c53c", green:"#57a45e", cyan:"#4fb8c4", blue:"#5479d6", purple:"#8b5fc9", pink:"#d668a8", black:"#0a0a0a", white:"#f2f2f2", gray:"#8a8a8a"};
 const $ = id => document.getElementById(id);
@@ -124,7 +125,7 @@ function draw(waiting) {
   const b = st.view === "board" && board(st.board), name = st.like ? `Similar to ${byFile.get(st.like)?.title || "this"}` : b ? b.name : st.view === "favorites" ? "Favorites" : st.coll ? label(st.coll) : "Library";
   $("title").innerHTML = `${esc(name)} <span>${shown.length.toLocaleString()}</span>`;
   const q = $("q").value.trim();
-  $("titleActs").innerHTML = ((q || filtered() || st.like) ? `<button class="link" data-t="reset">Clear</button>` : "") + ((q || filtered()) && st.view === "library" ? `<button class="link" data-t="save">Save as smart folder</button>` : "") + (b ? `<button class="link" data-t="delboard">Delete ${b.type === "smart" ? "smart folder" : "board"}</button>` : "");
+  $("titleActs").innerHTML = ((q || filtered() || st.like) ? `<button class="link" data-t="reset">Clear</button>` : "") + ((q || filtered()) && st.view === "library" ? `<button class="link" data-t="save">Save as smart folder</button>` : "") + ((b || st.view === "favorites") && shown.length ? `<button class="link" data-t="create">Create from this board</button><button class="link" data-t="sheet">Save as moodboard</button>` : "") + (b ? `<button class="link" data-t="delboard">Delete ${b.type === "smart" ? "smart folder" : "board"}</button>` : "");
   $("grid").innerHTML = ""; drawn = 0; target = null;
   if (!shown.length) {
     $("grid").innerHTML = `<p class="empty">${waiting ? "Looking through the pictures…" : st.view === "favorites" ? "No favorites yet. Press the heart on any item, or F while pointing at it." : b && !filtered() && !q ? "This board is empty. Press ＋ on any item to add it here." : "Nothing matches. Try fewer filters or describe it differently."}</p>`; $("more").hidden = true; return;
@@ -149,6 +150,7 @@ function more() {
 }
 new IntersectionObserver(e => { if (e[0].isIntersecting && drawn < shown.length && !["inbox", "dupes"].includes(st.view)) { more(); requestAnimationFrame(() => $("more").getBoundingClientRect().top < innerHeight + 1200 && drawn < shown.length && more()); } }, {rootMargin: "1400px"}).observe($("more"));
 $("more").style.height = "1px";
+$("grid").addEventListener("load", e => { const ph = e.target.closest?.("figure[data-f]") && e.target.closest(".ph"), i = e.target; if (ph && i.tagName === "IMG" && !ai.meta.has(i.closest("figure").dataset.f)) ph.style.aspectRatio = Math.max(i.naturalWidth / i.naturalHeight, 1 / 1.7); }, true);
 const repaint = f => document.querySelectorAll(`figure[data-f="${CSS.escape(f)}"]`).forEach(x => x.outerHTML = card(byFile.get(f)));
 
 const dec = {};
@@ -190,6 +192,12 @@ const asTag = s => s.trim().toLowerCase().replace(/\s+/g, "-").replace(/,/g, "")
 $("bulkTag").onkeydown = async e => { const t = asTag(e.target.value); if (e.key === "Enter" && t && await edit([...sel], {add_tags: [t]})) { e.target.value = ""; toast(`Tagged ${sel.size} items “${t}”.`); tagRow(); } };
 $("bulkStars").onclick = async e => { const n = +e.target.dataset.n; if (n && await edit([...sel], {rating: n})) toast(`Rated ${sel.size} items ${n} star${n > 1 ? "s" : ""}.`); };
 
+/* ---------- create ---------- */
+const ref = i => ({file: i.file, title: i.title, tags: i.list, notes: i.notes, rating: i.rating, thumb: ai.meta.get(i.file)?.thumb, light: ai.meta.get(i.file)?.light});
+const boardName = () => st.view === "board" ? board(st.board).name : "Favorites";
+make.init({api, esc, url, toast, isHex, isVideo: isVid, changed: async () => { await load(); chrome(); }});
+$("lbCreate").onclick = () => { const i = cur; $("lb").close(); make.open([i, ...ai.similar(i.file, 8).map(f => byFile.get(f)).filter(Boolean)].map(ref).map((r, n) => ({...r, rating: n ? 0 : 6})), i.title, 1); };
+
 /* ---------- item view ---------- */
 let cur = null, tags = [];
 const lbFav = () => { const on = favSet.has(cur.file); $("lbFav").textContent = on ? "♥" : "♡"; $("lbFav").classList.toggle("on", on); $("lbFav").setAttribute("aria-pressed", on); };
@@ -203,6 +211,7 @@ function open(f) {
   $("lbSrc").hidden = !link(it.page_url); $("lbSrc").href = link(it.page_url) || "#";
   const sim = ai.similar(f, 9); $("lbMore").hidden = !sim.length;
   $("lbAlike").innerHTML = sim.filter(x => byFile.has(x)).map(x => `<button data-f="${esc(x)}" aria-label="${esc(byFile.get(x).title)}">${media(x)}</button>`).join("");
+  $("lbFrom").hidden = true; if (it.collection === "creations") api("/api/create/origin?file=" + encodeURIComponent(f)).then(o => { if (cur !== it || !o.prompt) return; $("lbFrom").hidden = false; $("lbPrompt").textContent = o.prompt; $("lbFromList").innerHTML = o.made_from.filter(x => byFile.has(x)).map(x => `<button data-f="${esc(x)}" aria-label="${esc(byFile.get(x).title)}">${media(x)}</button>`).join(""); });
   if (!$("lb").open) { $("lb").showModal(); $("lbStage").focus(); }
 }
 async function save() {   // edits save themselves
@@ -218,7 +227,7 @@ $("lbStars").onclick = e => e.target.dataset.n && rate(+e.target.dataset.n);
 const step = d => { const i = shown.indexOf(cur); open(shown[(Math.max(i, 0) + d + shown.length) % shown.length].file); };
 $("lbPrev").onclick = () => step(-1); $("lbNext").onclick = () => step(1); $("lbClose").onclick = () => $("lb").close(); $("lbFav").onclick = () => favorite(cur.file); $("lbBoard").onclick = () => toBoard([cur.file]);
 $("lbMore").onclick = () => { $("lb").close(); $("q").value = ""; go({view: "library", like: cur.file, color: null, stars: 0}); };
-$("lbAlike").onclick = e => { const b = e.target.closest("[data-f]"); if (b) open(b.dataset.f); };
+$("lbFromList").onclick = $("lbAlike").onclick = e => { const b = e.target.closest("[data-f]"); if (b) open(b.dataset.f); };
 $("lb").addEventListener("close", () => { $("lbStage").innerHTML = ""; }); $("lb").onclick = e => e.target === $("lb") && $("lb").close();
 
 /* ---------- events ---------- */
@@ -234,6 +243,7 @@ let lastW = innerWidth; addEventListener("resize", () => { if (innerWidth === la
 $("titleActs").onclick = async e => {
   const t = e.target.dataset.t; if (!t) return;
   if (t === "reset") { $("q").value = ""; Object.assign(st, {color: null, decade: "", stars: 0, tags: [], like: null}); refresh(); }
+  if (t === "create") make.open(shown.map(ref), boardName()); if (t === "sheet") { e.target.textContent = "Saving…"; await make.moodboard(shown.map(ref), boardName()); e.target.textContent = "Save as moodboard"; }
   if (t === "delboard") { const b = board(st.board); if (confirm(`Delete “${b.name}”? The items stay in your library.`)) { boards = (await api("/api/boards/delete", {board: b.id})).boards; go({view: "library"}); } }
   if (t === "save") { const q = $("q").value.trim(), f = filters(), c = await pick("Save as a smart folder", {label: "Name", value: [f.color, q, ...f.tags, f.decade && f.decade !== "none" ? f.decade + "s" : "", f.collection && label(f.collection)].filter(Boolean).join(" "), action: "Save"}); if (!c?.name) return;
     const b = await api("/api/boards/create", {name: c.name, query: {q, ...f}}); boards = (await api("/api/boards")).boards; $("q").value = ""; go({view: "board", board: b.id, color: null, stars: 0}); toast("Saved. It fills itself as new items arrive."); }
@@ -254,13 +264,13 @@ $("grid").onclick = async e => {
 $("grid").addEventListener("pointerover", e => { const fig = e.target.closest("figure[data-f]"); if (!fig || fig.dataset.f === hover) return; stopPreview(); hover = fig.dataset.f;
   if (isVid(hover)) { const v = document.createElement("video"); Object.assign(v, {src: url(hover), muted: true, loop: true, playsInline: true, className: "pv"}); v.onplaying = () => v.style.opacity = 1; v.style.opacity = 0; fig.querySelector(".ph").append(v); v.play().catch(() => {}); } });
 const stopPreview = () => { document.querySelectorAll("video.pv").forEach(v => { v.pause(); v.removeAttribute("src"); v.remove(); }); hover = null; }; $("grid").addEventListener("pointerleave", stopPreview);
-$("bulk").onclick = e => { const a = e.target.dataset.bulk; if (a === "board") toBoard([...sel]); if (a === "all") { shown.forEach(i => sel.add(i.file)); document.querySelectorAll("figure[data-f]").forEach(x => repaint(x.dataset.f)); bulkBar(); } if (a === "clear") clearSel(); };
+$("bulk").onclick = e => { const a = e.target.dataset.bulk; if (a === "create") make.open([...sel].map(f => ref(byFile.get(f))), sel.size === 1 ? byFile.get([...sel][0]).title : `${sel.size} items`); if (a === "board") toBoard([...sel]); if (a === "all") { shown.forEach(i => sel.add(i.file)); document.querySelectorAll("figure[data-f]").forEach(x => repaint(x.dataset.f)); bulkBar(); } if (a === "clear") clearSel(); };
 const clearSel = () => { const o = [...sel]; sel.clear(); o.forEach(repaint); bulkBar(); };
 // After a mouse click, let go of the button so Space acts on the item under the pointer, not on the button again.
 document.addEventListener("click", e => { const el = document.activeElement; if (e.detail && el?.tagName === "BUTTON" && !el.closest("dialog")) el.blur(); });
 document.addEventListener("keydown", e => {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); $("q").focus(); return $("q").select(); }
-  const el = document.activeElement; if (/INPUT|TEXTAREA|SELECT/.test(el.tagName) || $("pick").open || $("addDlg").open || e.metaKey || e.ctrlKey) return;
+  const el = document.activeElement; if (/INPUT|TEXTAREA|SELECT/.test(el.tagName) || $("pick").open || $("addDlg").open || $("mk").open || e.metaKey || e.ctrlKey) return;
   if ($("lb").open) { if (e.key === "ArrowLeft") step(-1); else if (e.key === "ArrowRight") step(1); else if (/^[1-5]$/.test(e.key)) rate(+e.key); else if (e.key === "f") favorite(cur.file); else if (e.code === "Space" && el.tagName !== "BUTTON" && el.tagName !== "VIDEO") { e.preventDefault(); $("lb").close(); } return; }
   const f = el.dataset?.f || hover; if (e.key === "Escape" && sel.size) return clearSel(); if (!f || !byFile.has(f) || el.tagName === "BUTTON") return;
   if (e.code === "Space" || e.key === "Enter") { e.preventDefault(); open(f); } else if (e.key === "f") favorite(f); else if (/^[1-5]$/.test(e.key)) edit([f], {rating: +e.key}); else if (e.key === "x") select(f);

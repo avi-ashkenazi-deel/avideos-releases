@@ -31,6 +31,19 @@ toolbar popup picks the collection and tags. The app must be running.
 - **Sync** downloads what's new and merges your edits. If the GitHub repo is public it
   keeps your own changes on this machine and asks before uploading them.
 
+**Create from what you like**
+
+1. Put things on a board, select a few, or open one item.
+2. Press **Create from this board**, **Create from these** or **Make something like this**.
+3. Say what you're making, switch references on or off, and choose what to take from them.
+4. Results appear in the panel and in the Inbox. Keep the good ones, or press **Build on this** to refine.
+
+It works with Nano Banana 3 (Google) and GPT Image 2.6 (OpenAI) using your own API key, billed by
+them. Keys are stored in `~/.config/design-vault/keys.json`, never in the repo. Only the switched-on
+pictures and your brief are sent. For Midjourney or anything else, open "Exact instructions, or use
+another tool" to copy the brief and save the moodboard as one picture. Kept pieces go to
+`collections/creations` with their prompt and references.
+
 After adding items by hand or by script, refresh the picture search (only new files are processed):
 
 ```bash
@@ -88,7 +101,7 @@ design-vault/
 ├── BRIEFS.md                 # open requests — what to hunt next
 ├── _inbox/                   # staged candidates awaiting your review
 │   └── <collection>/<batch>/ # one hunt = one batch (images + items.json)
-├── app/                      # the local app (serve.py, sync.py, index.html, app.js, ai.js)
+├── app/                      # the local app (serve.py, sync.py, index.html, app.js, ai.js, create.*)
 ├── index/                    # picture search + small previews (made by scripts/index.py)
 ├── collections/              # the approved, permanent library
 │   ├── logos/
@@ -124,6 +137,9 @@ Tools: `recommend(brief)` (start here — exemplars + palette lean + composition
 `find_similar(file)`, `get_filters()`, `list_boards()` / `get_board(name)`, and
 `annotate(file, notes)` — the one write tool, so an agent with vision can leave a
 DESIGN.md-style note on an item and the hive gets smarter with use.
+
+Ask it to design from a board: *"Use my Swiss night board to design a pricing page."* The
+`create_brief` tool gives it the direction and the pictures to look at.
 
 ## Tagging & years
 

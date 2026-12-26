@@ -15,11 +15,15 @@ Claude Desktop / Cursor (mcp.json):
 import json
 import re
 import sqlite3
+import sys
 from pathlib import Path
 
 from mcp.server.mcpserver import Image, MCPServer
 
 VAULT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(VAULT / "app"))
+import create  # noqa: E402  (the app's brief writer, so both give the same direction)
+
 DB = VAULT / "vault.db"
 COLORS = ["red", "orange", "yellow", "green", "cyan", "blue", "purple", "pink",
           "black", "white", "gray"]
@@ -27,7 +31,7 @@ COLORS = ["red", "orange", "yellow", "green", "cyan", "blue", "purple", "pink",
 GUIDANCE = (
     "Design Vault is a curated human-picked reference library (logos, posters, currency, "
     "passports, interface design, motion clips, album covers, design candy shared by a "
-    "design team). Every item has provenance (source URL, sharer, year) and dominant-color "
+    "design team). Every item has provenance (source URL, year) and dominant-color "
     "tags. Start with search() or recommend(brief); get_item() returns the actual image so "
     "you can look at it. Use references for composition, type, color and motion decisions — "
     "never copy a reference verbatim; these are other people's work."
@@ -152,7 +156,7 @@ def recommend(brief: str, limit: int = 8) -> dict:
 
 @server.tool()
 def find_similar(file: str, limit: int = 10) -> list[dict]:
-    """Items sharing the most tags (colors, topics, sharer) with a given item — cheap visual/semantic neighbours."""
+    """Items sharing the most tags (colors, topics) with a given item — cheap visual/semantic neighbours."""
     r = rows("SELECT * FROM items WHERE file = ?", (file,))
     if not r:
         return []
@@ -165,24 +169,62 @@ def find_similar(file: str, limit: int = 10) -> list[dict]:
     return [s for _, s in sorted(scored, key=lambda x: -x[0])[:limit]]
 
 
+def boards():
+    b = VAULT / "boards.json"
+    return json.loads(b.read_text())["boards"] if b.exists() else []
+
+
+def on_board(board):
+    """Full rows for a board; smart folders are worked out from their saved search."""
+    if board.get("type") != "smart":
+        return [r for ref in board["items"] for r in rows("SELECT * FROM items WHERE file = ?", (ref["file"],))]
+    q, out = board.get("query", {}), []
+    words = re.findall(r"[a-z0-9]+", (q.get("q") or "").lower())
+    need = set(q.get("tags") or []) | ({q["color"]} if q.get("color") else set())
+    for r in rows("SELECT * FROM items"):
+        tags = set((r["tags"] or "").split(","))
+        text = " ".join(str(r[k] or "") for k in ("title", "tags", "artist", "collection", "year", "notes")).lower()
+        decade = str(r["year"] // 10 * 10) if r["year"] else "none"
+        if (need <= tags and (not q.get("collection") or r["collection"] == q["collection"])
+                and (r["rating"] or 0) >= (q.get("minRating") or 0) and (not q.get("decade") or decade == q["decade"])
+                and all(re.search(rf"\b{re.escape(w)}", text) for w in words)):
+            out.append(r)
+    return out
+
+
+def find_board(name):
+    return next((b for b in boards() if b["id"] == name or b["name"].lower() == name.lower()), None)
+
+
 @server.tool()
 def list_boards() -> list[dict]:
-    """Curated boards (Pinterest-style sets) with their item counts."""
-    b = VAULT / "boards.json"
-    data = json.loads(b.read_text()) if b.exists() else {"boards": []}
-    return [{"id": x["id"], "name": x["name"], "items": len(x["items"])} for x in data["boards"]]
+    """Curated boards and smart folders (Pinterest-style sets) with their item counts."""
+    return [{"id": b["id"], "name": b["name"], "items": len(on_board(b))} for b in boards()]
 
 
 @server.tool()
 def get_board(name: str) -> list[dict]:
-    """Items on a board, by board name or id."""
-    b = VAULT / "boards.json"
-    data = json.loads(b.read_text()) if b.exists() else {"boards": []}
-    for board in data["boards"]:
-        if board["id"] == name or board["name"].lower() == name.lower():
-            return [slim(r) for ref in board["items"]
-                    for r in rows("SELECT * FROM items WHERE file = ?", (ref["file"],))]
-    return []
+    """Items on a board or smart folder, by name or id."""
+    b = find_board(name)
+    return [slim(r) for r in on_board(b)] if b else []
+
+
+@server.tool()
+def create_brief(board: str, make: str, kind: str = "Something else", limit: int = 6) -> list:
+    """Start here when asked to design something "like" a board: returns written direction plus the
+    board's pictures to look at. Then design it in code, Figma or an image tool.
+    kind: Poster, App screen, Website, Logo, Album cover, Illustration, Social post, Card or banknote,
+    Pattern, or Something else."""
+    b = find_board(board)
+    if not b:
+        return [f"No board called {board}. Boards: " + ", ".join(x["name"] for x in boards())]
+    refs = sorted(on_board(b), key=lambda r: -(r["rating"] or 0))[:max(1, min(limit, 10))]
+    if not refs:
+        return [f"The board {b['name']} is empty."]
+    out = [create.brief(make, kind, refs=refs)]
+    for r in refs:
+        out += [f"{r['title']} ({r['file']})", *get_item(r["file"])[1:]]
+    return out
 
 
 @server.tool()

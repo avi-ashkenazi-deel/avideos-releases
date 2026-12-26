@@ -24,6 +24,7 @@ import urllib.parse
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import create
 import sync
 
 VAULT = Path(__file__).resolve().parent.parent
@@ -273,7 +274,10 @@ class Handler(SimpleHTTPRequestHandler):
         params = urllib.parse.parse_qs(query)
         if path == "/api/similar":
             return self.send_json(similar(params.get("file", [""])[0]))
+        if path == "/api/create/origin":
+            return self.send_json(create.origin_of(VAULT, params.get("file", [""])[0]))
         route = {
+            "/api/create/options": create.options,
             "/api/library": library, "/api/boards": load_boards,
             "/api/inbox": inbox, "/api/collections": collections, "/api/duplicates": duplicates,
             "/api/ping": lambda: {"ok": True, "app": "design-vault", "version": 2},
@@ -424,6 +428,23 @@ class Handler(SimpleHTTPRequestHandler):
             save_boards(data)
             return self.send_json(data)
 
+        if self.path.startswith("/api/create"):
+            try:
+                if self.path == "/api/create/brief":
+                    return self.send_json({"ok": True, "brief": create.brief(
+                        body.get("make", ""), body.get("kind", ""), body.get("borrow", []), body.get("refs", []))})
+                if self.path == "/api/create/key":
+                    create.save_key(body.get("engine", ""), body.get("key", ""))
+                    return self.send_json({"ok": True, "options": create.options()})
+                if self.path == "/api/create":
+                    made = create.create(VAULT, body.get("engine", ""), body.get("prompt", ""),
+                                         [("image/jpeg", b) for b in body.get("images", [])],
+                                         body.get("shape", "1:1"), body.get("count", 2), bool(body.get("final")),
+                                         body.get("make", ""), body.get("kind", ""), body.get("made_from", []))
+                    return self.send_json({"ok": True, **made})
+            except create.CreateError as e:
+                return self.send_json({"ok": False, "log": str(e)})
+
         if self.path == "/api/sync":
             return self.send_json(sync.sync(VAULT, confirm_public=bool(body.get("confirm_public"))))
 
@@ -432,7 +453,7 @@ class Handler(SimpleHTTPRequestHandler):
 
 def restart_when_updated():
     """Sync can bring in a new version of this file; pick it up without anyone quitting the app."""
-    watched = [Path(__file__), Path(sync.__file__)]
+    watched = [Path(__file__), Path(sync.__file__), Path(create.__file__)]
     stamp = lambda: [p.stat().st_mtime for p in watched if p.exists()]
     first = stamp()
     while True:

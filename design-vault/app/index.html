@@ -47,6 +47,7 @@
 <div id="bulk" hidden>
   <strong id="bulkN"></strong>
   <input id="bulkTag" placeholder="add a tag, press Enter" aria-label="Add tag to selection">
+  <button class="btn primary" data-bulk="create">Create from these</button>
   <button class="btn" data-bulk="board">Add to board</button>
   <span class="stars" id="bulkStars" aria-label="Rate selection"></span>
   <button class="btn" data-bulk="all">Select all shown</button>
@@ -65,7 +66,8 @@
       <label>Year <input id="lbYear" inputmode="numeric" placeholder="unknown"></label>
       <label>Tags <span class="tags" id="lbTags"></span><input id="lbTagAdd" list="tagList" placeholder="add a tag, press Enter"></label>
       <label>Notes <textarea id="lbNotes" placeholder="What makes this work?"></textarea></label>
-      <div class="row"><button class="btn" id="lbBoard">Add to board</button><a class="btn" id="lbSrc" target="_blank" rel="noopener noreferrer">Source</a><button class="btn" id="lbClose">Close</button></div>
+      <div class="row"><button class="btn primary" id="lbCreate">Make something like this</button><button class="btn" id="lbBoard">Add to board</button><a class="btn" id="lbSrc" target="_blank" rel="noopener noreferrer">Source</a><button class="btn" id="lbClose">Close</button></div>
+      <div id="lbFrom" hidden><div class="simhead"><span>Made from</span></div><div class="alike" id="lbFromList"></div><details><summary>Instructions used</summary><p id="lbPrompt"></p></details></div>
       <div class="simhead"><span>Similar</span><button class="link" id="lbMore">See more like this</button></div>
       <div class="alike" id="lbAlike"></div>
     </div>
@@ -80,6 +82,30 @@
   <div class="two"><label>Collection <select id="addColl"></select></label><label>Tags <input id="addTags" placeholder="motion, fintech"></label></div>
   <div class="end"><button class="btn" value="cancel" formnovalidate>Cancel</button><button class="btn primary" id="addGo" value="go">Add</button></div>
 </form></dialog>
+
+<dialog id="mk" aria-labelledby="mkTitle">
+  <div class="mkhead"><h2 id="mkTitle"></h2><button class="btn" id="mkClose">Close</button></div>
+  <div class="mkbody">
+    <section>
+      <div class="simhead"><span>References</span><span class="dim" id="mkRefN"></span></div>
+      <div id="mkRefs"></div>
+    </section>
+    <section class="mkform">
+      <label>What are you making? <textarea id="mkWhat" rows="3" placeholder="A poster for a jazz night in Lisbon, one trumpet, lots of empty space"></textarea></label>
+      <div class="three"><label>Kind <select id="mkKind"></select></label><label>Shape <select id="mkShape"></select></label><label>How many <select id="mkCount"><option>1</option><option>2</option><option>3</option><option>4</option></select></label></div>
+      <div><span class="dim">Take from the references</span><div class="tags" id="mkBorrow"></div></div>
+      <div class="two"><label>Engine <select id="mkEngine"></select></label><label>Quality <select id="mkFinal"><option value="0">Draft, faster and cheaper</option><option value="1">Final, larger</option></select></label></div>
+      <div id="mkKeyBox"><label><span id="mkKeyLabel"></span> <input id="mkKey" type="password" autocomplete="off" spellcheck="false"></label><div class="row"><button class="btn" id="mkKeySave">Save key</button><a class="link" id="mkGet" target="_blank" rel="noopener noreferrer"></a></div><p>It stays on this computer, outside your GitHub repo.</p></div>
+      <div class="row"><button class="btn primary" id="mkGo"></button><span class="dim" id="mkNote"></span></div>
+      <p id="mkErr" role="alert" hidden></p>
+      <details><summary>Exact instructions, or use another tool</summary>
+        <textarea id="mkBrief" rows="9" aria-label="Instructions sent to the engine"></textarea>
+        <div class="row"><button class="btn" id="mkCopy">Copy instructions</button><button class="btn" id="mkSheet">Save moodboard picture</button><button class="link" id="mkReset" hidden>Undo my edits</button><button class="link" id="mkForget" hidden></button></div>
+      </details>
+    </section>
+  </div>
+  <section id="mkOutWrap" hidden><div class="simhead"><span>Results</span><span class="dim">Everything here is also waiting in your Inbox</span></div><div id="mkOut"></div></section>
+</dialog>
 
 <dialog id="pick"><form method="dialog" id="pickForm">
   <h2 id="pickTitle"></h2><div id="pickList"></div>
