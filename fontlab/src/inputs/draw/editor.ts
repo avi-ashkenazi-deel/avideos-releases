@@ -9,6 +9,7 @@
  * Coordinates: the model works in font units (y up). Hit testing takes
  * canvas pixels plus a `View` (font (x,y) → canvas (ox + x*s, oy − y*s)).
  */
+import { ink, halo } from '../../ui/theme';
 import type { Glyph, Stroke, StrokePoint, CurveContour, Vec } from '../../core/glyph';
 import { cloneGlyph } from '../../core/glyph';
 import { clamp, dist } from '../../core/geometry';
@@ -714,7 +715,7 @@ export class PointEditor {
     const view = this.getView();
     const w = this.canvas.clientWidth || this.canvas.width, h = this.canvas.clientHeight || this.canvas.height;
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = 'rgba(255,255,255,.92)';
+    ctx.fillStyle = ink(.92);
     ctx.beginPath();
     for (const c of glyphToContours(this.model.getGlyph())) {
       c.points.forEach((p, i) => { const [x, y] = toCanvas(p, view); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
@@ -917,7 +918,7 @@ export class PointEditor {
     }
     if (g.kind === 'stroke') {
       // centrelines
-      ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1; ctx.lineJoin = 'round';
+      ctx.strokeStyle = ink(.35); ctx.lineWidth = 1; ctx.lineJoin = 'round';
       for (const s of g.strokes ?? []) {
         ctx.beginPath();
         s.points.forEach((p, i) => { const [x, y] = toCanvas([p.x, p.y], view); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
@@ -934,7 +935,7 @@ export class PointEditor {
       }
     } else {
       // contour outline
-      ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1;
+      ctx.strokeStyle = ink(.35); ctx.lineWidth = 1;
       ctx.beginPath();
       for (const c of g.curves ?? []) {
         if (!c.segments.length) continue;
@@ -956,13 +957,13 @@ export class PointEditor {
         dot(h.pos, (hot ? 4 : 3) * big, hot ? accent : withAlpha(accent, 0.85));
       }
       // midpoint markers of straight segments
-      for (const mp of m.midpoints()) dot(mp.pos, 1.5, 'rgba(255,255,255,.3)');
+      for (const mp of m.midpoints()) dot(mp.pos, 1.5, ink(.3));
     }
     // nodes
     for (const n of m.nodes()) {
       const k = nodeKey(n.ref);
       const sel = m.isSelected(n.ref), hot = k === hoverKey;
-      sq(n.pos, (sel ? 8 : 6) * big, sel ? accent : 'rgba(255,255,255,.95)', hot ? accent : 'rgba(0,0,0,.6)');
+      sq(n.pos, (sel ? 8 : 6) * big, sel ? accent : ink(.95), hot ? accent : halo(.6));
     }
     // marquee
     if (this.drag?.kind === 'marquee') {

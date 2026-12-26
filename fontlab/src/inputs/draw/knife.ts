@@ -37,6 +37,7 @@
  * `knifeCut` / `knifeGlyph` / `knifeMarks` are pure (unit-tested); `KnifeTool`
  * adds the pointer handling and the overlay.
  */
+import { halo } from '../../ui/theme';
 import polygonClipping from 'polygon-clipping';
 import type { Glyph, Stroke, StrokePoint, Vec, Contour, CurveContour } from '../../core/glyph';
 import { cloneGlyph, uid } from '../../core/glyph';
@@ -634,7 +635,7 @@ export class KnifeTool {
     ctx.strokeStyle = withAlpha(this.accent, 0.45); ctx.lineWidth = 1; ctx.setLineDash([2, 3]);
     ctx.beginPath(); ctx.moveTo(x0 - ux * e, y0 - uy * e); ctx.lineTo(x1 + ux * e, y1 + uy * e); ctx.stroke();
     ctx.setLineDash([]);
-    ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = 3.5;
+    ctx.strokeStyle = halo(.55); ctx.lineWidth = 3.5;
     ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
     ctx.strokeStyle = this.accent; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
@@ -649,7 +650,7 @@ export class KnifeTool {
       const tick = 6;
       for (const p of marks.points) {
         const [px, py] = toCanvas(p, view);
-        ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 4.5;
+        ctx.strokeStyle = halo(.6); ctx.lineWidth = 4.5;
         ctx.beginPath(); ctx.moveTo(px - uy * tick, py + ux * tick); ctx.lineTo(px + uy * tick, py - ux * tick); ctx.stroke();
         ctx.strokeStyle = cut; ctx.lineWidth = 2.5;
         ctx.beginPath(); ctx.moveTo(px - uy * tick, py + ux * tick); ctx.lineTo(px + uy * tick, py - ux * tick); ctx.stroke();

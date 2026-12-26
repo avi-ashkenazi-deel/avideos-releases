@@ -1,3 +1,4 @@
+import { ink, halo } from '../../ui/theme';
 import type { Glyph, Stroke, StrokePoint, FontMetrics, CapStyle, Contour } from '../../core/glyph';
 import { uid } from '../../core/glyph';
 import { simplifyRDP } from '../../core/geometry';
@@ -205,7 +206,7 @@ export class DrawCanvas {
     if (!this.glyph) return;
     drawGuides(ctx, view, this.metrics, this.glyph.advance, w, { values: true });
     // finished ink
-    drawContours(ctx, this.contours, view, 'rgba(255,255,255,.92)');
+    drawContours(ctx, this.contours, view, ink(.92));
     if (this.showPoints && this.mode !== 'edit') {
       const total = this.contours.reduce((n, c) => n + c.points.length, 0);
       const every = Math.max(1, Math.ceil(total / 400));
@@ -216,14 +217,14 @@ export class DrawCanvas {
     }
     // centrelines of stroke glyphs (subtle)
     if (this.glyph.strokes) {
-      ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 1;
+      ctx.strokeStyle = halo(.35); ctx.lineWidth = 1;
       for (const s of this.glyph.strokes) {
         ctx.beginPath();
         s.points.forEach((p, i) => { const cx = view.ox + p.x * view.s, cy = view.oy - p.y * view.s; i ? ctx.lineTo(cx, cy) : ctx.moveTo(cx, cy); });
         ctx.stroke();
       }
     }
-    if (this.live) drawStrokeRaw(ctx, { id: 'live', points: this.live.pts, cap: this.brush.cap }, view, 'rgba(255,230,0,.9)');
+    if (this.live) drawStrokeRaw(ctx, { id: 'live', points: this.live.pts, cap: this.brush.cap }, view, 'rgba(126,132,246,.95)');
     if (this.overlay) this.overlay(ctx, view);
   }
 }

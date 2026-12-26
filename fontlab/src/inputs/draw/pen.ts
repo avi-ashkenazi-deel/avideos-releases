@@ -11,6 +11,7 @@
  * Coordinates: the model works in font units (y up). Hit testing takes canvas
  * pixels plus a `View` (font (x,y) → canvas (ox + x*s, oy − y*s)).
  */
+import { ink, halo } from '../../ui/theme';
 import type { Glyph, CurveContour, Vec } from '../../core/glyph';
 import { cloneGlyph } from '../../core/glyph';
 import { dist, signedArea } from '../../core/geometry';
@@ -455,8 +456,8 @@ export class PenTool {
         const [x, y] = toCanvas(a.p, view);
         const first = i === 0, lastOne = i === path.length - 1;
         const size = first ? (hot ? 12 : 9) : lastOne ? 8 : 7;
-        ctx.fillStyle = first && hot ? accent : lastOne ? accent : 'rgba(255,255,255,.95)';
-        ctx.strokeStyle = first ? accent : 'rgba(0,0,0,.65)';
+        ctx.fillStyle = first && hot ? accent : lastOne ? accent : ink(.95);
+        ctx.strokeStyle = first ? accent : halo(.65);
         ctx.lineWidth = first ? 2 : 1;
         ctx.beginPath();
         if (a.hIn || a.hOut) ctx.arc(x, y, size / 2, 0, Math.PI * 2);

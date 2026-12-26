@@ -7,6 +7,7 @@
  * On a drawn stroke the points of the outline move, not the centreline, so a
  * centreline point shows two tracks: one for each edge of the stroke.
  */
+import { halo } from './theme';
 import type { Glyph } from '../core/glyph';
 import type { View } from './render';
 import type { Selection } from '../inputs/draw/editor';
@@ -117,14 +118,14 @@ export function drawTracks(ctx: CanvasRenderingContext2D, view: View, tracks: Tr
     const color = AXIS_COLORS[t.axis];
     if (t.drawn) { ctx.strokeStyle = color; ctx.globalAlpha = 0.75; ctx.lineWidth = 1.25; ctx.setLineDash([4, 4]); line(t.drawn); ctx.setLineDash([]); ctx.globalAlpha = 1; }
     // a dark casing keeps the line readable on white ink
-    ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.lineWidth = 4.5; line(t.font);
+    ctx.strokeStyle = halo(.75); ctx.lineWidth = 4.5; line(t.font);
     ctx.strokeStyle = color; ctx.lineWidth = 2.25; line(t.font);
-    ctx.fillStyle = color; ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.lineWidth = 1;
+    ctx.fillStyle = color; ctx.strokeStyle = halo(.75); ctx.lineWidth = 1;
     for (const p of t.stored) { ctx.beginPath(); ctx.arc(X(p), Y(p), 2.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
   }
   // one label per axis at the high end of its longest track, moved down until it is free of the others
   const W = ctx.canvas.clientWidth || ctx.canvas.width, taken: { x: number; y: number; w: number }[] = [];
-  ctx.font = '600 10px \'Inter UI\', system-ui, sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.85)';
+  ctx.font = '600 10px \'Geist Mono UI\', ui-monospace, monospace'; ctx.lineWidth = 3; ctx.strokeStyle = halo(.85);
   for (const axis of new Set(shown.map((t) => t.axis))) {
     const t = shown.find((x) => x.axis === axis)!, end = t.font[t.font.length - 1];
     const text = `${AXIS_DEFS[axis].name} ${Math.round(t.range[1])}`, w = ctx.measureText(text).width;

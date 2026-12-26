@@ -1,3 +1,4 @@
+import { ink } from '../theme';
 import { h, help } from '../dom';
 import { store } from '../state';
 import { FX } from '../../fx/registry';
@@ -72,14 +73,14 @@ export function xyPad(onParam: (layerId: string, key: string, v: number) => void
     const accent = css.getPropertyValue('--accent').trim() || '#8b8ffa';
     const muted = css.getPropertyValue('--muted').trim() || '#888';
     ctx.clearRect(0, 0, w, H);
-    ctx.strokeStyle = 'rgba(255,255,255,.07)'; ctx.lineWidth = 1;
+    ctx.strokeStyle = ink(.07); ctx.lineWidth = 1;
     for (let i = 1; i < 10; i++) { const x = (w * i) / 10, y = (H * i) / 10; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
     const ax = axis(xSel), ay = axis(ySel);
-    ctx.fillStyle = muted; ctx.font = '10px \'Inter UI\', system-ui, sans-serif';
+    ctx.fillStyle = muted; ctx.font = '10px \'Geist Mono UI\', ui-monospace, monospace';
     if (ax) { ctx.fillText(fmt(ax.p, ax.p.min), 4, H - 4); const t = fmt(ax.p, ax.p.max); ctx.fillText(t, w - 4 - ctx.measureText(t).width, H - 4); }
     if (ay) { ctx.fillText(fmt(ay.p, ay.p.max), 4, 12); }
     const px = norm(ax) * w, py = (1 - (ay ? norm(ay) : 0.5)) * H;
-    ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.setLineDash([3, 3]);
+    ctx.strokeStyle = ink(.25); ctx.setLineDash([3, 3]);
     ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, H); if (ay) { ctx.moveTo(0, py); ctx.lineTo(w, py); } ctx.stroke(); ctx.setLineDash([]);
     ctx.fillStyle = accent; ctx.beginPath(); ctx.arc(px, py, 7, 0, Math.PI * 2); ctx.fill();
     readout.textContent = [ax && `${ax.label} ${fmt(ax.p, val(ax))}`, ay && `${ay.label} ${fmt(ay.p, val(ay))}`].filter(Boolean).join('   ');
@@ -95,9 +96,9 @@ export function xyPad(onParam: (layerId: string, key: string, v: number) => void
     const top = m.ascender + 60, bottom = m.descender - 60;
     const s = Math.min((H - 16) / (top - bottom), (w - 16) / Math.max(400, adv + 80));
     const v: View = { ox: (w - adv * s) / 2, oy: 8 + top * s, s };
-    ctx.strokeStyle = 'rgba(255,255,255,.15)';
+    ctx.strokeStyle = ink(.15);
     for (const y of [0, m.xHeight, m.capHeight]) { ctx.beginPath(); ctx.moveTo(0, v.oy - y * s); ctx.lineTo(w, v.oy - y * s); ctx.stroke(); }
-    drawContours(ctx, contours, v, 'rgba(255,255,255,.9)');
+    drawContours(ctx, contours, v, ink(.9));
     // outline points (thinned so dense outlines stay readable)
     const total = contours.reduce((n, c) => n + c.points.length, 0);
     const every = Math.max(1, Math.ceil(total / 260));
@@ -153,6 +154,7 @@ export function xyPad(onParam: (layerId: string, key: string, v: number) => void
   const refresh = () => { if (!card.isConnected) return; fill(); drawPad(); drawGlyph(); };
   store.subscribe((ev) => {
     if (ev === 'fx' || ev === 'project:loaded' || ev === 'fx:external') { if (!dragging) { fill(); drawPad(); } }
+    if (ev === 'theme') refresh();
     if (ev === 'built' || ev === 'select') drawGlyph();
   });
   (card as any).refresh = refresh;

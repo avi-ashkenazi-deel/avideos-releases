@@ -1,3 +1,4 @@
+import { ink } from './theme';
 import type { Contour, Stroke, FontMetrics } from '../core/glyph';
 
 export interface View { ox: number; oy: number; s: number } // font (x,y) -> canvas (ox + x*s, oy - y*s)
@@ -50,16 +51,16 @@ export function drawStrokeRaw(ctx: CanvasRenderingContext2D, s: Stroke, v: View,
 }
 
 /** the interface font, for text drawn on a canvas */
-export const UI_FONT = "'Inter UI', system-ui, sans-serif";
+export const UI_FONT = "'Geist Mono UI', ui-monospace, monospace";
 
 export function drawGuides(ctx: CanvasRenderingContext2D, v: View, m: FontMetrics, advance: number, width: number, opts: { values?: boolean } = {}): void {
-  const label = 'rgba(255,255,255,.42)';
+  const label = ink(.42);
   const line = (y: number, name: string) => {
     const cy = v.oy - y * v.s, base = y === 0;
-    ctx.strokeStyle = base ? 'rgba(255,255,255,.3)' : 'rgba(255,255,255,.12)'; ctx.lineWidth = 1; ctx.setLineDash(base ? [] : [3, 4]);
+    ctx.strokeStyle = base ? ink(.3) : ink(.12); ctx.lineWidth = 1; ctx.setLineDash(base ? [] : [3, 4]);
     ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(width, cy); ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = label; ctx.font = `500 10px ${UI_FONT}`; ctx.fillText(name, 10, cy - 5);
+    ctx.fillStyle = label; ctx.font = `500 10px ${UI_FONT}`; ctx.fillText(name.toUpperCase(), 10, cy - 5);
     if (opts.values) { const t = String(Math.round(y)); ctx.fillText(t, width - 10 - ctx.measureText(t).width, cy - 5); }
   };
   line(m.ascender, 'Ascender');
@@ -68,15 +69,15 @@ export function drawGuides(ctx: CanvasRenderingContext2D, v: View, m: FontMetric
   line(0, 'Baseline');
   line(m.descender, 'Descender');
   // sidebearings
-  ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.setLineDash([3, 4]);
+  ctx.strokeStyle = ink(.16); ctx.setLineDash([3, 4]);
   for (const x of [0, advance]) { const cx = v.ox + x * v.s; ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, ctx.canvas.height); ctx.stroke(); }
   ctx.setLineDash([]);
   if (opts.values) {
     // advance width, centred between the sidebearing lines just under the descender
     const y = v.oy - m.descender * v.s + 14, x0 = v.ox, x1 = v.ox + advance * v.s;
-    ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
+    ctx.strokeStyle = ink(.3); ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
     ctx.fillStyle = label;
-    const t = `Width ${Math.round(advance)}`; ctx.fillText(t, (x0 + x1) / 2 - ctx.measureText(t).width / 2, y - 4);
+    const t = `WIDTH ${Math.round(advance)}`; ctx.fillText(t, (x0 + x1) / 2 - ctx.measureText(t).width / 2, y - 4);
   }
 }
 
@@ -91,7 +92,7 @@ export function renderThumb(canvas: HTMLCanvasElement, contours: Contour[], metr
   const top = metrics.ascender + 60, bottom = metrics.descender - 60;
   const s = Math.min((h - 8) / (top - bottom), (w - 8) / Math.max(400, advance + 80));
   const v: View = { ox: (w - advance * s) / 2, oy: 4 + top * s, s };
-  ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.beginPath(); ctx.moveTo(0, v.oy); ctx.lineTo(w, v.oy); ctx.stroke();
+  ctx.strokeStyle = ink(.12); ctx.beginPath(); ctx.moveTo(0, v.oy); ctx.lineTo(w, v.oy); ctx.stroke();
   if (color?.layers.length) { for (const l of color.layers) drawContours(ctx, l.contours, v, color.palette[l.color % color.palette.length] ?? fill); }
   else drawContours(ctx, contours, v, fill);
 }

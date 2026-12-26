@@ -240,20 +240,20 @@ export function effectsPanel(): HTMLElement {
     ...FX_ORDER.map((t) => ({ group: 'Add an effect', label: FX[t].def.label, icon: 'plus' as const, words: `effect ${FX[t].def.hint ?? ''}`, run: () => { store.project.fx.groups[0].layers.push(newLayer(t)); render(); changed(0); } })),
   ]);
   const panel = h('section', { class: 'panel effects' },
-    h('h2', {}, 'Effects', help('Effects run top to bottom on every letter. Reorder by dragging. Crisp effects keep corners sharp; textures go through a bitmap. Click an effect’s name to fold it. On a slider: drag anywhere, click the number to type one, double-click to reset.'), h('span', { class: 'spacer' }), foldAll),
+    h('div', { class: 'card' }, h('h2', {}, 'Effects', help('Effects run top to bottom on every letter. Reorder by dragging. Crisp effects keep corners sharp; textures go through a bitmap. Click an effect’s name to fold it. On a slider: drag anywhere, click the number to type one, double-click to reset.'), h('span', { class: 'spacer' }), foldAll),
     h('div', { class: 'row' }, presetSel, padBtn, h('label', { class: 'toggle', for: 'bypassfx' }, bypass, ' Show original', help('Preview and export the letters exactly as drawn or imported, ignoring every effect. Turns on by itself after a font import.'))),
-    pad,
+    pad),
     styleSlider(),
-    list,
-    h('div', { class: 'row fxdice' },
+    h('div', { class: 'card' }, list),
+    h('div', { class: 'card' }, h('h2', {}, 'Variations', help('Same effects, different result: roll the random parts again, nudge every slider, or throw the dice for a new set.')), h('div', { class: 'row fxdice' },
       h('label', {}, 'Seed ', seedInput),
       iconButton('shuffle', 'Shuffle seed', () => { const s = Math.floor(Math.random() * 1e6); seedInput.value = String(s); store.project.fx.seed = s; changed(0); }, { title: 'Random effects get a new roll; same seed = same result' }),
       iconButton('dice', 'Mutate', () => { mutateStack(store.project.fx); render(); changed(0); }, { title: 'Nudge every slider a little' }),
       randomBtn, backBtn,
       clearBtn,
-    ),
-    colorBox,
-    h('div', { class: 'row advrow' }, h('label', { class: 'toggle', for: 'fxadv' }, advToggle, ' Advanced: sets', help('Sets let one stack of effects be cut from, added to, or intersected with another. Most looks do not need them.')), addGroupBtn),
+    )),
+    h('div', { class: 'card' }, colorBox,
+    h('div', { class: 'row advrow' }, h('label', { class: 'toggle', for: 'fxadv' }, advToggle, ' Advanced: sets', help('Sets let one stack of effects be cut from, added to, or intersected with another. Most looks do not need them.')), addGroupBtn)),
   );
   store.subscribe((ev) => { if (ev === 'project:loaded' || ev === 'fx:external') { seedInput.value = String(store.project.fx.seed); render(); } });
   render();

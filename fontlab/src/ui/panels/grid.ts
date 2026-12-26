@@ -1,3 +1,4 @@
+import { ink } from '../theme';
 import { h, toast, help, contextMenu, type MenuItem } from '../dom';
 import { provideCommands } from '../palette';
 import { icon } from '../icons';
@@ -14,7 +15,8 @@ import { LETTER_FILTERS, matchesSearch, passesFilter, type LetterFilter, type Le
 import { openNoteCount } from '../../inputs/draw/notes';
 import { currentIssues } from './checkPanel';
 
-const SOURCE_COLOR: Record<string, string> = { drawn: '#f7f8f8', traced: '#f7f8f8', imported: '#f7f8f8', generated: '#b3b6bf' };
+/** your letters are drawn stronger than the generated ones */
+const inkOf = (g: { source: string } | undefined) => ink(!g ? .25 : g.source === 'generated' ? .62 : .97);
 
 /** 62-cell grid of thumbnails. Click selects a glyph for the editor. */
 export function gridPanel(onSelect: (ch: string) => void): HTMLElement {
@@ -225,7 +227,7 @@ export function gridPanel(onSelect: (ch: string) => void): HTMLElement {
       c.badge.dataset.source = g ? (g.locked ? 'locked' : g.source) : '';
       c.badge.title = g ? ({ drawn: 'drawn by hand', traced: 'traced from a photo', imported: 'from a font file', generated: 'generated' } as const)[g.source] + (g.locked ? ' (locked)' : '') : 'empty';
       c.root.dataset.source = g ? g.source : '';
-      renderThumb(c.canvas, b?.contours ?? [], store.project.metrics, b?.advance ?? g?.advance ?? 500, g ? SOURCE_COLOR[g.source] : '#444', b?.layers?.length ? { layers: b.layers, palette: store.project.color.palette } : undefined);
+      renderThumb(c.canvas, b?.contours ?? [], store.project.metrics, b?.advance ?? g?.advance ?? 500, inkOf(g), b?.layers?.length ? { layers: b.layers, palette: store.project.color.palette } : undefined);
     }
     applyFilter();
   };
@@ -240,7 +242,7 @@ export function gridPanel(onSelect: (ch: string) => void): HTMLElement {
   };
   store.subscribe((ev) => { if (ev === 'collab' || ev === 'charset' || ev === 'project:loaded') peerDots(); });
   store.subscribe((ev) => { if (ev === 'checks' || ev === 'notes') applyFilter(); });
-  store.subscribe((ev) => { if (ev === 'charset' || ev === 'project:loaded') layout(); if (ev === 'built' || ev === 'select' || ev === 'project' || ev === 'project:loaded' || ev === 'glyph' || ev === 'charset') refresh(); });
+  store.subscribe((ev) => { if (ev === 'charset' || ev === 'project:loaded') layout(); if (ev === 'built' || ev === 'theme' || ev === 'select' || ev === 'project' || ev === 'project:loaded' || ev === 'glyph' || ev === 'charset') refresh(); });
   // stepping through the alphabet keeps the letter in sight
   store.subscribe((ev) => {
     if (ev !== 'select') return;

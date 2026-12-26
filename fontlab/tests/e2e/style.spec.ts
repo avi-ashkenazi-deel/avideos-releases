@@ -139,5 +139,5 @@ test('the label above the slider stays inside the slider, at both ends and with 
 test('the letter search looks like the other fields', async ({ page }) => {
   await page.goto('/');
   const look = (sel: string) => page.locator(sel).evaluate((el) => { const c = getComputedStyle(el); return [c.backgroundColor, c.borderRadius, c.borderColor, c.color, c.fontSize, c.fontFamily]; });
-  expect(await look('[data-testid=grid-search]')).toEqual(await look('[data-testid=grid-filter]'));
+  expect(await look('[data-testid=grid-search]')).toEqual(await look('.charset .custom input'));
 });

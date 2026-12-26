@@ -24,7 +24,9 @@ export function slider(label: string, opts: { min: number; max: number; step: nu
   const at = (v: number) => Math.max(0, Math.min(1, (v - opts.min) / (opts.max - opts.min || 1)));
   const out = h('span', { class: 'val' }, fmt(opts.value));
   const input = h('input', { type: 'range', min: opts.min, max: opts.max, step: opts.step, value: opts.value, 'aria-label': label });
-  const row = h('div', { class: 'slider' }, input, h('span', { class: 'fill' }), h('span', { class: 'name' }, label), out);
+  const track = h('span', { class: 'fill' });
+  const row = h('div', { class: 'slider' }, input, track, h('span', { class: 'name' }, label), out);
+  row.style.setProperty('--n', String(label.length)); // the needle ducks under the name
   if (opts.def !== undefined) { row.style.setProperty('--def', String(at(opts.def))); row.classList.add('hasdef'); }
   const show = () => { const v = parseFloat(input.value); out.textContent = fmt(v); input.setAttribute('aria-valuetext', fmt(v)); row.style.setProperty('--p', String(at(v))); };
   input.addEventListener('input', () => { show(); opts.onInput(parseFloat(input.value)); });
@@ -52,11 +54,11 @@ export function slider(label: string, opts: { min: number; max: number; step: nu
 
   // our own dragging: a finger can start anywhere, not only on the handle
   let drag: { id: number; x: number; moved: boolean; onValue: boolean } | null = null;
-  const toX = (x: number) => { const r = row.getBoundingClientRect(); set(opts.min + Math.max(0, Math.min(1, (x - r.left) / r.width)) * (opts.max - opts.min)); };
+  const toX = (x: number) => { const r = track.getBoundingClientRect(); set(opts.min + Math.max(0, Math.min(1, (x - r.left) / r.width)) * (opts.max - opts.min)); };
   row.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || input.disabled || (e.target as HTMLElement).classList.contains('valedit')) return;
-    const r = out.getBoundingClientRect();
-    drag = { id: e.pointerId, x: e.clientX, moved: false, onValue: e.clientX >= r.left - 4 };
+    const cell = track.getBoundingClientRect().right;
+    drag = { id: e.pointerId, x: e.clientX, moved: false, onValue: e.clientX > cell };
     row.setPointerCapture(e.pointerId);
     e.preventDefault();
     input.focus({ preventScroll: true });
@@ -75,7 +77,7 @@ export function slider(label: string, opts: { min: number; max: number; step: nu
   };
   row.addEventListener('pointerup', (e) => end(e, true));
   row.addEventListener('pointercancel', (e) => end(e, false));
-  row.addEventListener('dblclick', (e) => { if (opts.def !== undefined && !(e.target as HTMLElement).classList.contains('valedit') && e.clientX < out.getBoundingClientRect().left - 4) set(opts.def); });
+  row.addEventListener('dblclick', (e) => { if (opts.def !== undefined && !(e.target as HTMLElement).classList.contains('valedit') && e.clientX <= track.getBoundingClientRect().right) set(opts.def); });
   (row as any).setValue = (v: number) => { input.value = String(v); show(); };
   return row;
 }

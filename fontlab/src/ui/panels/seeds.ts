@@ -567,6 +567,7 @@ export function seedsPanel(): HTMLElement {
     for (const c of trackTools.querySelectorAll<HTMLElement>('.trackchip')) c.style.setProperty('--axis', AXIS_COLORS[c.dataset.axis as VarAxisTag]);
   };
   renderTrackTools();
+  store.subscribe((ev) => { if (ev === 'theme') dc.draw(); });
   store.subscribe((ev) => { if (ev === 'varaxes') { renderTrackTools(); dc.draw(); } else if (ev === 'fx' && mode === 'edit' && tracksOn()) dc.draw(); });
   const applyMode = () => {
     const g = store.project.glyphs[store.selected];

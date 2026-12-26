@@ -2,6 +2,7 @@
  * Zone tool: the circle an effect works in, on the draw canvas. Drag inside it
  * to move it, drag its edge or the knob to change its size.
  */
+import { halo } from '../../ui/theme';
 import type { Vec } from '../../core/glyph';
 import type { FxZone } from '../../fx/types';
 import { ZONE_RANGE } from '../../fx/zone';
@@ -97,13 +98,13 @@ export class ZoneTool {
     const ring = (radius: number, dash: number[], width: number, alpha: number) => {
       if (radius < 2) return;
       ctx.setLineDash(dash); ctx.globalAlpha = alpha;
-      for (const [color, w] of [['rgba(0,0,0,.8)', width + 2], [accent, width]] as const) { ctx.strokeStyle = color; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.stroke(); }
+      for (const [color, w] of [[halo(.8), width + 2], [accent, width]] as const) { ctx.strokeStyle = color; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.stroke(); }
     };
     ctx.save();
     ring(r, [8, 6], 1.75, 1);
     if (z.soft > 0.02) ring(r * (1 - z.soft), [2, 5], 1, 0.6);
     ctx.setLineDash([]); ctx.globalAlpha = 1;
-    ctx.fillStyle = accent; ctx.strokeStyle = 'rgba(0,0,0,.8)'; ctx.lineWidth = 1.5;
+    ctx.fillStyle = accent; ctx.strokeStyle = halo(.8); ctx.lineWidth = 1.5;
     for (const [px, py, s] of [[x, y, 3.5], [x + Math.cos(KNOB) * r, y + Math.sin(KNOB) * r, 6]]) { ctx.beginPath(); ctx.arc(px, py, s, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
     ctx.restore();
   }

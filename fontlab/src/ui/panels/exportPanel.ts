@@ -1,3 +1,5 @@
+import { icon } from '../icons';
+import { getTheme, setTheme } from '../theme';
 import { h, toast, menu, iconButton, fileInput, type MenuItem } from '../dom';
 import { focusBar } from '../focus';
 import { openPalette, provideCommands, SHORTCUT } from '../palette';
@@ -145,9 +147,16 @@ export function headerBar(): HTMLElement {
   ];
   const exportMenu = menu('Export', exportItems, { icon: 'download', cls: 'cta', testid: 'menu-export' });
 
+  // light or dark
+  const themeBtn = iconButton('sun', 'Light or dark', () => { setTheme(getTheme() === 'dark' ? 'light' : 'dark'); }, { iconOnly: true, title: 'Switch between light and dark', testid: 'btn-theme' });
+  const syncTheme = () => themeBtn.querySelector('.icon')!.replaceWith(icon(getTheme() === 'dark' ? 'sun' : 'moon'));
+  syncTheme();
+  store.subscribe((ev) => { if (ev === 'theme') syncTheme(); });
+
   const testerItem = { group: 'Font', label: 'Test: type with your font', icon: 'flask' as const, words: 'tester waterfall try', run: () => openTester() };
   provideCommands(() => [
     testerItem,
+    { group: 'View', label: getTheme() === 'dark' ? 'Light theme' : 'Dark theme', icon: getTheme() === 'dark' ? 'sun' : 'moon', words: 'appearance colour mode', run: () => themeBtn.click() },
     { group: 'Font', label: 'Spacing and kerning', icon: 'text', words: 'space kern pairs', run: () => openSpacingDialog() },
     { group: 'Font', label: 'Check the font', icon: 'check', words: 'problems issues errors', run: () => check.click() },
     ...[...fontItems.map((it) => ({ it, group: 'Font' })), ...exportItems.map((it) => ({ it, group: 'Export' }))].map(({ it, group }) => ({ group, label: it.label, icon: it.icon ?? 'type', words: it.hint, run: it.onClick })),
@@ -164,7 +173,7 @@ export function headerBar(): HTMLElement {
       check,
       iconButton('info', 'Intro', () => openStart(), { iconOnly: true, title: 'Start screen: how FontLab works, new font, recent fonts', testid: 'btn-intro' }),
       iconButton('flask', 'Test', openTester, { title: 'Type with your font, waterfall, dark mode', testid: 'btn-test' }),
-      fontMenu, exportMenu, importJson, importNotes),
+      fontMenu, themeBtn, exportMenu, importJson, importNotes),
   );
   bar.querySelector('.cmdkbtn')?.append(h('kbd', {}, SHORTCUT));
   store.subscribe((ev) => {

@@ -145,6 +145,9 @@ by name.
 click the number to type one, double-click to go back to the default (effect
 settings; a small notch marks it), or use the arrow keys.
 
+**Light or dark.** The sun or moon at the top switches the whole app, canvas
+included, and is remembered.
+
 ## Finding letters
 
 Above the Letters grid, a search box and a filter:
@@ -430,5 +433,6 @@ src/project     schema, json storage, in-browser Fonts library (IndexedDB)
 tests/unit      vitest; tests/e2e Playwright
 ```
 
-The interface is set in [Inter](https://rsms.me/inter/) (SIL Open Font License
-1.1), bundled through `@fontsource-variable/inter`.
+The interface is set in [Inter](https://rsms.me/inter/) and
+[Geist Mono](https://vercel.com/font) (both SIL Open Font License 1.1), bundled
+through `@fontsource-variable`.
