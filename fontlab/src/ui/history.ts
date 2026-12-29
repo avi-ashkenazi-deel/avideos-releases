@@ -6,6 +6,7 @@ export interface Snapshot {
   customChars: FontProject['customChars'];
   alternates: FontProject['alternates'];
   kerning: FontProject['kerning'];
+  spacing: FontProject['spacing'];
   notes: FontProject['notes'];
 }
 
@@ -20,6 +21,8 @@ export class History {
   private future: Snapshot[] = [];
   private lastAt = 0;
   private lastEv = '';
+  /** entries made so far (never goes down) */
+  made = 0;
   constructor(public readonly limit = 20, public readonly coalesceMs = 300, private clock: () => number = () => Date.now()) {}
 
   /** Call before mutating `p`. Returns true when a new entry was pushed. */
@@ -28,11 +31,13 @@ export class History {
     const burst = ev === this.lastEv && t - this.lastAt < this.coalesceMs && this.past.length > 0;
     this.lastAt = t; this.lastEv = ev;
     if (burst) return false;
-    this.past.push(snap(p));
+    this.past.push(snap(p)); this.made++;
     if (this.past.length > this.limit) this.past.shift();
     this.future = [];
     return true;
   }
+  /** The next change is an action of its own, however soon it comes. */
+  step(): void { this.lastEv = ''; }
   canUndo(): boolean { return this.past.length > 0; }
   canRedo(): boolean { return this.future.length > 0; }
   undo(p: FontProject): boolean {
@@ -63,7 +68,7 @@ export class History {
 }
 
 function snap(p: FontProject): Snapshot {
-  return structuredClone({ glyphs: p.glyphs, blocks: p.blocks, customChars: p.customChars, alternates: p.alternates ?? {}, kerning: p.kerning, notes: p.notes ?? [] });
+  return structuredClone({ glyphs: p.glyphs, blocks: p.blocks, customChars: p.customChars, alternates: p.alternates ?? {}, kerning: p.kerning, spacing: p.spacing, notes: p.notes ?? [] });
 }
 function apply(p: FontProject, s: Snapshot): void {
   p.glyphs = structuredClone(s.glyphs);
@@ -71,6 +76,7 @@ function apply(p: FontProject, s: Snapshot): void {
   p.customChars = structuredClone(s.customChars);
   p.alternates = structuredClone(s.alternates ?? {});
   if (s.kerning) p.kerning = structuredClone(s.kerning);
+  if (s.spacing) p.spacing = structuredClone(s.spacing);
   p.notes = structuredClone(s.notes ?? []);
 }
 

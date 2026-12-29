@@ -268,10 +268,10 @@ function checkSet(key: SetKey, v: unknown): { v: unknown } | null {
       break;
     }
     case 'spacing':
-      if (!isObj(v) || !fin(v.tightness)) return null;
+      if (!isObj(v) || !fin(v.tightness) || (v.word !== undefined && !fin(v.word))) return null;
       break;
     case 'kerning':
-      if (!isObj(v) || !fin(v.strength)) return null;
+      if (!isObj(v) || !fin(v.strength) || (v.limit !== undefined && !fin(v.limit))) return null;
       if (v.pairs !== undefined && (!isObj(v.pairs) || Object.keys(v.pairs).length > 50000)) return null;
       break;
     case 'styles':

@@ -9,6 +9,8 @@ export interface ImportedFont {
   glyphs: Glyph[];
   metrics: Partial<FontMetrics>;
   familyName: string;
+  /** width of the font's own space at 1000 upm */
+  space?: number;
 }
 
 const tag = (buf: ArrayBuffer) => String.fromCharCode(...new Uint8Array(buf, 0, 4));
@@ -97,7 +99,9 @@ export function importFont(buf: ArrayBuffer, chars: string | string[] = CHARSET)
   const names = font.names?.unicode ?? font.names?.windows ?? font.names?.macintosh ?? font.names ?? {};
   const pick = (rec: any) => (rec && typeof rec === 'object' ? (rec.en ?? Object.values(rec)[0]) : undefined);
   const family = pick(names.fontFamily) ?? pick(names.fullName) ?? pick(font.names?.fontFamily) ?? 'Imported';
-  return { glyphs, metrics, familyName: family };
+  const sp = font.charToGlyph(' ');
+  const space = sp && sp.index !== 0 && sp.advanceWidth > 0 ? Math.round(sp.advanceWidth * k) : undefined;
+  return { glyphs, metrics, familyName: family, space };
 }
 
 /** opentype path commands (y-down when produced by getPath) → y-up flattened contours. */

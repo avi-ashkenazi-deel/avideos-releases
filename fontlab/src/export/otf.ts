@@ -18,6 +18,8 @@ export interface BuildOptions {
   tolerance?: number;
   /** OpenType layout features (GSUB): alternates, tabular figures, ligatures */
   features?: FontFeatures;
+  /** width of the space, font units */
+  space?: number;
 }
 
 /** An unencoded glyph reached only through GSUB (e.g. `a.ss01`, `zero.tnum`). */
@@ -76,7 +78,7 @@ export function glyphName(char: string, unicode: number): string {
 export function buildFont(glyphs: OutlineGlyph[], opts: BuildOptions): any {
   const tol = opts.tolerance ?? 1.5;
   const notdef = new OTGlyph({ name: '.notdef', unicode: 0, advanceWidth: 500, path: notdefPath() });
-  const space = new OTGlyph({ name: 'space', unicode: 32, advanceWidth: Math.round(opts.metrics.upm * 0.28), path: new OTPath() });
+  const space = new OTGlyph({ name: 'space', unicode: 32, advanceWidth: Math.round(opts.space ?? opts.metrics.upm * 0.28), path: new OTPath() });
   const list = [notdef, space];
   const seen = new Set<number>([0, 32]);
   for (const g of glyphs.slice().sort((a, b) => a.unicode - b.unicode)) {

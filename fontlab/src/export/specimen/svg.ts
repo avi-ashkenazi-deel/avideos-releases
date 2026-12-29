@@ -13,7 +13,7 @@ export function layoutText(text: string, lookup: GlyphLookup, metrics: FontMetri
     let x = 0;
     const y = -li * lineH;
     for (const ch of line) {
-      if (ch === ' ') { x += 280; continue; }
+      if (ch === ' ') { x += lookup(' ')?.advance ?? 280; continue; }
       const g = lookup(ch);
       if (!g) { x += 500; continue; }
       items.push({ ch, x, y, g });

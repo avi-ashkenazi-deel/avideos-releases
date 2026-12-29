@@ -726,3 +726,47 @@ html:not(.phone):is([data-focus="effects"], [data-focus="preview"]) .center .pre
 
 html.phone :is(.m-top, .m-nav, .m-bottom, .m-tools) button:not(.primary) { box-shadow: none; }
 html.phone .fxrow .tag { display: none; }
+
+/* ---- spacing you can see: red-pen marks over live text, and the bar over two selected letters */
+:root { --pen: #ff6b5e; }
+:root[data-theme="light"], .paper, .parasheet { --pen: #b20707; }
+.gapmarks { position: absolute; overflow: hidden; pointer-events: none; }
+.gapmark .band { fill: var(--pen); opacity: .2; }
+.gapmark .pen { fill: none; stroke: var(--pen); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.gapmark.on .band { opacity: .42; }
+.gapmark.on .pen { stroke-width: 2.25; }
+.gapmark text { fill: var(--pen); font: 500 11px var(--mono); }
+.gapmark .hit { fill: transparent; pointer-events: auto; cursor: pointer; }
+.gapbox { display: flex; align-items: center; gap: 6px; }
+.gapbox .gapbtn { background: transparent; box-shadow: none; color: var(--muted); font-size: 12px; min-height: 24px; padding: 2px 7px; }
+.gapbox .gapbtn:hover { background: var(--hover); color: var(--text); }
+.gapbox .gapbtn.primary { background: var(--accent-soft); color: var(--accent-text); }
+.gapbox .gapbtn.some .icon { color: var(--danger); }
+.gapbox [hidden] { display: none; }
+.previewfoot { align-items: center; }
+.gapbar { position: fixed; z-index: 62; display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 12px; background: var(--panel); box-shadow: var(--pop); }
+.gapbar[hidden] { display: none; }
+.gapbar .gb-name { padding: 0 8px; font-size: 17px; line-height: 1; white-space: nowrap; }
+.gapbar .gb-name:not([style*="font-family"]) { font-size: 12px; color: var(--text-2); }
+.gapbar button { min-width: 30px; padding: 0 8px; font-size: 16px; justify-content: center; }
+.gapbar button:disabled { opacity: .35; }
+.gapbar .gb-val { width: 58px; text-align: center; font: 450 12px var(--mono); }
+html.phone .gapbar button { min-width: 42px; min-height: 42px; }
+html.phone .gapbar .gb-val { min-height: 42px; font-size: 16px; }
+html.phone .gapbox { flex-wrap: wrap; }
+
+/* ---- paragraph test */
+.modal.tester:focus { outline: none; }
+.modal.tester [hidden] { display: none; }
+.modal.tester .tabs { margin-left: 12px; }
+.paratest { margin-top: 12px; }
+.parasheet { background: #fff; color: #111; border-radius: 10px; padding: 26px 30px; margin-top: 10px; min-height: 300px; }
+.paracol { position: relative; max-width: 100%; }
+.para { margin: 0; outline: none; overflow-wrap: anywhere; font-kerning: normal; }
+.para:focus { box-shadow: 0 0 0 6px #fff, 0 0 0 8px var(--accent); border-radius: 2px; }
+.paracol::after { content: ''; position: absolute; top: -8px; bottom: -8px; right: -1px; border-right: 1px dashed rgba(0,0,0,.22); pointer-events: none; }
+.parahandle { position: absolute; right: -9px; top: 50%; width: 17px; height: 44px; margin-top: -22px; cursor: ew-resize; touch-action: none; z-index: 1; }
+.parahandle::before { content: ''; position: absolute; inset: 6px 5px; border-radius: 4px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.35), 0 1px 4px rgba(0,0,0,.2); }
+.parahandle:hover::before, .parahandle:focus-visible::before { background: var(--primary); }
+.parahandle:focus-visible { outline: none; }
+.parafoot { margin-top: 10px; }

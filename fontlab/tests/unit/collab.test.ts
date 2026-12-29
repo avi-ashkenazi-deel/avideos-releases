@@ -318,9 +318,9 @@ describe('collab protocol: snapshot, diff, apply', () => {
     const a = validateOp({ k: 'set', key: 'fx', v: fx }) as Extract<Op, { k: 'set' }>;
     expect(a.v).not.toBe(fx);
     expect((a.v as FontProject['fx']).groups[0].layers).toEqual([]);
-    const kern = { auto: true, strength: 1, pairs: { AV: -80.4, To: 99999, toolong: 3 } };
+    const kern = { auto: true, strength: 1, limit: 999, pairs: { AV: -80.4, To: 99999, toolong: 3 } };
     const b = validateOp({ k: 'set', key: 'kerning', v: kern }) as Extract<Op, { k: 'set' }>;
-    expect(b.v).toEqual({ auto: true, strength: 1, pairs: { AV: -80, To: 1000 } });
+    expect(b.v).toEqual({ auto: true, strength: 1, limit: 200, pairs: { AV: -80, To: 1000 } });
     // every setting of a real project passes through untouched (same object: nothing to correct)
     for (const key of ['fx', 'color', 'spacing', 'kerning', 'metrics', 'name', 'blocks', 'customChars', 'stats', 'seeds', 'mutation'] as const) {
       const v = (p as unknown as Record<string, unknown>)[key];

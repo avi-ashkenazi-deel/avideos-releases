@@ -29,6 +29,8 @@ export interface UfoInput {
   /** curve fitting tolerance in font units (default 1.5, as the OTF export) */
   tolerance?: number;
   note?: string;
+  /** width of the space, font units */
+  space?: number;
 }
 
 const CREATOR = 'com.fontlab-funky.app';
@@ -264,7 +266,7 @@ function glyphList(input: UfoInput): UfoGlyph[] {
   const list: UfoGlyph[] = [];
   if (!given.some((g) => g.name === '.notdef')) list.push(notdefGlyph());
   if (!given.some((g) => g.name === 'space' || g.unicodes?.includes(32))) {
-    list.push({ name: 'space', unicodes: [32], advance: Math.round(input.metrics.upm * 0.28), contours: [] });
+    list.push({ name: 'space', unicodes: [32], advance: Math.round(input.space ?? input.metrics.upm * 0.28), contours: [] });
   }
   list.push(...given);
   const names = new Set<string>(), codes = new Set<number>();
@@ -397,7 +399,7 @@ export function ufoInputFromBuild(opts: {
   glyphs: Record<string, Built>;
   alternates?: Record<string, Built>;
   kerning?: Record<string, number>;
-  tolerance?: number; note?: string;
+  tolerance?: number; note?: string; space?: number;
 }): UfoInput {
   const hasInk = (b: Built | undefined): b is Built => !!b && b.contours.some((c) => c.points.length >= 3);
   const base = Object.values(opts.glyphs).filter(hasInk).sort((a, b) => a.unicode - b.unicode);
@@ -473,5 +475,5 @@ export function ufoInputFromBuild(opts: {
     ((kerning ??= {})[a] ??= {})[b] = Math.round(value);
   }
 
-  return { familyName: opts.familyName, styleName: opts.styleName, metrics: opts.metrics, glyphs, kerning, features, tolerance: opts.tolerance, note: opts.note };
+  return { familyName: opts.familyName, styleName: opts.styleName, metrics: opts.metrics, glyphs, kerning, features, tolerance: opts.tolerance, note: opts.note, space: opts.space };
 }

@@ -1,9 +1,10 @@
 import type { FontProject, Contour, Glyph } from '../core/glyph';
+import { NO_KERN_LIMIT } from '../core/glyph';
 import { applyStack, isIdentityStack, advanceAfterStack } from '../fx/stack';
 import { glyphToContours } from '../outline';
 import { buildFont, fontToArrayBuffer, glyphName, defaultLigatures, type OutlineGlyph, type FeatureGlyph, type FontFeatures } from '../export/otf';
 import { hashString } from '../core/prng';
-import { autoKern, mergeKerning } from '../spacing';
+import { autoKern, autoWordSpace, mergeKerning, wordSpace } from '../spacing';
 import { buildGposKern, kernToGlyphPairs } from '../export/gpos';
 import { injectTables } from '../export/sfnt';
 import { colorLayers, moveColorGlyph, type ColorGlyph, type ColorLayer } from '../color/layers';
@@ -24,6 +25,8 @@ export interface BuildResult {
   otf: ArrayBuffer | null;
   /** kerning pairs in the font, keyed by the two characters ('AV': -55): automatic pairs merged with manual ones */
   kerning: Record<string, number>;
+  /** width of the space, and what it would be without the user's factor (font units) */
+  space: number; autoSpace: number;
   ms: number;
 }
 
@@ -116,7 +119,7 @@ function collectFeatures(glyphs: Record<string, BuiltGlyph>, alternates: Record<
   return { features: { extraGlyphs, singles, alternates: alts, ligatures: defaultLigatures() }, colorBindings: plan.bindings };
 }
 
-export function buildAll(p: FontProject, opts: { otf?: boolean; chars?: string[] } = {}): BuildResult {
+export function buildAll(p: FontProject, opts: { otf?: boolean; chars?: string[]; /** automatic word space of the last full build: a build of a few letters cannot judge it */ autoSpace?: number } = {}): BuildResult {
   const t0 = performance.now();
   const chars = opts.chars ?? Object.keys(p.glyphs);
   const glyphs: Record<string, BuiltGlyph> = {};
@@ -135,12 +138,13 @@ export function buildAll(p: FontProject, opts: { otf?: boolean; chars?: string[]
     });
   }
   const kerning = computeKerning(p, glyphs);
+  const autoSpace = opts.autoSpace ?? autoWordSpace(glyphs), space = wordSpace(autoSpace, p.spacing?.word);
   let otf: ArrayBuffer | null = null;
   if (opts.otf !== false) {
     const list: OutlineGlyph[] = Object.values(glyphs).filter((g) => g.contours.length);
     if (list.length) {
       const { features, colorBindings } = collectFeatures(glyphs, alternates);
-      const font = buildFont(list, { familyName: p.name || 'FontLab', metrics: p.metrics, features });
+      const font = buildFont(list, { familyName: p.name || 'FontLab', metrics: p.metrics, features, space });
       otf = fontToArrayBuffer(font);
       // kerning (GPOS) and colour (COLR/CPAL) go in as binary tables: opentype.js cannot write pair positioning
       const tables: Record<string, Uint8Array> = {};
@@ -155,8 +159,11 @@ export function buildAll(p: FontProject, opts: { otf?: boolean; chars?: string[]
       if (otf && Object.keys(tables).length) otf = injectTables(otf, tables);
     }
   }
-  return { glyphs, alternates, otf, kerning, ms: performance.now() - t0 };
+  return { glyphs, alternates, otf, kerning, space, autoSpace, ms: performance.now() - t0 };
 }
+
+/** How far a pair may be moved automatically, in font units. */
+export const kernLimit = (p: FontProject): number => ((p.kerning?.limit ?? NO_KERN_LIMIT) >= NO_KERN_LIMIT ? Infinity : p.kerning.limit);
 
 /** Automatic pairs (when switched on) measured on the built shapes, with manual pairs on top. Pairs for letters that are not built are dropped. */
 export function computeKerning(p: FontProject, glyphs: Record<string, BuiltGlyph>): Record<string, number> {
@@ -164,7 +171,7 @@ export function computeKerning(p: FontProject, glyphs: Record<string, BuiltGlyph
   if (!k) return {};
   let auto: Record<string, number> = {};
   try {
-    if (k.auto) auto = autoKern(glyphs, { metrics: p.metrics, tightness: p.spacing?.tightness ?? 0.5, strength: k.strength ?? 1 });
+    if (k.auto) auto = autoKern(glyphs, { metrics: p.metrics, tightness: p.spacing?.tightness ?? 0.5, strength: k.strength ?? 1, limit: kernLimit(p) });
   } catch (e) { console.warn('auto kerning failed', e); }
   const merged = mergeKerning(auto, k.pairs ?? {});
   const out: Record<string, number> = {};

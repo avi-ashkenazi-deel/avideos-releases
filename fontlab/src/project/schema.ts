@@ -1,5 +1,5 @@
 import type { FontProject, Glyph } from '../core/glyph';
-import { newProject, DEFAULT_STATS, DEFAULT_METRICS, DEFAULT_COLOR } from '../core/glyph';
+import { newProject, DEFAULT_STATS, DEFAULT_METRICS, DEFAULT_COLOR, NO_KERN_LIMIT } from '../core/glyph';
 import type { ColorMode, ReviewNote } from '../core/glyph';
 import { migrateDna, newStack } from '../fx/stack';
 import { FX, defaultParams } from '../fx/registry';
@@ -25,8 +25,8 @@ export function parseProject(raw: unknown): FontProject {
     for (const [k, v] of Object.entries(r.alternates)) if (Array.isArray(v)) { const list = v.filter(isGlyph).slice(0, 3) as Glyph[]; if (list.length) p.alternates[k] = list; }
   }
   const num = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
-  p.spacing = { tightness: num(r.spacing?.tightness, 0, 1, 0.5) };
-  p.kerning = { auto: !!r.kerning?.auto, strength: num(r.kerning?.strength, 0, 1, 1), pairs: {} };
+  p.spacing = { tightness: num(r.spacing?.tightness, 0, 1, 0.5), word: num(r.spacing?.word, 0.5, 2, 1) };
+  p.kerning = { auto: !!r.kerning?.auto, strength: num(r.kerning?.strength, 0, 1, 1), limit: num(r.kerning?.limit, 10, NO_KERN_LIMIT, NO_KERN_LIMIT), pairs: {} }; // files from before the limit keep the kerning they had
   if (r.kerning?.pairs && typeof r.kerning.pairs === 'object') {
     for (const [k, v] of Object.entries(r.kerning.pairs)) if ([...k].length === 2 && typeof v === 'number' && Number.isFinite(v)) p.kerning.pairs[k] = Math.round(Math.min(1000, Math.max(-1000, v)));
   }

@@ -3,9 +3,10 @@ import { store } from '../state';
 import { PREVIEW_FAMILY } from '../preview';
 import { BLOCKS } from '../../core/charsets';
 import { featureCss } from '../alternates';
+import { paragraphTest } from './paragraphTest';
 
 /** In-app type tester: edit live text set in the current font, waterfall, axes. */
-export function openTypeTester(): void {
+export function openTypeTester(start: 'letters' | 'paragraph' = 'letters'): void {
   const dlg = h('dialog', { class: 'modal tester' });
   const enabled = new Set([...store.project.blocks, 'latin']);
   const samples = BLOCKS.filter((b) => enabled.has(b.id)).map((b) => ({ title: b.name, text: b.sample, rtl: !!b.rtl }));
@@ -49,14 +50,25 @@ export function openTypeTester(): void {
     const varBtn = button('Variable: off', () => { useVar = !useVar; varBtn.textContent = useVar ? 'Variable: on' : 'Variable: off'; varBtn.classList.toggle('primary', useVar); applyStyle(); });
     controls.append(varBtn, ...vf.map((a) => slider(a.tag, { min: a.min, max: a.max, step: (a.max - a.min) / 200, value: a.default, onInput: (v) => { axisValues[a.tag] = v; useVar = true; varBtn.textContent = 'Variable: on'; varBtn.classList.add('primary'); applyStyle(); }, format: (v) => v.toFixed(0) })));
   }
+  const para = paragraphTest();
+  const letters = h('div', {}, controls, sheet, waterfall);
+  const tabs = h('div', { class: 'tabs', role: 'tablist' });
+  const showTab = (id: 'letters' | 'paragraph') => {
+    for (const b of tabs.children) { const on = (b as HTMLElement).dataset.tab === id; b.classList.toggle('active', on); b.setAttribute('aria-selected', String(on)); }
+    letters.hidden = id !== 'letters'; para.el.hidden = id !== 'paragraph';
+    if (id === 'paragraph') para.show();
+  };
+  for (const [id, label] of [['letters', 'Words'], ['paragraph', 'Paragraph']] as const) tabs.append(h('button', { type: 'button', class: 'tab', role: 'tab', 'data-tab': id, 'data-testid': 'tester-' + id, onClick: () => showTab(id) }, label));
   dlg.append(
-    h('div', { class: 'row' }, h('h2', {}, 'Type tester ', h('small', {}, 'everything here is editable; it uses the live font')), h('span', { class: 'spacer' }), button('Close', () => dlg.close())),
-    controls, sheet, waterfall,
+    h('div', { class: 'row' }, h('h2', {}, 'Type tester ', h('small', {}, 'everything here is editable; it uses the live font')), tabs, h('span', { class: 'spacer' }), button('Close', () => dlg.close())),
+    letters, para.el,
   );
   applyStyle();
   document.body.append(dlg);
   dlg.showModal();
-  dlg.addEventListener('close', () => dlg.remove());
+  showTab(start);
+  dlg.tabIndex = -1; dlg.focus(); // no ring on whatever happens to come first
+  dlg.addEventListener('close', () => { para.stop(); dlg.remove(); });
   // re-render when the font updates while open
   const unsub = store.subscribe((ev) => { if (ev === 'font' || ev === 'font:preview') applyStyle(); });
   dlg.addEventListener('close', unsub);

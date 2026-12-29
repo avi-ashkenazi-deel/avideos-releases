@@ -65,6 +65,8 @@ export interface AutoKernOptions {
   strength?: number;
   /** candidate characters (default: every key of `glyphs`); a pair needs both */
   chars?: string[];
+  /** no pair is moved further than this many units, either way (default: no limit) */
+  limit?: number;
   /** pairs weaker than this many units are dropped (default 12) */
   threshold?: number;
   /** keep only the strongest pairs (default 3000) */
@@ -103,7 +105,7 @@ export function kernClass(ch: string): number {
 }
 
 /** Letters kern within their script; digits with digits and any letter; punctuation with letters and digits. */
-function kernable(a: number, b: number): boolean {
+export function kernable(a: number, b: number): boolean {
   if (a === SKIP || b === SKIP) return false;
   if (a >= LATIN && b >= LATIN) return a === b;
   return !(a === PUNCTUATION && b === PUNCTUATION);
@@ -116,7 +118,7 @@ const isBasic = (ch: string) => {
 
 // ---- profiles -------------------------------------------------------------------------------
 
-function profileOf(contours: Contour[], metrics: FontMetrics, cache: ProfileCache): EdgeProfile {
+export function profileOf(contours: Contour[], metrics: FontMetrics, cache: ProfileCache): EdgeProfile {
   const key = `${metrics.ascender}:${metrics.descender}:${PROFILE_SAMPLES}`;
   const hit = cache.get(contours);
   if (hit && hit.key === key) return hit.profile;
@@ -126,7 +128,7 @@ function profileOf(contours: Contour[], metrics: FontMetrics, cache: ProfileCach
 }
 
 /** Grow a margin profile by an ellipse (band extremes make direct neighbours count almost fully). */
-function dilateInto(src: Float64Array, dst: Float64Array, base: number, n: number, offsets: Float64Array): void {
+export function dilateInto(src: Float64Array, dst: Float64Array, base: number, n: number, offsets: Float64Array): void {
   const J = (offsets.length - 1) >> 1;
   for (let i = 0; i < n; i++) {
     let best = Infinity;
@@ -140,7 +142,7 @@ function dilateInto(src: Float64Array, dst: Float64Array, base: number, n: numbe
 }
 
 /** Horizontal growth per band offset for an ellipse with radii rx (across) and ry (up/down). */
-function ellipseOffsets(rx: number, ry: number, h: number): Float64Array {
+export function ellipseOffsets(rx: number, ry: number, h: number): Float64Array {
   const J = Math.max(0, Math.ceil(ry / h));
   const out = new Float64Array(2 * J + 1);
   for (let j = -J; j <= J; j++) {
@@ -179,6 +181,7 @@ export function autoKern(glyphs: Record<string, KernGlyph>, opts: AutoKernOption
   const maxPairs = Math.max(0, Math.floor(opts.maxPairs ?? 3000));
   if (!(strength > 0) || maxPairs === 0) return {};
   const cache = opts.profiles ?? sharedCache;
+  const limit = opts.limit !== undefined && opts.limit >= 0 ? opts.limit : Infinity;
 
   // candidates: kernable characters that have ink
   const chars: string[] = [];
@@ -278,6 +281,7 @@ export function autoKern(glyphs: Record<string, KernGlyph>, opts: AutoKernOption
         }
       }
       if (separate && gmin + k < minGap) k = Math.min(KERN.maxLoosen, minGap - gmin);
+      k = Math.max(-limit, Math.min(limit, k));
       if (k === 0) continue;
       // tightening rounds to the nearest step, separating rounds up so the minimum gap really holds
       const value = (k < 0 ? Math.round(k / step) : Math.min(Math.ceil(k / step), Math.floor(KERN.maxLoosen / step))) * step;

@@ -2,6 +2,7 @@ import { store } from './state';
 import type { FontProject, Contour } from '../core/glyph';
 import { layoutText } from '../export/specimen/svg';
 import { getCurrentId } from '../project/library';
+import { autoWordSpace, wordSpace } from '../spacing';
 import { saveVersion, SCRATCH, type VersionMeta } from '../project/versions';
 
 /** Which version list the open font uses. */
@@ -10,7 +11,7 @@ export const currentFontKey = (): string => getCurrentId() ?? SCRATCH;
 /** Small SVG of the first words of the preview text, from built shapes (integer coordinates, kept short). */
 export function previewSvg(project: FontProject, built: Record<string, { advance: number; contours: Contour[] }>, maxChars = 14): string {
   const text = (project.previewText.split('\n')[0] || 'Aa').slice(0, maxChars);
-  const lay = layoutText(text, (ch) => { const b = built[ch]; return b && b.contours.length ? { advance: b.advance, contours: b.contours } : undefined; }, project.metrics);
+  const lay = layoutText(text, (ch) => { if (ch === ' ') return { advance: wordSpace(autoWordSpace(built), project.spacing.word), contours: [] }; const b = built[ch]; return b && b.contours.length ? { advance: b.advance, contours: b.contours } : undefined; }, project.metrics);
   if (!lay.items.length) return '';
   const m = project.metrics, pad = 40;
   let d = '';

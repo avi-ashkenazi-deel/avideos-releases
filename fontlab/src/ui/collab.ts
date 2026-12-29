@@ -322,6 +322,7 @@ function applyRemote(ops: Op[], _from: Peer | null): void {
         else if (op.k === 'alt') { if (op.v?.length) h.alternates[op.ch] = structuredClone(op.v); else delete h.alternates[op.ch]; }
         else if (op.k === 'note') { h.notes = h.notes.filter((n) => n.id !== op.id); if (op.v) h.notes.push(structuredClone(op.v)); }
         else if (op.key === 'kerning') h.kerning = structuredClone(op.v as FontProject['kerning']);
+        else if (op.key === 'spacing') h.spacing = structuredClone(op.v as FontProject['spacing']);
         else if (op.key === 'blocks') h.blocks = structuredClone(op.v as string[]);
         else if (op.key === 'customChars') h.customChars = op.v as string;
       });

@@ -142,11 +142,19 @@ export interface FontProject {
   styles: StyleSettings;
 }
 
-export interface SpacingSettings { tightness: number }
+export interface SpacingSettings {
+  tightness: number;
+  /** width of the space between words, × the automatic width (0.5 … 2) */
+  word: number;
+}
+/** `kerning.limit` at this value means no limit */
+export const NO_KERN_LIMIT = 200;
 export interface KerningSettings {
   auto: boolean;
   /** 0..1: how much of the measured correction is applied */
   strength: number;
+  /** automatic kerning and fixes never move a pair further than this (font units); 200 = no limit */
+  limit: number;
   /** manual pairs keyed by the two characters, e.g. { 'AV': -80 } (font units) */
   pairs: Record<string, number>;
 }
@@ -171,8 +179,8 @@ export interface ReviewNote {
   createdAt: number;
 }
 
-export const DEFAULT_SPACING: SpacingSettings = { tightness: 0.5 };
-export const DEFAULT_KERNING: KerningSettings = { auto: false, strength: 1, pairs: {} };
+export const DEFAULT_SPACING: SpacingSettings = { tightness: 0.5, word: 1 };
+export const DEFAULT_KERNING: KerningSettings = { auto: false, strength: 1, limit: 120, pairs: {} };
 export const DEFAULT_COLOR: ColorSettings = { enabled: false, mode: 'strokes', palette: ['#ff3b3b', '#0a84ff', '#ffd166', '#34c759'], amount: 0.5 };
 
 export const DEFAULT_METRICS: FontMetrics = {

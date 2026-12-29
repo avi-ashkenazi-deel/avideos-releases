@@ -339,8 +339,18 @@ tabs: **Draw**, **Photo or video**, **Font file**.
    open ones (T, L, r) are pulled in; Tightness sets how much. Letters whose
    width you set by hand are left alone. *Auto kerning* then adjusts single
    pairs (AV, To, r.) on the final shapes, effects included; type any pair to
-   see it large and set its value by hand, which always wins. Kerning is
-   written into the exported fonts as a real `kern` feature and into the UFO.
+   see it large and set its value by hand, which always wins. *Limit* is how
+   far an automatic change may move a pair. *Word space* is the width of the
+   space: 100% follows your letters (their width and the white in them), and
+   the slider makes it narrower or wider. Kerning is written into the
+   exported fonts as a real `kern` feature and into the UFO.
+   **Uneven gaps** (under the preview) counts pairs that sit too far apart or
+   too close; click it to mark them in red in your text, then *Fix next* or
+   *Fix all*. Or do it by eye: select two letters in the preview, or one
+   space, and use − and + on the bar that appears (Alt+← and Alt+→ do the
+   same at the caret, Shift for bigger steps). It compares each gap with the
+   rhythm of your own font, so it cannot tell when *every* gap is too wide;
+   that is what Tightness is for. Right-to-left pairs are not checked.
 5. **Pick your scripts.** The **Character set** panel switches blocks on:
    Latin (always), Punctuation, Symbols, Interface symbols (← → ↑ ↓ ↔ ⇒ ⌘ ⌥
    ⇧ ⏎ ⌫ ✓ ✗ ★ ♥ ⚠ ● ○ ■ □ ▲ ▼, drawn in your font's stroke), Latin accents (Zürich, façade,
@@ -356,7 +366,10 @@ tabs: **Draw**, **Photo or video**, **Font file**.
    Reaction-diffusion) so the font keeps moving, and the Animate dialog can
    sweep the same time axis for a seamless loop. **Test** opens the in-app
    type tester (samples per script, size, line height, spacing, dark mode,
-   waterfall, axis sliders). The **Export** menu has `Download .otf` (static,
+   waterfall, axis sliders). Its **Paragraph** tab sets real text in a column
+   you can drag, says how unevenly the lines end and marks uneven gaps; *Even
+   edge* smooths the right edge with [Good Rag](https://goodrag.design), only
+   on screen, not in the font. The **Export** menu has `Download .otf` (static,
    CFF outlines), `Variable font…` (a real OpenType variable `.ttf` with
    `wght`, `slnt` and custom `WOBL`, `MELT`, `BNCE` axes you can drive from CSS
    `font-variation-settings`; Rust, Glitch and Inflate change point counts,
@@ -436,3 +449,7 @@ tests/unit      vitest; tests/e2e Playwright
 The interface is set in [Inter](https://rsms.me/inter/) and
 [Geist Mono](https://vercel.com/font) (both SIL Open Font License 1.1), bundled
 through `@fontsource-variable`.
+
+The paragraph test uses the engine of [Good Rag](https://goodrag.design) by
+Jean Chen (MIT); its licence ships with the site in
+`third-party-licenses.txt`.

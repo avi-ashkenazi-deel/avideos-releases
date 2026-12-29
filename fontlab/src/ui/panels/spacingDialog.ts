@@ -3,6 +3,8 @@ import { store } from '../state';
 import { scheduleBuild } from '../buildClient';
 import { PREVIEW_FAMILY } from '../preview';
 import { autoSpaceProject } from '../../spacing';
+import { NO_KERN_LIMIT } from '../../core/glyph';
+import { setPairs, setWordFactor, spaceNow } from '../kerning';
 import { autoVersion } from '../versions';
 
 /** Re-space every letter from its shape (skips letters whose width was set by hand). One undo step. */
@@ -29,10 +31,19 @@ export function openSpacingDialog(): HTMLDialogElement {
   const spaceBtn = button('Auto space all letters', () => void autoSpaceAll(), 'primary');
   spaceBtn.dataset.testid = 'btn-autospace';
 
+  const word = slider('Word space', { min: 0.5, max: 2, step: 0.01, value: store.project.spacing.word, def: 1, onInput: (v) => { setWordFactor(v); wordNote(); }, format: (v) => Math.round(v * 100) + '%' });
+  word.dataset.testid = 'word-space';
+  const wordInfo = h('small', { class: 'muted', 'data-testid': 'word-note' });
+  const wordNote = () => { wordInfo.textContent = `${spaceNow()} units wide. 100% follows your letters (${store.autoSpace}).`; };
+  wordNote();
+
   // ---- kerning
   const autoCb = h('input', { type: 'checkbox', checked: store.project.kerning.auto, id: 'kernauto', 'data-testid': 'chk-autokern' }) as HTMLInputElement;
   autoCb.addEventListener('change', () => { store.update((p) => { p.kerning.auto = autoCb.checked; }, 'glyph'); scheduleBuild(0); });
   const strength = slider('Strength', { min: 0, max: 1, step: 0.05, value: store.project.kerning.strength, onInput: (v) => { store.update((p) => { p.kerning.strength = v; }, 'project'); scheduleBuild(200); }, format: (v) => Math.round(v * 100) + '%' });
+  const limit = slider('Limit', { min: 10, max: NO_KERN_LIMIT, step: 5, value: store.project.kerning.limit, onInput: (v) => { store.update((p) => { p.kerning.limit = v; }, 'project'); scheduleBuild(200); }, format: (v) => (v >= NO_KERN_LIMIT ? 'none' : '±' + v) });
+  limit.title = 'Auto kerning and Fix never move a pair further than this, in thousandths of the font size. Pairs you set by hand are free.';
+  limit.dataset.testid = 'kern-limit';
   const stats = h('div', { class: 'status', 'data-testid': 'kern-stats' });
 
   // ---- pair editor
@@ -44,11 +55,7 @@ export function openSpacingDialog(): HTMLDialogElement {
   const setManual = (v: number | null) => {
     const pair = pairOf(pairInput.value);
     if (!pair) return;
-    const cur = store.project.kerning.pairs[pair];
-    if (v === null ? cur === undefined : cur === Math.max(-1000, Math.min(1000, Math.round(v)))) return; // nothing to change, no undo step
-    store.update((p) => { if (v === null) delete p.kerning.pairs[pair]; else p.kerning.pairs[pair] = Math.max(-1000, Math.min(1000, Math.round(v))); }, 'glyph');
-    scheduleBuild(60);
-    renderPair();
+    if (setPairs({ [pair]: v }, 'dialog ' + pair)) renderPair();
   };
   const nudge = (d: number) => setManual((Number(valInput.value) || 0) + d);
   valInput.addEventListener('change', () => setManual(Number(valInput.value) || 0));
@@ -83,7 +90,7 @@ export function openSpacingDialog(): HTMLDialogElement {
       proof.textContent = top.length ? top.join(' ') : 'AV To LT Ty r. P, nn HH oo';
     }
   };
-  const off = store.subscribe((ev) => { if (ev === 'font' || ev === 'font:preview') { renderPair(); renderLists(); } });
+  const off = store.subscribe((ev) => { if (ev === 'font' || ev === 'font:preview') { renderPair(); renderLists(); wordNote(); } });
   dlg.addEventListener('close', () => { off(); dlg.remove(); });
 
   dlg.append(
@@ -91,8 +98,9 @@ export function openSpacingDialog(): HTMLDialogElement {
     h('h3', {}, 'Spacing', help('How much white sits beside each letter. Auto spacing measures every shape and sets the space on both sides so the rhythm is even: round letters sit closer than straight ones, open ones like T, L and r are pulled in.')),
     tight,
     h('div', { class: 'row' }, spaceBtn, h('small', { class: 'muted' }, 'Letters whose width you set by hand are left alone. A version is saved first.')),
+    h('div', { class: 'row' }, word, wordInfo),
     h('h3', {}, 'Kerning', help('Kerning adjusts single pairs that still look too far apart or too close after spacing, such as AV, To or r. — it is written into the exported font.')),
-    h('div', { class: 'row' }, h('label', { class: 'toggle', for: 'kernauto' }, autoCb, ' Auto kerning'), strength),
+    h('div', { class: 'row' }, h('label', { class: 'toggle', for: 'kernauto' }, autoCb, ' Auto kerning'), strength, limit),
     stats,
     h('div', { class: 'paired' },
       h('div', { class: 'pairbox' }, pairView, pairPlain),

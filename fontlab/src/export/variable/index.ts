@@ -14,6 +14,8 @@ export interface VarPayload {
   glyphOrder: string[];
   unicodes: Record<string, number>;
   masters: VarMaster[];
+  /** width of the space, font units */
+  space?: number;
 }
 
 let pyodidePromise: Promise<any> | null = null;

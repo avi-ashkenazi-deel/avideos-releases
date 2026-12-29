@@ -32,6 +32,7 @@ import { charsetPanel } from './charset';
 import { generateGlyphs, regenerateOne, dependentsOf } from '../../generate/compose';
 import { measureStats } from '../../generate/stats';
 import { importFontFile } from '../../inputs/fontimport';
+import { autoWordSpace, WORD } from '../../spacing';
 import { outlineToStrokes } from '../../inputs/fontimport/toStrokes';
 import { openImageDialog } from './imageDialog';
 
@@ -613,10 +614,13 @@ export function seedsPanel(): HTMLElement {
     try {
       const imp = await importFontFile(await f.arrayBuffer(), projectCharset(store.project));
       await autoVersion('Before font import');
+      // a whole font brings its own word space along, as a factor of the automatic one
+      const own = imp.space && imp.glyphs.length >= 20 ? imp.space / autoWordSpace(Object.fromEntries(imp.glyphs.map((g) => [g.char, { advance: g.advance, contours: g.contours ?? [] }]))) : 0;
       if (convertOnImport.checked) { toast(`Converting ${imp.glyphs.length} letters to strokes…`); await new Promise((r) => setTimeout(r, 30)); imp.glyphs = outlineToStrokes_all(imp.glyphs); }
       store.update((p) => {
         for (const g of imp.glyphs) p.glyphs[g.char] = g;
         p.metrics = { ...p.metrics, ...imp.metrics, upm: 1000 };
+        if (own) p.spacing.word = Math.round(Math.min(WORD.hi, Math.max(WORD.lo, own)) * 100) / 100;
         if (!p.name || p.name === 'Untitled') p.name = imp.familyName + ' remix';
       }, 'project');
       refreshStatsFromSeeds();

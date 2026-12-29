@@ -29,7 +29,7 @@ import { writeOnPlan, drawWriteOnFrame, writeOnSvg } from '../../export/specimen
 
 let lastVariable: { bytes: Uint8Array; axes: { tag: string; name: string; min: number; default: number; max: number }[] } | null = null;
 
-const lookup = (): GlyphLookup => (ch) => { const b = store.built[ch]; return b && b.contours.length ? { advance: b.advance, contours: b.contours } : undefined; };
+const lookup = (): GlyphLookup => (ch) => { if (ch === ' ') return { advance: store.space, contours: [] }; const b = store.built[ch]; return b && b.contours.length ? { advance: b.advance, contours: b.contours } : undefined; };
 
 export function downloadOtf(): void {
   if (!store.otf) { toast('Nothing built yet. Draw or import some letters first.'); return; }
@@ -107,7 +107,7 @@ export async function downloadUfo(): Promise<void> {
   try {
     const project = store.bypassFx ? { ...store.project, fx: { ...store.project.fx, groups: [] } } : store.project;
     const res = buildAll(project, { otf: false });
-    const z = ufoZip(ufoInputFromBuild({ familyName: store.project.name || 'FontLab', metrics: store.project.metrics, glyphs: res.glyphs, alternates: res.alternates, kerning: res.kerning }));
+    const z = ufoZip(ufoInputFromBuild({ familyName: store.project.name || 'FontLab', metrics: store.project.metrics, glyphs: res.glyphs, alternates: res.alternates, kerning: res.kerning, space: res.space }));
     downloadBlob(z.bytes.buffer as ArrayBuffer, z.name, 'application/zip');
     toast('UFO downloaded. Unzip it, then open the .ufo folder in your font editor.', 5000);
   } catch (e) { toast('UFO export failed: ' + (e as Error).message, 5000); }
@@ -131,9 +131,9 @@ export function downloadSpecimenSite(): void {
   downloadBlob(html, `${slug(store.project.name)}-specimen.html`, 'text/html');
 }
 
-export function openTester(): void {
+export function openTester(tab?: 'letters' | 'paragraph'): void {
   if (!store.otf) { toast('Nothing built yet.'); return; }
-  openTypeTester();
+  openTypeTester(tab);
 }
 
 export { openAnimateDialog, openVariableDialog };
@@ -160,7 +160,7 @@ function openAnimateDialog() {
   const canvas = h('canvas', { width: 960, height: 360, style: { width: '100%', background: '#fff', borderRadius: '8px' } });
   const status = h('div', { class: 'status' });
   const intro = h('p', {});
-  const plan = () => writeOnPlan(text.value, { metrics: store.project.metrics, glyphs: store.project.glyphs, built: store.built });
+  const plan = () => writeOnPlan(text.value, { metrics: store.project.metrics, glyphs: store.project.glyphs, built: store.built, space: store.space });
   /** write-on: total cycle (animation + hold) for the current text */
   let woCycle = 0;
   let playTimer = 0;
@@ -182,7 +182,7 @@ function openAnimateDialog() {
     if (isWriteOn()) return renderWriteOn();
     const out: HTMLCanvasElement[] = [];
     const chars = [...new Set(text.value.replace(/\s/g, ''))];
-    const count = isLooks() ? lookFrames : frames, stops = store.project.styles.stops, built: { glyphs: ReturnType<typeof buildAll>['glyphs']; metrics: FontProject['metrics'] }[] = [];
+    const count = isLooks() ? lookFrames : frames, stops = store.project.styles.stops, built: { space: number; glyphs: ReturnType<typeof buildAll>['glyphs']; metrics: FontProject['metrics'] }[] = [];
     for (let i = 0; i < count; i++) {
       const t = i / count;
       const p: FontProject = JSON.parse(JSON.stringify(store.project));
@@ -196,12 +196,12 @@ function openAnimateDialog() {
         const def = FX[ax].def.params[0];
         layer.params[def.key] = def.min < 0 ? def.min + (def.max - def.min) * wave : def.min + (def.max - def.min) * wave;
       }
-      const res = buildAll(p, { otf: false, chars });
-      built.push({ glyphs: res.glyphs, metrics: p.metrics });
+      const res = buildAll(p, { otf: false, chars, autoSpace: store.autoSpace });
+      built.push({ space: res.space, glyphs: res.glyphs, metrics: p.metrics });
       if (i % 3 === 2) { status.textContent = `Drawing frame ${i + 1} of ${count}…`; await new Promise((r) => setTimeout(r, 0)); if (!dlg.isConnected) return []; }
     }
     // the widest frame sets the size of all, so that the text does not zoom in and out
-    const lookupIn = (b: (typeof built)[number]) => (ch: string) => { const g = b.glyphs[ch]; return g && g.contours.length ? g : undefined; };
+    const lookupIn = (b: (typeof built)[number]) => (ch: string) => { if (ch === ' ') return { advance: b.space, contours: [] }; const g = b.glyphs[ch]; return g && g.contours.length ? g : undefined; };
     const width = Math.max(...built.map((b) => layoutText(text.value, lookupIn(b), b.metrics).width));
     for (const b of built) {
       const c = document.createElement('canvas'); c.width = canvas.width; c.height = canvas.height;
@@ -313,6 +313,7 @@ function openVariableDialog() {
       status.textContent = 'Preparing masters…';
       await new Promise((r) => setTimeout(r, 20));
       const payload = await buildVarPayload(store.project, tags, (d, n) => { status.textContent = `Preparing masters… ${d} of ${n} letters`; });
+      payload.space = store.space;
       status.textContent = `${payload.masters.length} masters, ${payload.glyphOrder.length} glyphs. Loading Python…`;
       const bytes = await buildVariableFont(payload, (s) => (status.textContent = s));
       const copy = new Uint8Array(bytes);

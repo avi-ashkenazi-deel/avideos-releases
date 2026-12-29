@@ -17,6 +17,8 @@ export class Store {
   variableAxes: { tag: string; name: string; min: number; default: number; max: number }[] | null = null;
   /** kerning pairs in the last built font ('AV': -55), automatic + manual */
   kerning: Record<string, number> = {};
+  /** width of the space in the last built font, and the automatic one it comes from (font units) */
+  space = 280; autoSpace = 280;
   lastBuildMs = 0;
   /** OpenType features switched on in the preview and tester (ss01, tnum, …) */
   features: string[] = [];

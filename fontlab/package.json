@@ -20,6 +20,7 @@
     "esm-potrace-wasm": "^0.5.1",
     "fit-curve": "^0.2.0",
     "gif.js": "^0.2.0",
+    "good-rag": "0.4.5",
     "opentype.js": "^2.0.0",
     "peerjs": "^1.5.4",
     "polygon-clipping": "^0.15.7",

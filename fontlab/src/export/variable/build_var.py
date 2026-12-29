@@ -69,7 +69,7 @@ def _build_master(spec, master, ps_suffix):
         if name == ".notdef":
             glyphs[name] = _notdef(); advances[name] = 500; continue
         if name == "space":
-            glyphs[name] = TTGlyphPen(None).glyph(); advances[name] = int(spec["upm"] * 0.28); continue
+            glyphs[name] = TTGlyphPen(None).glyph(); advances[name] = int(spec.get("space") or spec["upm"] * 0.28); continue
         g = master["glyphs"][name]
         glyphs[name] = _glyph_from_contours(g["contours"])
         advances[name] = max(1, int(round(g["advance"])))

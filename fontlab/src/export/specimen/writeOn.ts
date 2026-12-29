@@ -160,6 +160,8 @@ export interface WriteOnOptions {
   strokePause?: number;
   /** skeleton cache for outline glyphs */
   cache?: Map<string, Stroke[]>;
+  /** width of the space, font units */
+  space?: number;
   /** line height in em (default 1.2) */
   lineGap?: number;
   /** speed everything up uniformly so the whole thing takes at most this long */
@@ -172,7 +174,7 @@ const MIN_STROKE_MS = 60;
 /** Lay out `text` (newlines only) and schedule every stroke of every glyph. */
 export function writeOnPlan(text: string, o: WriteOnOptions): WriteOnPlan {
   const speed = o.speed ?? 2600, letterPause = o.letterPause ?? 90, strokePause = o.strokePause ?? 40;
-  const lookup = (ch: string) => { const b = o.built[ch]; return b && b.contours.length ? { advance: b.advance, contours: b.contours } : undefined; };
+  const lookup = (ch: string) => { if (ch === ' ' && o.space) return { advance: o.space, contours: [] }; const b = o.built[ch]; return b && b.contours.length ? { advance: b.advance, contours: b.contours } : undefined; };
   const lay = layoutText(text, lookup, o.metrics, o.lineGap ?? 1.2);
   const items: WriteOnItem[] = [];
   let cursor = 0, end = 0;

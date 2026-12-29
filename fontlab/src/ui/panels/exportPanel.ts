@@ -158,6 +158,8 @@ export function headerBar(): HTMLElement {
     testerItem,
     { group: 'View', label: getTheme() === 'dark' ? 'Light theme' : 'Dark theme', icon: getTheme() === 'dark' ? 'sun' : 'moon', words: 'appearance colour mode', run: () => themeBtn.click() },
     { group: 'Font', label: 'Spacing and kerning', icon: 'text', words: 'space kern pairs', run: () => openSpacingDialog() },
+    { group: 'Font', label: 'Mark uneven gaps', icon: 'gap', words: 'spacing kerning red pairs', run: () => window.dispatchEvent(new Event('fontlab:gaps')) },
+    { group: 'Font', label: 'Paragraph test', icon: 'text', words: 'rag column text reading', run: () => openTester('paragraph') },
     { group: 'Font', label: 'Check the font', icon: 'check', words: 'problems issues errors', run: () => check.click() },
     ...[...fontItems.map((it) => ({ it, group: 'Font' })), ...exportItems.map((it) => ({ it, group: 'Export' }))].map(({ it, group }) => ({ group, label: it.label, icon: it.icon ?? 'type', words: it.hint, run: it.onClick })),
   ]);
@@ -172,7 +174,7 @@ export function headerBar(): HTMLElement {
       iconButton('text', 'Spacing', () => openSpacingDialog(), { title: 'Letter spacing and kerning: auto space, auto kern, edit pairs', testid: 'btn-spacing' }),
       check,
       iconButton('info', 'Intro', () => openStart(), { iconOnly: true, title: 'Start screen: how FontLab works, new font, recent fonts', testid: 'btn-intro' }),
-      iconButton('flask', 'Test', openTester, { title: 'Type with your font, waterfall, dark mode', testid: 'btn-test' }),
+      iconButton('flask', 'Test', () => openTester(), { title: 'Type with your font, waterfall, dark mode', testid: 'btn-test' }),
       fontMenu, themeBtn, exportMenu, importJson, importNotes),
   );
   bar.querySelector('.cmdkbtn')?.append(h('kbd', {}, SHORTCUT));
