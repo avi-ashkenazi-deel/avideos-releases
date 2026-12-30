@@ -350,7 +350,9 @@ tabs: **Draw**, **Photo or video**, **Font file**.
    space, and use − and + on the bar that appears (Alt+← and Alt+→ do the
    same at the caret, Shift for bigger steps). It compares each gap with the
    rhythm of your own font, so it cannot tell when *every* gap is too wide;
-   that is what Tightness is for. Right-to-left pairs are not checked.
+   that is what Tightness is for. Hebrew works the same way, with a rhythm
+   of its own: pairs are measured and kerned from right to left, and the
+   exported font stores them that way.
 5. **Pick your scripts.** The **Character set** panel switches blocks on:
    Latin (always), Punctuation, Symbols, Interface symbols (← → ↑ ↓ ↔ ⇒ ⌘ ⌥
    ⇧ ⏎ ⌫ ✓ ✗ ★ ♥ ⚠ ● ○ ■ □ ▲ ▼, drawn in your font's stroke), Latin accents (Zürich, façade,
@@ -367,7 +369,7 @@ tabs: **Draw**, **Photo or video**, **Font file**.
    sweep the same time axis for a seamless loop. **Test** opens the in-app
    type tester (samples per script, size, line height, spacing, dark mode,
    waterfall, axis sliders). Its **Paragraph** tab sets real text in a column
-   you can drag, says how unevenly the lines end and marks uneven gaps; *Even
+   you can drag (English, or Hebrew when the font has it), says how unevenly the lines end and marks uneven gaps; *Even
    edge* smooths the right edge with [Good Rag](https://goodrag.design), only
    on screen, not in the font. The **Export** menu has `Download .otf` (static,
    CFF outlines), `Variable font…` (a real OpenType variable `.ttf` with

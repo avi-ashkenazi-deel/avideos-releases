@@ -198,6 +198,21 @@ describe('GPOS kern table', () => {
     expect(h.pairs).toEqual(asMap(fat));
     expect(h.subtables.filter((st) => st.firsts.includes(9)).length).toBe(1);
   });
+  it('right-to-left pairs move the first glyph as well as its advance, in a subtable of their own', () => {
+    const index: Record<string, number> = { A: 1, V: 2, ר: 3, ב: 4, '.': 5 };
+    const pairs = kernToGlyphPairs({ AV: -80, 'רב': -50, 'ר.': -30, 'A.': -20 }, (ch) => index[ch] ?? 0);
+    expect(pairs.filter((p) => p.rtl).map((p) => [p.left, p.right])).toEqual([[3, 4], [3, 5]]);
+    const u8 = buildGposKern(pairs)!, u16 = (o: number) => (u8[o] << 8) | u8[o + 1], i16 = (o: number) => (u16(o) << 16) >> 16;
+    const scripts = Array.from({ length: u16(u16(4)) }, (_, i) => String.fromCharCode(...u8.slice(u16(4) + 2 + i * 6, u16(4) + 6 + i * 6)));
+    expect(scripts).toEqual(['DFLT', 'cyrl', 'hebr', 'latn']);
+    const lookup = u16(8) + u16(u16(8) + 2);
+    expect(u16(lookup + 4)).toBe(2);
+    const [ltr, rtl] = [0, 1].map((i) => lookup + u16(lookup + 6 + i * 2));
+    expect(u16(ltr + 4)).toBe(0x0004); expect(u16(rtl + 4)).toBe(0x0005);
+    const set = rtl + u16(rtl + 10);
+    expect([u16(set), u16(set + 2), i16(set + 4), i16(set + 6), u16(set + 8), i16(set + 10), i16(set + 12)]).toEqual([2, 4, -50, -50, 5, -30, -30]);
+    expect(kerningFea({ 'רב': -50, AV: -80 }, (ch) => 'g' + index[ch])).toBe('feature kern {\n  pos g1 g2 -80;\n  pos g3 g4 <-50 0 -50 0>;\n} kern;\n');
+  });
   it('kernToGlyphPairs maps characters to glyph indices', () => {
     const index: Record<string, number> = { A: 3, V: 4, '😀': 9 };
     const calls: string[] = [];

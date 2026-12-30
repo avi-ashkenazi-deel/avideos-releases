@@ -110,3 +110,58 @@ test('the spacing dialog sets word space and the kerning limit', async ({ page }
   await typeIn(page, '[data-testid=kern-limit]', '40');
   await expect.poll(() => fl(page, 'Math.max(...Object.values(f.kerning).map(Math.abs))'), { timeout: 30000 }).toBe(40);
 });
+
+/** white columns between the two letters of a pair, drawn large by the browser itself with the font in use */
+const drawnGap = (page: Page, pair: string, kern: boolean) => page.evaluate(async ([s, k]) => {
+  const fam = getComputedStyle(document.querySelector('.preview-out')!).fontFamily;
+  await document.fonts.load(`200px ${fam}`, s as string);
+  const c = document.createElement('canvas'); c.width = 900; c.height = 420;
+  const x = c.getContext('2d', { willReadFrequently: true })!;
+  x.font = `200px ${fam}`; x.direction = 'rtl'; x.textAlign = 'right'; x.fontKerning = k ? 'normal' : 'none'; x.fillText(s as string, 700, 280);
+  const d = x.getImageData(0, 0, 900, 420).data, ink = Array.from({ length: 900 }, (_, i) => { for (let y = 0; y < 420; y++) if (d[(y * 900 + i) * 4 + 3] > 100) return true; return false; });
+  const from = ink.indexOf(true), to = ink.lastIndexOf(true);
+  return { gap: ink.slice(from, to).filter((v) => !v).length, width: to - from };
+}, [pair, kern] as const);
+
+test('Hebrew: pairs kern from right to left, in the font itself and in the preview', async ({ page }) => {
+  await start(page);
+  await page.locator('.charset summary').click();
+  await page.locator('.charset label', { hasText: 'Hebrew' }).locator('input').check();
+  await page.locator('[data-testid=btn-generate]').click();
+  await expect.poll(() => fl(page, "f.built['ש']?.contours.length ?? 0"), { timeout: 60000 }).toBeGreaterThan(0);
+  await type(page, 'םח חם');
+  const bar = page.locator('[data-testid=gap-bar]'), val = page.locator('[data-testid=gap-value]');
+  await select(page, 0, 2);
+  await expect(bar).toBeVisible();
+  await val.fill('100'); await val.press('Enter');
+  await expect.poll(() => fl(page, "f.kerning['םח'] ?? 0"), { timeout: 20000 }).toBe(100);
+  await page.waitForTimeout(300);
+  // the browser opens exactly this pair by 100 units (20 px at 200 px), between the letters, and leaves its mirror alone
+  const [on, off, mirror, mirrorOff] = [await drawnGap(page, 'םח', true), await drawnGap(page, 'םח', false), await drawnGap(page, 'חם', true), await drawnGap(page, 'חם', false)];
+  expect(on.gap - off.gap).toBeGreaterThanOrEqual(18); expect(on.gap - off.gap).toBeLessThanOrEqual(22);
+  expect(on.width - off.width).toBeGreaterThanOrEqual(18); expect(mirror).toEqual(mirrorOff);
+  // a letter with far too much room on its right is marked, between it and the letter read before it
+  const was = await fl<number>(page, "f.built['ם'].advance");
+  await page.evaluate(() => { const f = (window as any).__fontlab; f.update((p: any) => { delete p.kerning.pairs['םח']; p.glyphs['ם'].advance += 260; }, 'glyph'); });
+  await page.locator('[data-testid=btn-spacing]').click(); await page.locator('[data-testid=chk-autokern]').check(); await page.locator('[data-testid=chk-autokern]').uncheck(); await page.keyboard.press('Escape'); // rebuild
+  await expect.poll(() => fl<number>(page, "f.built['ם'].advance"), { timeout: 20000 }).toBeGreaterThan(was + 200);
+  await page.locator('[data-testid=btn-gaps]').click();
+  await type(page, 'חםח');
+  const mark = page.locator('.preview .gapmark[data-pair="חם"]');
+  await expect(mark).toHaveCount(1, { timeout: 20000 });
+  const [m, boxes] = [await mark.locator('.band').boundingBox(), await page.evaluate(() => { const t = document.querySelector('.preview-out')!.firstChild!; return [0, 1].map((i) => { const r = document.createRange(); r.setStart(t, i); r.setEnd(t, i + 1); const b = r.getBoundingClientRect(); return [b.left, b.right]; }); })];
+  expect(boxes[0][0]).toBeGreaterThanOrEqual(boxes[1][1] - 1); // the first letter is on the right
+  expect(m!.x).toBeGreaterThan(boxes[1][0]); expect(m!.x + m!.width).toBeLessThan(boxes[0][1]);
+  await page.locator('[data-testid=gap-fix-all]').click();
+  await expect(mark).toHaveCount(0);
+  expect(await fl<number>(page, "f.project.kerning.pairs['חם']")).toBeLessThan(-60);
+  // a Hebrew paragraph hangs from the right and is dragged by its left edge
+  await page.keyboard.press('Control+k'); await page.locator('[data-testid=cmdk-input]').fill('paragraph test'); await page.keyboard.press('Enter');
+  await page.locator('[data-testid=para-he]').click();
+  const para = page.locator('[data-testid=para]'), w = (await para.boundingBox())!.width, hd = (await page.locator('[data-testid=para-handle]').boundingBox())!;
+  await expect(para).toHaveAttribute('dir', 'rtl');
+  await page.mouse.move(hd.x + 8, hd.y + 20); await page.mouse.down(); await page.mouse.move(hd.x + 108, hd.y + 20, { steps: 4 }); await page.mouse.up();
+  expect(Math.round(w - (await para.boundingBox())!.width)).toBe(100);
+  await page.locator('[data-testid=para-even]').check();
+  await expect(page.locator('[data-testid=para-info]')).toContainText('instead of', { timeout: 15000 });
+});

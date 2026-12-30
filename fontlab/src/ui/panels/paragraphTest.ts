@@ -11,7 +11,9 @@ import { setPairs, unevenPairs } from '../kerning';
 import { featureCss } from '../alternates';
 
 const TEXT = 'A good typeface disappears while you read. The letters keep an even beat, the spaces between words stay quiet, and nothing asks for attention. If one pair sits too far apart, or a letter is darker than its neighbours, a paragraph like this will show it long before a single word does.';
-const lowercaseMissing = () => ![...'aeinort'].some((c) => store.built[c]?.contours.length);
+const HEBREW = 'גופן טוב נעלם בזמן הקריאה. האותיות שומרות על קצב אחיד, הרווחים בין המילים שקטים, ושום דבר אינו מבקש תשומת לב. אם זוג אחד רחוק מדי, או שאות אחת כהה משכנותיה, פסקה כזאת תגלה זאת הרבה לפני מילה בודדת.';
+const has = (chars: string) => [...chars].some((c) => store.built[c]?.contours.length);
+const lowercaseMissing = () => !has('aeinort');
 
 /** Width of every line of an element, top to bottom. */
 export function lineWidths(el: HTMLElement): number[] {
@@ -32,12 +34,21 @@ export const edgeSpread = (widths: number[], column: number): number => {
 
 export function paragraphTest(): { el: HTMLElement; show(): void; stop(): void } {
   let size = 26, lh = 1.4, width = 460, even = false, marksOn = true;
+  /** Good Rag, once it is loaded */
   let rag: typeof import('good-rag/engine') | null = null;
   const p = h('p', { class: 'para', contenteditable: 'true', spellcheck: false, role: 'textbox', 'aria-label': 'Paragraph (editable)', 'data-testid': 'para' });
-  p.lang = 'en';
-  p.textContent = lowercaseMissing() ? TEXT.toUpperCase() : TEXT;
   const handle = h('div', { class: 'parahandle', role: 'slider', tabindex: 0, 'aria-label': 'Column width', 'aria-orientation': 'horizontal', title: 'Drag to change the column', 'data-testid': 'para-handle' });
   const col = h('div', { class: 'paracol' }, p, handle);
+  let rtl = false;
+  const setText = (hebrew: boolean) => {
+    if (rag) rag.restore(p);
+    rtl = hebrew; p.lang = hebrew ? 'he' : 'en'; p.dir = hebrew ? 'rtl' : 'ltr';
+    p.textContent = hebrew ? HEBREW : lowercaseMissing() ? TEXT.toUpperCase() : TEXT;
+    col.classList.toggle('rtl', hebrew); // the column then hangs from the right and is dragged by its left edge
+    for (const b of langs.children) { const on = ((b as HTMLElement).dataset.lang === 'he') === hebrew; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); }
+  };
+  const langs = h('div', { class: 'tabs', role: 'group', 'aria-label': 'Sample text' });
+  for (const [id, label] of [['en', 'English'], ['he', 'Hebrew']]) langs.append(h('button', { type: 'button', class: 'tab', 'data-lang': id, 'data-testid': 'para-' + id, onClick: () => { setText(id === 'he'); lay(); } }, label));
   const sheet = h('div', { class: 'parasheet' }, col);
   const marks = gapMarks(p, col);
   const info = h('div', { class: 'status', 'data-testid': 'para-info' });
@@ -77,11 +88,11 @@ export function paragraphTest(): { el: HTMLElement; show(): void; stop(): void }
   handle.addEventListener('pointerdown', (e) => {
     e.preventDefault(); handle.setPointerCapture(e.pointerId); handle.focus();
     const x0 = e.clientX, w0 = col.offsetWidth;
-    const move = (m: PointerEvent) => setWidth(w0 + m.clientX - x0);
+    const move = (m: PointerEvent) => setWidth(w0 + (m.clientX - x0) * (rtl ? -1 : 1));
     const up = () => { handle.removeEventListener('pointermove', move); handle.removeEventListener('pointerup', up); handle.removeEventListener('pointercancel', up); };
     handle.addEventListener('pointermove', move); handle.addEventListener('pointerup', up); handle.addEventListener('pointercancel', up);
   });
-  handle.addEventListener('keydown', (e) => { const d = e.key === 'ArrowLeft' ? -10 : e.key === 'ArrowRight' ? 10 : 0; if (d) { e.preventDefault(); setWidth(col.offsetWidth + d); } });
+  handle.addEventListener('keydown', (e) => { const d = e.key === 'ArrowLeft' ? -10 : e.key === 'ArrowRight' ? 10 : 0; if (d) { e.preventDefault(); setWidth(col.offsetWidth + (rtl ? -d : d)); } });
 
   const toggle = (label: string, on: boolean, testid: string, title: string, change: (on: boolean) => void) => {
     const cb = h('input', { type: 'checkbox', checked: on, 'data-testid': testid }) as HTMLInputElement;
@@ -95,6 +106,7 @@ export function paragraphTest(): { el: HTMLElement; show(): void; stop(): void }
   });
   const el = h('div', { class: 'paratest', 'data-testid': 'paragraph-test' },
     h('div', { class: 'row tcontrols' },
+      langs,
       slider('Size', { min: 12, max: 72, step: 1, value: size, onInput: (v) => { size = v; lay(); }, format: (v) => v.toFixed(0) + 'px' }),
       slider('Line', { min: 1, max: 2.2, step: 0.01, value: lh, onInput: (v) => { lh = v; lay(); } }),
       colSlider,
@@ -103,5 +115,6 @@ export function paragraphTest(): { el: HTMLElement; show(): void; stop(): void }
     sheet, h('div', { class: 'row parafoot' }, info, h('span', { class: 'spacer' }), h('small', { class: 'muted' }, 'Even edge uses ', h('a', { href: 'https://goodrag.design', target: '_blank', rel: 'noopener noreferrer' }, 'Good Rag'), ' by Jean Chen')));
   const ro = new ResizeObserver(() => lay());
   const off = store.subscribe((ev) => { if (ev === 'font') lay(); });
-  return { el, show() { ro.observe(sheet); lay(); }, stop() { ro.disconnect(); off(); } };
+  setText(has('אבגדהלמש') && !has('aeinortAEINORT'));
+  return { el, show() { langs.hidden = !has('אבגדהלמש'); ro.observe(sheet); lay(); }, stop() { ro.disconnect(); off(); } };
 }

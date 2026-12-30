@@ -8,10 +8,13 @@ import { store } from './state';
 import { history } from './history';
 import { pairValue, setPairs, setWordFactor, spaceNow, stepHistory } from './kerning';
 import { lettersIn } from './gapMarks';
+import { canKern, isRtlPair } from '../spacing';
 
 type Target = { kind: 'pair'; pair: string } | { kind: 'word' };
 const isSpace = (c: string) => c === ' ' || c === '\u00a0';
 const RTL = /[\u0590-\u08ff\ufb1d-\ufefc]/;
+/** right-to-left letters: only pairs that really stand side by side (not a letter and a number, and no Arabic) */
+const apart = (a: string, b: string) => RTL.test(a + b) && !(isRtlPair(a + b) && canKern(a, b));
 
 export function pairBar(el: HTMLElement): { hide(): void } {
   let target: Target | null = null, nudges = 0; // nudges: undo steps made here since the last typing
@@ -38,7 +41,7 @@ export function pairBar(el: HTMLElement): { hide(): void } {
       if (cs.some(isSpace)) cs = [' '];
     }
     if (cs.length === 1 && isSpace(cs[0])) return { t: { kind: 'word' }, r };
-    if (cs.length !== 2 || cs.some((c) => /\s/.test(c) || RTL.test(c) || !store.built[c]?.contours.length)) return null;
+    if (cs.length !== 2 || cs.some((c) => /\s/.test(c) || !store.built[c]?.contours.length) || apart(cs[0], cs[1])) return null;
     return { t: { kind: 'pair', pair: cs.join('') }, r };
   };
   const hide = () => { bar.hidden = true; target = null; };

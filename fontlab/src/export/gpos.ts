@@ -1,14 +1,18 @@
 /**
  * Binary GPOS table with a single `kern` feature: pair adjustment (lookup
  * type 2) as Format 1 subtables, i.e. explicit glyph pairs with an XAdvance
- * on the first glyph. opentype.js cannot write GPOS, so the bytes are made
+ * on the first glyph. In right-to-left text the first glyph stands on the
+ * right and its advance ends on the far side, so there it also has to move
+ * itself: XPlacement and XAdvance get the same value. opentype.js cannot write GPOS, so the bytes are made
  * here and added with `injectTables(otf, { GPOS: bytes })`.
  */
+import { isRtlPair } from '../spacing/kern';
 
-export interface GlyphPair { left: number; right: number; value: number }
+/** `left` is the glyph read first, `right` the second (named for left-to-right text) */
+export interface GlyphPair { left: number; right: number; value: number; rtl?: boolean }
 
 export interface GposOptions {
-  /** script tags that get the feature (default DFLT, latn, cyrl) */
+  /** script tags that get the feature (default DFLT, latn, cyrl, and hebr when there are right-to-left pairs) */
   scripts?: string[];
   /** size limit of one PairPos subtable in bytes (default 60000, at most 65000) */
   maxSubtableBytes?: number;
@@ -51,41 +55,30 @@ function coverage(gids: number[]): Uint8Array {
   return w.done();
 }
 
-/** PairPosFormat1: ValueFormat1 = XAdvance, ValueFormat2 = none. */
-function pairPosSubtable(group: FirstGlyph[]): Uint8Array {
+/** PairPosFormat1: ValueFormat1 = XAdvance (XPlacement + XAdvance for right-to-left), ValueFormat2 = none. */
+function pairPosSubtable(group: FirstGlyph[], rtl: boolean): Uint8Array {
   const cov = coverage(group.map((g) => g.first));
   const header = 10 + group.length * 2;
   const w = new Bytes();
-  w.u16(1).u16(header).u16(0x0004).u16(0).u16(group.length);
+  w.u16(1).u16(header).u16(rtl ? 0x0005 : 0x0004).u16(0).u16(group.length);
   let offset = header + cov.length;
-  for (const g of group) { w.u16(offset); offset += 2 + g.seconds.length * 4; }
+  for (const g of group) { w.u16(offset); offset += 2 + g.seconds.length * (rtl ? 6 : 4); }
   w.bytes(cov);
   for (const g of group) {
     w.u16(g.seconds.length);
-    for (let i = 0; i < g.seconds.length; i++) w.u16(g.seconds[i]).i16(g.values[i]);
+    for (let i = 0; i < g.seconds.length; i++) { w.u16(g.seconds[i]).i16(g.values[i]); if (rtl) w.i16(g.values[i]); }
   }
   return w.done();
 }
 
 /** Upper bound of a subtable's size (coverage counted as format 1). */
 const SUBTABLE_BASE = 10 + 4;
-const firstGlyphSize = (g: FirstGlyph) => 2 + 2 + 2 + g.seconds.length * 4;
+const firstGlyphSize = (g: FirstGlyph, rtl: boolean) => 2 + 2 + 2 + g.seconds.length * (rtl ? 6 : 4);
 
-/**
- * GPOS 1.0 table kerning the given glyph-index pairs, or null when there is
- * nothing to write. Pairs with glyph 0 (.notdef), out-of-range ids or a zero
- * value are dropped; a repeated pair keeps its last value. Values are XAdvance
- * adjustments in font units (negative = tighter), clamped to int16.
- *
- * Glyph ids are sorted in the coverage and second glyphs inside every PairSet.
- * When the pairs do not fit one subtable they are split (a first glyph's
- * pairs always stay together); when the subtables no longer fit the lookup's
- * 16-bit offsets they are reached through Extension (type 9) subtables.
- */
-export function buildGposKern(pairs: GlyphPair[], opts: GposOptions = {}): Uint8Array | null {
+/** Pairs of one direction, split over as many subtables as they need. */
+function pairSubtables(pairs: GlyphPair[], limit: number, rtl: boolean): Uint8Array[] {
   const byFirst = new Map<number, Map<number, number>>();
-  for (const p of pairs ?? []) {
-    if (!p) continue;
+  for (const p of pairs) {
     const { left, right } = p;
     const value = Math.max(-32768, Math.min(32767, Math.round(p.value)));
     if (!Number.isInteger(left) || !Number.isInteger(right) || left <= 0 || right <= 0 || left > 0xffff || right > 0xffff) continue;
@@ -101,22 +94,41 @@ export function buildGposKern(pairs: GlyphPair[], opts: GposOptions = {}): Uint8
     const seconds = [...m.keys()].sort((a, b) => a - b);
     firsts.push({ first, seconds, values: seconds.map((s) => m.get(s)!) });
   }
-  if (!firsts.length) return null;
+  if (!firsts.length) return [];
 
   // split into subtables: every offset inside a subtable must stay below 65536
-  const limit = Math.max(64, Math.min(65000, Math.floor(opts.maxSubtableBytes ?? 60000)));
   const groups: FirstGlyph[][] = [];
   let cur: FirstGlyph[] = [], size = SUBTABLE_BASE;
   for (const f of firsts) {
-    const s = firstGlyphSize(f);
+    const s = firstGlyphSize(f, rtl);
     if (cur.length && size + s > limit) { groups.push(cur); cur = []; size = SUBTABLE_BASE; }
     cur.push(f); size += s;
   }
   groups.push(cur);
-  const subtables = groups.map(pairPosSubtable);
+  return groups.map((g) => pairPosSubtable(g, rtl));
+}
+
+/**
+ * GPOS 1.0 table kerning the given glyph-index pairs, or null when there is
+ * nothing to write. Pairs with glyph 0 (.notdef), out-of-range ids or a zero
+ * value are dropped; a repeated pair keeps its last value. Values are XAdvance
+ * adjustments in font units (negative = tighter), clamped to int16.
+ *
+ * Glyph ids are sorted in the coverage and second glyphs inside every PairSet.
+ * When the pairs do not fit one subtable they are split (a first glyph's
+ * pairs always stay together); when the subtables no longer fit the lookup's
+ * 16-bit offsets they are reached through Extension (type 9) subtables.
+ */
+export function buildGposKern(pairs: GlyphPair[], opts: GposOptions = {}): Uint8Array | null {
+  // the two directions store different values, so they go in subtables of their own; a shaper that does not
+  // find a pair in one looks in the next
+  const some = (pairs ?? []).filter(Boolean), limit = Math.max(64, Math.min(65000, Math.floor(opts.maxSubtableBytes ?? 60000)));
+  const rtl = pairSubtables(some.filter((p) => p.rtl), limit, true);
+  const subtables = [...pairSubtables(some.filter((p) => !p.rtl), limit, false), ...rtl];
+  if (!subtables.length) return null;
 
   // ---- ScriptList: every script has only a default LangSys with feature 0
-  const scripts = [...new Set((opts.scripts ?? ['DFLT', 'latn', 'cyrl']).filter((t) => typeof t === 'string' && t.length === 4))].sort();
+  const scripts = [...new Set((opts.scripts ?? ['DFLT', 'latn', 'cyrl', ...(rtl.length ? ['hebr'] : [])]).filter((t) => typeof t === 'string' && t.length === 4))].sort();
   if (!scripts.length) scripts.push('DFLT');
   const scriptList = new Bytes().u16(scripts.length);
   scripts.forEach((t, i) => scriptList.tag(t).u16(2 + scripts.length * 6 + i * 12));
@@ -179,7 +191,7 @@ export function kernToGlyphPairs(pairsByChar: Record<string, number>, charToInde
     if (!value) continue;
     const left = index(cs[0]), right = index(cs[1]);
     if (!(left > 0) || !(right > 0)) continue;
-    out.push({ left, right, value });
+    out.push(isRtlPair(key) ? { left, right, value, rtl: true } : { left, right, value });
   }
   return out;
 }
@@ -190,7 +202,7 @@ export function kernToGlyphPairs(pairsByChar: Record<string, number>, charToInde
  * glyph name (return '' to skip). Empty string when there are no pairs.
  */
 export function kerningFea(pairsByChar: Record<string, number>, nameOf: (ch: string) => string): string {
-  const lines: [string, string, number][] = [];
+  const lines: [string, string, number, boolean][] = [];
   for (const [key, v] of Object.entries(pairsByChar ?? {})) {
     const cs = [...key];
     if (cs.length !== 2 || !Number.isFinite(v)) continue;
@@ -198,9 +210,9 @@ export function kerningFea(pairsByChar: Record<string, number>, nameOf: (ch: str
     if (!value) continue;
     const a = nameOf(cs[0]), b = nameOf(cs[1]);
     if (!a || !b) continue;
-    lines.push([a, b, value]);
+    lines.push([a, b, value, isRtlPair(key)]);
   }
   if (!lines.length) return '';
   lines.sort((x, y) => (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : x[1] < y[1] ? -1 : x[1] > y[1] ? 1 : 0));
-  return `feature kern {\n${lines.map(([a, b, v]) => `  pos ${a} ${b} ${v};`).join('\n')}\n} kern;\n`;
+  return `feature kern {\n${lines.map(([a, b, v, rtl]) => `  pos ${a} ${b} ${rtl ? `<${v} 0 ${v} 0>` : v};`).join('\n')}\n} kern;\n`;
 }

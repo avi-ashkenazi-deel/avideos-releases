@@ -63,6 +63,27 @@ describe('uneven gaps', () => {
   });
 });
 
+describe('uneven gaps in Hebrew', () => {
+  // square letters: a roof and a right stem (open to the left), a bare stem, and a closed box
+  const letter = (parts: [number, number, number, number][], w: number): BuiltGlyph => ({ advance: w, contours: parts.map(([a, b, c, d]) => ({ points: [[a, b], [c, b], [c, d], [a, d]] })) }) as unknown as BuiltGlyph;
+  const box = [[60, 0, 440, 560]] as [number, number, number, number][], stem = [[60, 0, 150, 560]] as typeof box;
+  const he = () => ({ ס: letter(box, 500), ם: letter(box, 500), ה: letter(box, 500), ח: letter(box, 500), ו: letter(stem, 210), ן: letter(stem, 210), ת: letter(box, 500) } as Record<string, BuiltGlyph>);
+  const check = (g: Record<string, BuiltGlyph>, text: string, kerning: Record<string, number> = {}) => new SpacingAudit(g, newProject('x').metrics).check(text, { kerning });
+  it('is quiet when even, and names the pair whose gap is off, not its mirror', () => {
+    expect(check(he(), 'סוםהן חת')).toEqual([]);
+    // room added on the right of ה: the gap towards the letter read before it
+    const g = he(); g['ה'] = { ...g['ה'], advance: 620 };
+    const found = check(g, 'סהם');
+    expect(found.map((i) => [i.pair, i.kind])).toEqual([['סה', 'loose']]);
+    expect(Math.abs(found[0].want + 120)).toBeLessThanOrEqual(30);
+    expect(check(g, 'סהם', { 'סה': found[0].want })).toEqual([]);
+  });
+  it('judges Hebrew by its own rhythm in a font that also has Latin letters', () => {
+    expect(check({ ...glyphs, ...he() }, 'סוםהן חת')).toEqual([]);
+    expect(pairs({ ...glyphs, ...he() }, TEXT)).toEqual([]);
+  });
+});
+
 describe('kerning limit', () => {
   it('caps automatic pairs only', () => {
     const q = { ...p, kerning: { auto: true, strength: 1, limit: 50, pairs: { To: -140 } } };

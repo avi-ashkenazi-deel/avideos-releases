@@ -4,7 +4,7 @@
  * actually has, so an evenly loose or evenly tight font is never marked.
  */
 import type { FontMetrics } from '../core/glyph';
-import { KERN, dilateInto, ellipseOffsets, kernClass, kernable, profileOf, createProfileCache, type KernGlyph, type ProfileCache } from './kern';
+import { KERN, canKern, dilateInto, ellipseOffsets, isRtlPair, kernClass, profileOf, createProfileCache, type KernGlyph, type ProfileCache } from './kern';
 import { charCase, depthLimit, zoneBands, zoneFor } from './profile';
 
 export interface PairIssue {
@@ -36,39 +36,53 @@ export const AUDIT = {
   minPairs: 6,
 };
 
-interface Side { rm: Float64Array; lm: Float64Array; i0: number; i1: number; adv: number; cls: number; openL: boolean; openR: boolean }
+interface Side { rm: Float64Array; lm: Float64Array; i0: number; i1: number; adv: number; openL: boolean; openR: boolean }
+
+/** What counts as even in one script of the font. */
+interface Rhythm {
+  /** white between two typical letters, or 0 when there are too few to tell */
+  white: number;
+  /** smallest difference that counts as uneven, font units */
+  tolerance: number;
+  offsets: Float64Array[];
+  overhangs: boolean;
+}
 
 export class SpacingAudit {
-  /** white between two typical letters of this font, or 0 when there are too few to tell */
-  readonly rhythm: number;
-  /** smallest difference that counts as uneven, font units */
-  readonly tolerance: number;
+  /** Latin, Cyrillic and Greek share a rhythm; Hebrew has its own */
+  private ltr: Rhythm; private rtl: Rhythm;
   private sides = new Map<string, Side | null>();
   private grown = new Map<string, { r: Float64Array; l: Float64Array }[]>();
   private cache: ProfileCache = createProfileCache();
   private n = 0; private h = 1;
-  private offsets: Float64Array[];
-  private overhangs = false;
 
   constructor(private glyphs: Record<string, KernGlyph>, private metrics: FontMetrics) {
-    // the rhythm: the middle white of all pairs within one case, unkerned
+    this.ltr = this.measure(['lower', 'upper'].map((kase) => (c: string) => charCase(c) === kase)); // lowercase sets the rhythm when there is any
+    this.rtl = this.measure([(c) => isRtlPair(c)]);
+  }
+
+  /** The rhythm: the middle white of all pairs of one kind of letter, unkerned. */
+  private measure(kinds: ((c: string) => boolean)[]): Rhythm {
     const whites: number[] = [];
     let over = 0, sides = 0;
-    for (const kase of ['lower', 'upper']) {
-      const chars = Object.keys(glyphs).filter((c) => charCase(c) === kase && this.side(c)).slice(0, 40);
+    for (const kind of kinds) {
+      const chars = Object.keys(this.glyphs).filter((c) => kind(c) && this.side(c)).slice(0, 40);
       for (const a of chars) {
         const s = this.side(a)!;
         for (const m of [s.rm, s.lm]) { sides++; if (m.some((v) => v < 0)) over++; }
         for (const b of chars) { const w = this.white(s, this.side(b)!); if (w) whites.push(w.white); }
       }
-      if (whites.length >= AUDIT.minPairs) break; // lowercase sets the rhythm when there is any
+      if (whites.length >= AUDIT.minPairs) break;
     }
     whites.sort((x, y) => x - y);
-    this.rhythm = whites.length >= AUDIT.minPairs ? Math.max(1, whites[whites.length >> 1]) : 0;
-    this.overhangs = over > sides * 0.25; // connected scripts mean to touch
-    this.tolerance = Math.min(AUDIT.max, Math.max(AUDIT.min, AUDIT.tolerance * this.rhythm));
-    const reach = (KERN.reach * (metrics.xHeight > 0 ? metrics.xHeight : 500)) / 2;
-    this.offsets = AUDIT.clearance.map((c) => { const rx = (c * this.rhythm) / 2; return ellipseOffsets(rx, Math.max(1, Math.min(rx, reach)), this.h); });
+    const white = whites.length >= AUDIT.minPairs ? Math.max(1, whites[whites.length >> 1]) : 0;
+    const reach = (KERN.reach * (this.metrics.xHeight > 0 ? this.metrics.xHeight : 500)) / 2;
+    return {
+      white,
+      overhangs: over > sides * 0.25, // connected scripts mean to touch
+      tolerance: Math.min(AUDIT.max, Math.max(AUDIT.min, AUDIT.tolerance * white)),
+      offsets: AUDIT.clearance.map((c) => { const rx = (c * white) / 2; return ellipseOffsets(rx, Math.max(1, Math.min(rx, reach)), this.h); }),
+    };
   }
 
   private side(ch: string): Side | null {
@@ -93,7 +107,7 @@ export class SpacingAudit {
         for (let i = i0; i < i1; i++) sum += Math.min(m[i] - near, depth);
         return near !== Infinity && sum / (i1 - i0) > AUDIT.open * depth;
       };
-      if (ink) out = { rm, lm, i0, i1, adv: g.advance, cls: kernClass(ch), openL: open(lm), openR: open(rm) };
+      if (ink) out = { rm, lm, i0, i1, adv: g.advance, openL: open(lm), openR: open(rm) };
     }
     this.sides.set(ch, out);
     return out;
@@ -110,32 +124,35 @@ export class SpacingAudit {
     for (let i = i0; i < i1; i++) { const g = a.rm[i] + b.lm[i]; sum += Math.min(g, cap); if (g !== Infinity) facing++; }
     return { white: sum / (i1 - i0), facing: facing / Math.max(a.i1 - a.i0, b.i1 - b.i0) };
   }
-  private grow(ch: string, s: Side): { r: Float64Array; l: Float64Array }[] {
-    let g = this.grown.get(ch);
+  private grow(ch: string, s: Side, rh: Rhythm): { r: Float64Array; l: Float64Array }[] {
+    const key = (rh === this.rtl ? 'r' : 'l') + ch; // punctuation goes with either
+    let g = this.grown.get(key);
     if (!g) {
-      g = this.offsets.map((o) => {
+      g = rh.offsets.map((o) => {
         const out = { r: new Float64Array(this.n), l: new Float64Array(this.n) };
         dilateInto(s.rm, out.r, 0, this.n, o); dilateInto(s.lm, out.l, 0, this.n, o);
         return out;
       });
-      this.grown.set(ch, g);
+      this.grown.set(key, g);
     }
     return g;
   }
 
-  /** The kerning that would bring this pair to the font's rhythm; null when it cannot be measured. */
-  ideal(a: string, b: string): number | null {
+  /** The kerning that would bring this pair (in reading order) to the font's rhythm; null when it cannot be measured. */
+  ideal(first: string, second: string): number | null {
+    const rtl = isRtlPair(first + second), rh = rtl ? this.rtl : this.ltr;
+    const [a, b] = rtl ? [second, first] : [first, second]; // as they stand: a left, b right
     const A = this.side(a), B = this.side(b);
-    if (!this.rhythm || !A || !B || !kernable(A.cls, B.cls)) return null;
+    if (!rh.white || !A || !B || !canKern(a, b)) return null;
     const w = this.white(A, B);
     let gmin = Infinity;
     for (let i = 0; i < this.n; i++) gmin = Math.min(gmin, A.rm[i] + B.lm[i]);
     if (gmin === Infinity) return null;
-    const want = w ? this.rhythm - w.white : 0;
+    const want = w ? rh.white - w.white : 0;
     let k = 0;
     if (want < 0) {
-      const ga = this.grow(a, A), gb = this.grow(b, B);
-      for (let c = A.openR || B.openL ? 0 : 1; c < ga.length && -k < this.tolerance; c++) {
+      const ga = this.grow(a, A, rh), gb = this.grow(b, B, rh);
+      for (let c = A.openR || B.openL ? 0 : 1; c < ga.length && -k < rh.tolerance; c++) {
         let room = Infinity;
         for (let i = 0; i < this.n; i++) room = Math.min(room, ga[c].r[i] + gb[c].l[i]);
         if (room > 0) k = Math.max(want, -room, -KERN.maxTighten * A.adv) * (KERN.partial + (1 - KERN.partial) * w!.facing);
@@ -143,8 +160,8 @@ export class SpacingAudit {
     }
     // too close: open up, but only letters that really face each other (a dot under an arm is meant to tuck in)
     else if (want > 0 && w!.facing > 0.6) k = want;
-    const minGap = Math.max(KERN.minGapLo, Math.min(KERN.minGapHi, KERN.minGap * this.rhythm));
-    if (!this.overhangs && gmin + k < minGap) k = minGap - gmin;
+    const minGap = Math.max(KERN.minGapLo, Math.min(KERN.minGapHi, KERN.minGap * rh.white));
+    if (!rh.overhangs && gmin + k < minGap) k = minGap - gmin;
     return Math.round(k / KERN.step) * KERN.step + 0;
   }
 
@@ -162,7 +179,7 @@ export class SpacingAudit {
       if (ideal === null) continue;
       const want = Math.max(-lim, Math.min(lim, ideal)), now = o.kerning[pair] ?? 0;
       // the limit caps the fix, not what counts as uneven; a pair already moved as far as allowed is left in peace
-      if (Math.abs(ideal - now) >= this.tolerance && Math.abs(want - now) >= 5 && Math.sign(want - now) === Math.sign(ideal - now)) out.push({ pair, kind: want < now ? 'loose' : 'tight', now, want });
+      if (Math.abs(ideal - now) >= (isRtlPair(pair) ? this.rtl : this.ltr).tolerance && Math.abs(want - now) >= 5 && Math.sign(want - now) === Math.sign(ideal - now)) out.push({ pair, kind: want < now ? 'loose' : 'tight', now, want });
     }
     return out;
   }

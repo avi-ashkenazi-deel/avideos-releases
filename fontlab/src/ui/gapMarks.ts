@@ -1,6 +1,6 @@
 /** Red-pen marks for uneven gaps, drawn over live text set in the font. The text itself is never touched. */
 import { store } from './state';
-import type { PairIssue } from '../spacing';
+import { isRtlPair, type PairIssue } from '../spacing';
 
 const NS = 'http://www.w3.org/2000/svg';
 const svg = (tag: string, at: Record<string, string | number>): SVGElement => { const n = document.createElementNS(NS, tag); for (const k in at) n.setAttribute(k, String(at[k])); return n; };
@@ -47,10 +47,14 @@ export function gapMarks(el: HTMLElement, host: HTMLElement, onPick?: (pair: str
     for (let i = 1; i < L.length; i++) {
       const is = by.get(L[i - 1].ch + L[i].ch);
       if (!is) continue;
-      const a = rect(L[i - 1]), b = rect(L[i]);
-      if (Math.abs(a.top - b.top) > 2 || b.left < a.left) continue; // the pair is split over two lines
+      // a: the letter on the left, b: the one on the right. Hebrew is read the other way round
+      const rtl = isRtlPair(is.pair), ai = rtl ? i : i - 1, bi = rtl ? i - 1 : i;
+      const a = rect(L[ai]), b = rect(L[bi]);
+      if (Math.abs(a.top - b.top) > 2 || b.left < a.left || (rtl && Math.abs(b.left - a.right) > 2)) continue; // split over two lines, or not side by side after all
+      // right to left, kerning moves the letter inside its box
+      const shift = (j: number) => (rtl && L[j + 1] ? (store.kerning[L[j].ch + L[j + 1].ch] ?? 0) * s : 0);
       if (b.bottom < box.top || b.top > box.bottom) continue;       // scrolled away
-      let x0 = a.left + ends(L[i - 1].ch)[1] * s - box.left, x1 = b.left + ends(L[i].ch)[0] * s - box.left;
+      let x0 = a.left + shift(ai) + ends(L[ai].ch)[1] * s - box.left, x1 = b.left + shift(bi) + ends(L[bi].ch)[0] * s - box.left;
       const mid = (x0 + x1) / 2, w = Math.max(6, x1 - x0); x0 = mid - w / 2; x1 = mid + w / 2;
       const line = a.top + a.height / 2 + ((m.ascender + m.descender) / 2) * s - box.top; // the baseline: the text box runs from ascender to descender
       const k = Math.max(0.55, Math.min(1, (s * 1000) / 44)), y = line + Math.max(5, 95 * s), on = is.pair === cur;

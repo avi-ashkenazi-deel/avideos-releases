@@ -769,4 +769,8 @@ html.phone .gapbox { flex-wrap: wrap; }
 .parahandle::before { content: ''; position: absolute; inset: 6px 5px; border-radius: 4px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.35), 0 1px 4px rgba(0,0,0,.2); }
 .parahandle:hover::before, .parahandle:focus-visible::before { background: var(--primary); }
 .parahandle:focus-visible { outline: none; }
+.paracol.rtl { margin-left: auto; }
+.paracol.rtl::after { right: auto; left: -1px; }
+.paracol.rtl .parahandle { right: auto; left: -9px; }
+.paratest .tabs { margin-left: 0; }
 .parafoot { margin-top: 10px; }

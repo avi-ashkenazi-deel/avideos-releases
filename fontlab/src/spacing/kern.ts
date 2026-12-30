@@ -13,7 +13,9 @@
  *     an arm until it gets as close as two stems stand.
  * kern = max(target − white, −(clearance − limit)) · strength, i.e. a pair is
  * tightened until its white matches the font's rhythm or until the shapes
- * are as close as two stems, whichever comes first. Pairs that are already
+ * are as close as two stems, whichever comes first. A pair is always named in
+ * reading order; for Hebrew the first letter is the one on the right, so the
+ * sides that face each other swap. Pairs that are already
  * that close (nn, HH, oo, no) come out 0. Positive kerns are only produced
  * to separate shapes that would otherwise (nearly) touch.
  */
@@ -85,10 +87,13 @@ const RE_LETTER = /\p{L}/u;
 const RE_LATIN = /\p{Script=Latin}/u;
 const RE_CYRILLIC = /\p{Script=Cyrillic}/u;
 const RE_GREEK = /\p{Script=Greek}/u;
-const SKIP = 0, DIGIT = 1, PUNCTUATION = 2, LATIN = 3, CYRILLIC = 4, GREEK = 5;
+const RE_HEBREW = /\p{Script=Hebrew}/u;
+/** « and » swap shapes in right-to-left text, so what is measured is not what is shown */
+const MIRRORED = new Set('«»‹›');
+const SKIP = 0, DIGIT = 1, PUNCTUATION = 2, LATIN = 3, CYRILLIC = 4, GREEK = 5, HEBREW = 6;
 const classMemo = new Map<string, number>();
 
-/** 0 = not kerned (symbols, right-to-left scripts …), 1 digit, 2 punctuation, ≥ 3 a left-to-right script. */
+/** 0 = not kerned (symbols, Arabic …), 1 digit, 2 punctuation, ≥ 3 a script. */
 export function kernClass(ch: string): number {
   let c = classMemo.get(ch);
   if (c !== undefined) return c;
@@ -98,22 +103,30 @@ export function kernClass(ch: string): number {
   else if (RE_LATIN.test(ch)) c = LATIN;
   else if (RE_CYRILLIC.test(ch)) c = CYRILLIC;
   else if (RE_GREEK.test(ch)) c = GREEK;
+  else if (RE_HEBREW.test(ch)) c = HEBREW;
   else c = SKIP;
   if (classMemo.size > 5000) classMemo.clear();
   classMemo.set(ch, c);
   return c;
 }
 
-/** Letters kern within their script; digits with digits and any letter; punctuation with letters and digits. */
+/** Is this pair read from right to left? (one Hebrew letter is enough: the punctuation next to it follows along) */
+export const isRtlPair = (pair: string): boolean => { for (const ch of pair) if (kernClass(ch) === HEBREW) return true; return false; };
+/** Can these two characters stand next to each other as a pair? */
+export const canKern = (a: string, b: string): boolean => kernable(kernClass(a), kernClass(b)) && !(isRtlPair(a + b) && (MIRRORED.has(a) || MIRRORED.has(b)));
+
+/** Letters kern within their script; digits with digits and any letter; punctuation with letters and digits.
+ *  Numbers run left to right inside Hebrew, so a digit and a Hebrew letter are never one pair. */
 export function kernable(a: number, b: number): boolean {
   if (a === SKIP || b === SKIP) return false;
   if (a >= LATIN && b >= LATIN) return a === b;
+  if ((a === HEBREW && b === DIGIT) || (a === DIGIT && b === HEBREW)) return false;
   return !(a === PUNCTUATION && b === PUNCTUATION);
 }
 
 const isBasic = (ch: string) => {
   const c = ch.codePointAt(0) ?? 0;
-  return c < 0x80 || (c >= 0x410 && c <= 0x44f);
+  return c < 0x80 || (c >= 0x410 && c <= 0x44f) || (c >= 0x5d0 && c <= 0x5ea);
 };
 
 // ---- profiles -------------------------------------------------------------------------------
@@ -205,8 +218,8 @@ export function autoKern(glyphs: Record<string, KernGlyph>, opts: AutoKernOption
   const RM = new Float64Array(G * n), LM = new Float64Array(G * n);
   const Z0 = new Int32Array(G), Z1 = new Int32Array(G);
   const CLS = new Int8Array(G), ADV = new Float64Array(G);
-  const flat: number[] = [];
-  let overhang = 0, sides = 0;
+  // Hebrew has a rhythm of its own: it is read, and applied, apart from the other scripts
+  const flats: [number[], number[]] = [[], []], overhang = [0, 0], sides = [0, 0];
   for (let a = 0; a < G; a++) {
     const p = profiles[a], adv = glyphs[chars[a]].advance, base = a * n;
     for (let i = 0; i < n; i++) {
@@ -217,41 +230,49 @@ export function autoKern(glyphs: Record<string, KernGlyph>, opts: AutoKernOption
     const [i0, i1] = zoneBands(p.ys, zoneFor(chars[a], metrics, p));
     Z0[a] = i0; Z1[a] = i1; ADV[a] = adv;
     CLS[a] = kernClass(chars[a]);
+    const s = CLS[a] === HEBREW ? 1 : 0;
     // flat sides (stems) tell how the font is actually spaced; overhangs tell whether touching is intended
     for (const M of [RM, LM]) {
       let minZone = Infinity, minAll = Infinity, white = 0;
       for (let i = 0; i < n; i++) if (M[base + i] < minAll) minAll = M[base + i];
       for (let i = i0; i < i1; i++) if (M[base + i] < minZone) minZone = M[base + i];
-      if (CLS[a] >= LATIN) { sides++; if (minAll < 0) overhang++; }
+      if (CLS[a] >= LATIN) { sides[s]++; if (minAll < 0) overhang[s]++; }
       if (minZone === Infinity || CLS[a] < LATIN) continue;
       for (let i = i0; i < i1; i++) white += Math.min(M[base + i] - minZone, depthSide);
-      if (white / (i1 - i0) <= 0.08 * depthSide) flat.push(minZone);
+      if (white / (i1 - i0) <= 0.08 * depthSide) flats[s].push(minZone);
     }
   }
 
-  let target = opts.target ?? 2 * stemBearing(metrics, opts.tightness);
-  if (opts.target === undefined && flat.length >= 4) {
+  const targets = flats.map((flat) => {
+    const target = opts.target ?? 2 * stemBearing(metrics, opts.tightness);
+    if (opts.target !== undefined || flat.length < 4) return target;
     flat.sort((x, y) => x - y);
-    const rhythm = 2 * flat[flat.length >> 1];
-    if (rhythm > target) target = rhythm; // never use kerning to re-space a loosely spaced font
-  }
+    return Math.max(target, 2 * flat[flat.length >> 1]); // never use kerning to re-space a loosely spaced font
+  });
   const depthPair = KERN.depth * depthSide;
-  const minGap = Math.max(KERN.minGapLo, Math.min(KERN.minGapHi, KERN.minGap * target));
-  const separate = overhang <= sides * 0.25; // connected / overlapping designs keep their touching pairs
+  const minGaps = targets.map((t) => Math.max(KERN.minGapLo, Math.min(KERN.minGapHi, KERN.minGap * t)));
+  const separates = overhang.map((o, s) => o <= sides[s] * 0.25); // connected / overlapping designs keep their touching pairs
 
   // margins grown by half the clearance each: two grown shapes touch when the real ones are `clearance` apart
-  const RMD = new Float64Array(G * n), LMD = new Float64Array(G * n);
-  const rx = (KERN.clearance * target) / 2;
-  const offsets = ellipseOffsets(rx, Math.min(rx, (KERN.reach * (metrics.xHeight > 0 ? metrics.xHeight : 500)) / 2), h);
-  for (let a = 0; a < G; a++) { dilateInto(RM, RMD, a * n, n, offsets); dilateInto(LM, LMD, a * n, n, offsets); }
+  const grown = targets.map((target, s) => {
+    if (s === 1 && !sides[1]) return null; // no Hebrew in this font
+    const RMD = new Float64Array(G * n), LMD = new Float64Array(G * n);
+    const rx = (KERN.clearance * target) / 2;
+    const offsets = ellipseOffsets(rx, Math.min(rx, (KERN.reach * (metrics.xHeight > 0 ? metrics.xHeight : 500)) / 2), h);
+    for (let a = 0; a < G; a++) { dilateInto(RM, RMD, a * n, n, offsets); dilateInto(LM, LMD, a * n, n, offsets); }
+    return { RMD, LMD };
+  });
 
   const step = KERN.step;
   const found: { key: string; value: number; score: number }[] = [];
-  for (let a = 0; a < G; a++) {
+  for (let a = 0; a < G; a++) { // a stands on the left, b on the right, whatever the reading order
     const an = a * n, ca = CLS[a], za0 = Z0[a], za1 = Z1[a];
     const maxTighten = -KERN.maxTighten * ADV[a];
     for (let b = 0; b < G; b++) {
       if (!kernable(ca, CLS[b])) continue;
+      const rtl = ca === HEBREW || CLS[b] === HEBREW, s = rtl ? 1 : 0;
+      if (rtl && !canKern(chars[a], chars[b])) continue;
+      const { RMD, LMD } = grown[s]!, target = targets[s], minGap = minGaps[s], separate = separates[s];
       const bn = b * n;
       let room = Infinity, gmin = Infinity;
       for (let i = 0; i < n; i++) {
@@ -287,7 +308,7 @@ export function autoKern(glyphs: Record<string, KernGlyph>, opts: AutoKernOption
       const value = (k < 0 ? Math.round(k / step) : Math.min(Math.ceil(k / step), Math.floor(KERN.maxLoosen / step))) * step;
       if (value === 0 || Math.abs(value) < threshold) continue;
       const score = Math.abs(value) * (isBasic(chars[a]) ? 1 : KERN.extendedWeight) * (isBasic(chars[b]) ? 1 : KERN.extendedWeight);
-      found.push({ key: chars[a] + chars[b], value, score });
+      found.push({ key: rtl ? chars[b] + chars[a] : chars[a] + chars[b], value, score });
     }
   }
   found.sort((x, y) => y.score - x.score || Math.abs(y.value) - Math.abs(x.value) || (x.key < y.key ? -1 : x.key > y.key ? 1 : 0));

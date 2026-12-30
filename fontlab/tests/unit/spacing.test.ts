@@ -316,12 +316,13 @@ describe('auto kerning', () => {
     expect(half.AV).toBeGreaterThan(all.AV);
     expect(autoKern(set, { ...opts, strength: 0 })).toEqual({});
   });
-  it('kerns within a script, digits and punctuation against letters, and skips symbols and Hebrew', () => {
+  it('kerns within a script, digits and punctuation against letters, and skips symbols', () => {
     expect(kernClass('A')).toBe(kernClass('é'));
     expect(kernClass('Д')).not.toBe(kernClass('D'));
     expect(kernClass('7')).toBeGreaterThan(0);
     expect(kernClass("'")).toBe(kernClass('.'));
-    for (const ch of ['א', '$', '→', '+', '(']) expect(kernClass(ch), ch).toBe(0);
+    expect(kernClass('א')).toBeGreaterThan(kernClass('.'));
+    for (const ch of ['ب', '$', '→', '+', '(']) expect(kernClass(ch), ch).toBe(0);
     // Cyrillic А / У drawn like A / V, Hebrew and a symbol drawn like V
     const shapeOf = (ch: string) => ({ А: SHAPES.A, У: SHAPES.V, א: SHAPES.V, $: SHAPES.V, 7: SHAPES.T } as Record<string, Contour[]>)[ch] ?? SHAPES[ch];
     const s = spacedSet(['A', 'V', 'А', 'У', 'א', '$', '7', '.'], 0.5, shapeOf);
@@ -337,6 +338,19 @@ describe('auto kerning', () => {
     expect(k['7A']).toBeLessThan(0);      // digit + letter (7 is drawn like T here)
     expect(k['7А']).toBeLessThan(0);      // … of any script
     expect(k['..']).toBeUndefined();      // punctuation + punctuation
+  });
+  it('measures Hebrew from right to left: the first letter is the one on the right', () => {
+    const shapeOf = (ch: string) => ({ ל: SHAPES.L, ט: SHAPES.T, א: SHAPES.A, ו: SHAPES.V } as Record<string, Contour[]>)[ch] ?? SHAPES[ch];
+    const k = autoKern(spacedSet([...'LTAVלטאו.'], 0.5, shapeOf), { ...opts, target: 120, threshold: 0 });
+    // on paper "טל" is the same picture as "LT": L on the left, T on the right
+    expect(k['טל']).toBe(k.LT); expect(k['לט']).toBe(k.TL);
+    expect(k['וא']).toBe(k.AV); expect(k['טא']).toBe(k.AT); expect(k['.ט']).toBe(k['T.']);
+    expect(k.LT).toBeLessThan(-20); expect(k.LT).not.toBe(k.TL ?? 0);
+    expect(k['לT']).toBeUndefined(); expect(k['7ט']).toBeUndefined();
+  });
+  it('leaves the kerning of the other letters alone when a font also has Hebrew', () => {
+    const latin = spacedSet([...'LTAVHnor.'], 0.5), wide = Object.fromEntries([...'אבגדה'].map((c) => [c, { ...latin.H, advance: latin.H.advance + 300, contours: latin.H.contours.map((q) => ({ points: q.points.map(([x, y]) => [x + 150, y] as [number, number]) })) }]));
+    expect(Object.fromEntries(Object.entries(autoKern({ ...latin, ...wide }, opts)).filter(([p]) => !/[א-ת]/.test(p)))).toEqual(autoKern(latin, opts));
   });
   it('does not re-space a font that is looser than the tightness setting', () => {
     const loose = spacedSet(chars, 1);
