@@ -54,7 +54,7 @@ export function toPolygons(contours: Contour[]): [number, number][][][] {
     let best = -1;
     for (let j = 0; j < n; j++) {
       if (i === j || areas[j] <= areas[i]) continue;
-      if (pointInPolygon(probe, cs[j].points)) { depth[i]++; if (best < 0 || areas[j] < areas[best]) best = j; }
+      if (pointInPolygon(probe, cs[j].points) && liesWithin(cs[i].points, cs[j].points)) { depth[i]++; if (best < 0 || areas[j] < areas[best]) best = j; }
     }
     parent[i] = best;
   }
@@ -97,6 +97,26 @@ export function booleanContours(a: Contour[], b: Contour[], op: BooleanOp): Cont
   if (!pa.length) return op === 'xor' ? all(pb) ?? b : [];
   if (!pb.length) return op === 'intersect' ? [] : all(pa) ?? a;
   return robust(op === 'subtract' ? pc.difference : op === 'intersect' ? pc.intersection : pc.xor, pa, pb) ?? a;
+}
+
+/** Is the whole ring inside the other one (touching is fine)? A stroke that merely starts inside another, like the arms
+ *  of an aleph in a font with overlapping parts, is ink and not a hole. */
+function liesWithin(inner: Vec[], outer: Vec[]): boolean {
+  const out = (p: Vec) => !pointInPolygon(p, outer) && distanceTo(p, outer) > 0.5;
+  for (let i = 0, k = inner.length - 1; i < inner.length; k = i++) {
+    const a = inner[k], b = inner[i];
+    if (out(b) || out([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2])) return false;
+  }
+  return true;
+}
+function distanceTo(p: Vec, ring: Vec[]): number {
+  let best = Infinity;
+  for (let i = 0, k = ring.length - 1; i < ring.length; k = i++) {
+    const a = ring[k], dx = ring[i][0] - a[0], dy = ring[i][1] - a[1], l = dx * dx + dy * dy;
+    const t = l ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l)) : 0;
+    best = Math.min(best, Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy));
+  }
+  return best;
 }
 
 /** a point guaranteed to be just inside the ring near its first vertex */

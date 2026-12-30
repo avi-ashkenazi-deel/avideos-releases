@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { expandStroke } from '../../src/outline/strokeExpand';
-import { unionRings } from '../../src/outline/union';
+import { unionRings, unionContours } from '../../src/outline/union';
 import { contourToCubics, cleanContours, flattenCubic } from '../../src/outline/fitCurves';
 import { glyphToContours } from '../../src/outline';
 import { signedArea } from '../../src/core/geometry';
@@ -95,5 +95,24 @@ describe('glyphToContours', () => {
     const g: Glyph = { char: 'o', unicode: 111, advance: 500, source: 'imported', kind: 'outline', contours: [{ points: [[0, 0], [400, 0], [400, 400], [0, 400]] }, { points: [[100, 100], [100, 300], [300, 300], [300, 100]] }] };
     const cs = glyphToContours(g);
     expect(cs).toHaveLength(2);
+  });
+});
+
+describe('merging overlapping parts', () => {
+  const at = (cs: { points: [number, number][] }[], x: number, y: number) => cs.filter((c) => { let inside = false; const p = c.points; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (p[i][1] > y !== p[j][1] > y && x < ((p[j][0] - p[i][0]) * (y - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) inside = !inside; return inside; }).length % 2 === 1;
+  it('a stroke that starts inside another one is ink, not a hole (the arm of an aleph)', () => {
+    const diagonal: [number, number][] = [[60, 575], [180, 575], [590, 0], [470, 0]];
+    const arm: [number, number][] = [[340, 260], [400, 230], [590, 400], [590, 575], [500, 575], [500, 420]]; // first edge lies on the diagonal
+    for (const parts of [[diagonal, arm], [arm, diagonal]]) {
+      const cs = unionContours(parts.map((points) => ({ points })));
+      expect(at(cs as any, 550, 500)).toBe(true); expect(at(cs as any, 325, 285)).toBe(true); expect(cs).toHaveLength(1);
+    }
+  });
+  it('real holes stay holes, also when they touch the outline', () => {
+    const box: [number, number][] = [[0, 0], [400, 0], [400, 400], [0, 400]];
+    for (const hole of [[[100, 100], [300, 100], [300, 300], [100, 300]], [[0, 200], [200, 100], [300, 200], [200, 300]]] as [number, number][][]) {
+      const cs = unionContours([{ points: box }, { points: hole }]);
+      expect(at(cs as any, 200, 200)).toBe(false); expect(at(cs as any, 350, 50)).toBe(true);
+    }
   });
 });
