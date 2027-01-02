@@ -66,7 +66,7 @@
       <label>Year <input id="lbYear" inputmode="numeric" placeholder="unknown"></label>
       <label>Tags <span class="tags" id="lbTags"></span><input id="lbTagAdd" list="tagList" placeholder="add a tag, press Enter"></label>
       <label>Notes <textarea id="lbNotes" placeholder="What makes this work?"></textarea></label>
-      <div class="row"><button class="btn primary" id="lbCreate">Make something like this</button><button class="btn" id="lbBoard">Add to board</button><a class="btn" id="lbSrc" target="_blank" rel="noopener noreferrer">Source</a><button class="btn" id="lbClose">Close</button></div>
+      <div class="row"><button class="btn primary" id="lbCreate">Make something like this</button><button class="btn" id="lbAnimate" hidden>Animate this</button><button class="btn" id="lbBoard">Add to board</button><a class="btn" id="lbSrc" target="_blank" rel="noopener noreferrer">Source</a><button class="btn" id="lbClose">Close</button></div>
       <div id="lbFrom" hidden><div class="simhead"><span>Made from</span></div><div class="alike" id="lbFromList"></div><details><summary>Instructions used</summary><p id="lbPrompt"></p></details></div>
       <div class="simhead"><span>Similar</span><button class="link" id="lbMore">See more like this</button></div>
       <div class="alike" id="lbAlike"></div>
@@ -91,10 +91,11 @@
       <div id="mkRefs"></div>
     </section>
     <section class="mkform">
-      <label>What are you making? <textarea id="mkWhat" rows="3" placeholder="A poster for a jazz night in Lisbon, one trumpet, lots of empty space"></textarea></label>
-      <div class="three"><label>Kind <select id="mkKind"></select></label><label>Shape <select id="mkShape"></select></label><label>How many <select id="mkCount"><option>1</option><option>2</option><option>3</option><option>4</option></select></label></div>
-      <div><span class="dim">Take from the references</span><div class="tags" id="mkBorrow"></div></div>
-      <div class="two"><label>Engine <select id="mkEngine"></select></label><label>Quality <select id="mkFinal"><option value="0">Draft, faster and cheaper</option><option value="1">Final, larger</option></select></label></div>
+      <div class="seg" id="mkMode" role="group" aria-label="Make an image or a video"><button type="button" data-mode="image">Image</button><button type="button" data-mode="video">Video</button></div>
+      <label><span id="mkAsk">What are you making?</span> <textarea id="mkWhat" rows="3" placeholder="A poster for a jazz night in Lisbon, one trumpet, lots of empty space"></textarea></label>
+      <div class="three" id="mkSpec"><label>Kind <select id="mkKind"></select></label><label>Shape <select id="mkShape"></select></label><label id="mkSecsL">Length <select id="mkSecs"></select></label><label>How many <select id="mkCount"><option>1</option><option>2</option><option>3</option><option>4</option></select></label></div>
+      <div id="mkTake"><span class="dim">Take from the references</span><div class="tags" id="mkBorrow"></div></div>
+      <div class="two"><label>Engine <select id="mkEngine"></select></label><label>Quality <select id="mkFinal"><option value="0">Draft, faster and cheaper</option><option value="1">Final, sharper</option></select></label></div>
       <div id="mkKeyBox"><label><span id="mkKeyLabel"></span> <input id="mkKey" type="password" autocomplete="off" spellcheck="false"></label><div class="row"><button class="btn" id="mkKeySave">Save key</button><a class="link" id="mkGet" target="_blank" rel="noopener noreferrer"></a></div><p>It stays on this computer, outside your GitHub repo.</p></div>
       <div class="row"><button class="btn primary" id="mkGo"></button><span class="dim" id="mkNote"></span></div>
       <p id="mkErr" role="alert" hidden></p>
@@ -112,6 +113,6 @@
   <label id="pickNewL"><span id="pickLabel"></span> <input id="pickNew" autocomplete="off"></label>
   <div class="end"><button class="btn" value="cancel" formnovalidate>Cancel</button><button class="btn primary" value="go" id="pickGo"></button></div>
 </form></dialog>
-<div id="toast" role="status"></div>
+<div id="toast" role="status" popover="manual"></div>
 <script type="module" src="/app/app.js"></script>
 </html>

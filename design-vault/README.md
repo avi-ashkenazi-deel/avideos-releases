@@ -38,8 +38,16 @@ toolbar popup picks the collection and tags. The app must be running.
 3. Say what you're making, switch references on or off, and choose what to take from them.
 4. Results appear in the panel and in the Inbox. Keep the good ones, or press **Build on this** to refine.
 
-It works with Nano Banana 3 (Google) and GPT Image 2.6 (OpenAI) using your own API key, billed by
-them. Keys are stored in `~/.config/design-vault/keys.json`, never in the repo. Only the switched-on
+Switch to **Video** at the top for clips of 4 to 15 seconds with sound: an app in motion, a logo
+animation, a poster that moves, a title sequence, a product shot or a loop. **Animate this** turns an
+image you made into a video. **Change this** edits a clip you just made. Videos take a few minutes. You
+can close the panel, or even the app: unfinished ones are picked up again next time it opens.
+
+Images work with Nano Banana 3 (Google) and GPT Image 2.6 (OpenAI). Videos work with Gemini Omni Flash
+(Google, same key) and Seedance 2.6 Flash (through fal.ai). You use your own API key and are billed by
+them. Video costs more than images, so the panel shows an estimate before you press Make: in January
+2027 a 6 second draft was about $0.42 with Google and $1.23 with fal. Google needs a paid account for
+video, and keeps each request for up to 55 days so you can ask for changes. Keys are stored in `~/.config/design-vault/keys.json`, never in the repo. Only the switched-on
 pictures and your brief are sent. For Midjourney or anything else, open "Exact instructions, or use
 another tool" to copy the brief and save the moodboard as one picture. Kept pieces go to
 `collections/creations` with their prompt and references.

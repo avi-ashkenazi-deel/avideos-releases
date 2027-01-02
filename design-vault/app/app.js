@@ -12,7 +12,7 @@ const link = u => /^https?:\/\//i.test(u || "") ? u : "";
 const label = c => c.replace(/-/g, " ").replace(/^./, x => x.toUpperCase());
 const store = {get: (k, d) => { try { return localStorage.getItem("dv-" + k) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem("dv-" + k, v); } catch {} }};
 const api = async (path, body) => (await fetch(path, body ? {method: "POST", body: JSON.stringify(body)} : {cache: "no-cache"})).json();
-let toastT; const toast = m => { $("toast").textContent = m; $("toast").classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => $("toast").classList.remove("on"), 4200); };
+let toastT; const toast = m => { const t = $("toast"); t.textContent = m; if (t.showPopover) { if (t.matches(":popover-open")) t.hidePopover(); t.showPopover(); } $("toast").classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => $("toast").classList.remove("on"), 4200); };
 const oops = () => toast("The vault app stopped responding. Open Design Vault again.");
 
 let items = [], byFile = new Map(), inbox = [], boards = [], colls = [], dupes = [], vocab = new Set();
@@ -150,6 +150,7 @@ function more() {
 }
 new IntersectionObserver(e => { if (e[0].isIntersecting && drawn < shown.length && !["inbox", "dupes"].includes(st.view)) { more(); requestAnimationFrame(() => $("more").getBoundingClientRect().top < innerHeight + 1200 && drawn < shown.length && more()); } }, {rootMargin: "1400px"}).observe($("more"));
 $("more").style.height = "1px";
+$("grid").addEventListener("loadedmetadata", e => { const f = e.target.closest?.("figure[data-f]"), v = e.target; if (f && v.videoWidth && !v.classList.contains("pv") && !ai.meta.has(f.dataset.f)) f.querySelector(".ph").style.aspectRatio = v.videoWidth / v.videoHeight; }, true);
 $("grid").addEventListener("load", e => { const ph = e.target.closest?.("figure[data-f]") && e.target.closest(".ph"), i = e.target; if (ph && i.tagName === "IMG" && !ai.meta.has(i.closest("figure").dataset.f)) ph.style.aspectRatio = Math.max(i.naturalWidth / i.naturalHeight, 1 / 1.7); }, true);
 const repaint = f => document.querySelectorAll(`figure[data-f="${CSS.escape(f)}"]`).forEach(x => x.outerHTML = card(byFile.get(f)));
 
@@ -158,7 +159,7 @@ function drawInbox() {
   $("more").hidden = $("bulk").hidden = true; $("titleActs").innerHTML = ""; $("title").innerHTML = `Inbox <span>${inbox.length}</span>`;
   const g = {}; inbox.filter(i => textHit({words: wordsOf([i.title, i.tags, i.batch].join(" "))}, $("q").value)).forEach(i => (g[i.batch] ??= []).push(i));
   $("grid").innerHTML = Object.entries(g).map(([b, its]) => `<section class="inbox"><div class="batch"><h2>${esc(label(b.split("/")[0]))} <span>${esc(b.split("/")[1])}, ${its.length} waiting</span></h2><div><button class="btn" data-keepall="${esc(b)}">Keep all</button><button class="btn primary" data-apply="${esc(b)}">Apply</button></div></div>
-    <div class="gridl" style="--tile:200px">${its.map(i => `<figure data-in="${esc(b)}#${i.id}" class="${dec[b + "#" + i.id] || ""}"><div class="ph">${media(i.file)}</div><div class="acts"><button data-d="keep">Keep</button><button data-d="drop">Drop</button></div><div class="cap"><b>${esc(i.title)}</b><span>${esc(i.tags)}</span></div></figure>`).join("")}</div></section>`).join("") || `<p class="empty">Nothing waiting. Links and browser saves land here first, so you decide what gets in.</p>`;
+    <div class="gridl" style="--tile:${its.some(i => isVid(i.file)) ? 300 : 200}px">${its.map(i => `<figure data-in="${esc(b)}#${i.id}" class="${dec[b + "#" + i.id] || ""}"><div class="ph">${isVid(i.file) ? `<video src="${url(i.file)}#t=0.6" controls loop playsinline preload="metadata" aria-label="${esc(i.title)}"></video>` : media(i.file)}</div><div class="acts"><button data-d="keep">Keep</button><button data-d="drop">Drop</button></div><div class="cap"><b>${esc(i.title)}</b><span>${esc(i.tags)}</span></div></figure>`).join("")}</div></section>`).join("") || `<p class="empty">Nothing waiting. Links and browser saves land here first, so you decide what gets in.</p>`;
 }
 function drawDupes() {
   $("more").hidden = $("bulk").hidden = true; $("titleActs").innerHTML = ""; $("title").innerHTML = `Duplicates <span>${dupes.length} groups</span>`;
@@ -196,6 +197,7 @@ $("bulkStars").onclick = async e => { const n = +e.target.dataset.n; if (n && aw
 const ref = i => ({file: i.file, title: i.title, tags: i.list, notes: i.notes, rating: i.rating, thumb: ai.meta.get(i.file)?.thumb, light: ai.meta.get(i.file)?.light});
 const boardName = () => st.view === "board" ? board(st.board).name : "Favorites";
 make.init({api, esc, url, toast, isHex, isVideo: isVid, changed: async () => { await load(); chrome(); }});
+$("lbAnimate").onclick = () => { const i = cur; $("lb").close(); make.open([{...ref(i), made: true}], i.title, 1, "video"); };
 $("lbCreate").onclick = () => { const i = cur; $("lb").close(); make.open([i, ...ai.similar(i.file, 8).map(f => byFile.get(f)).filter(Boolean)].map(ref).map((r, n) => ({...r, rating: n ? 0 : 6})), i.title, 1); };
 
 /* ---------- item view ---------- */
@@ -211,6 +213,7 @@ function open(f) {
   $("lbSrc").hidden = !link(it.page_url); $("lbSrc").href = link(it.page_url) || "#";
   const sim = ai.similar(f, 9); $("lbMore").hidden = !sim.length;
   $("lbAlike").innerHTML = sim.filter(x => byFile.has(x)).map(x => `<button data-f="${esc(x)}" aria-label="${esc(byFile.get(x).title)}">${media(x)}</button>`).join("");
+  $("lbAnimate").hidden = it.collection !== "creations" || isVid(f);
   $("lbFrom").hidden = true; if (it.collection === "creations") api("/api/create/origin?file=" + encodeURIComponent(f)).then(o => { if (cur !== it || !o.prompt) return; $("lbFrom").hidden = false; $("lbPrompt").textContent = o.prompt; $("lbFromList").innerHTML = o.made_from.filter(x => byFile.has(x)).map(x => `<button data-f="${esc(x)}" aria-label="${esc(byFile.get(x).title)}">${media(x)}</button>`).join(""); });
   if (!$("lb").open) { $("lb").showModal(); $("lbStage").focus(); }
 }

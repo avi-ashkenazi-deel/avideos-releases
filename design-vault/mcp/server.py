@@ -210,18 +210,19 @@ def get_board(name: str) -> list[dict]:
 
 
 @server.tool()
-def create_brief(board: str, make: str, kind: str = "Something else", limit: int = 6) -> list:
+def create_brief(board: str, make: str, kind: str = "Something else", limit: int = 6, video: bool = False) -> list:
     """Start here when asked to design something "like" a board: returns written direction plus the
     board's pictures to look at. Then design it in code, Figma or an image tool.
     kind: Poster, App screen, Website, Logo, Album cover, Illustration, Social post, Card or banknote,
-    Pattern, or Something else."""
+    Pattern, or Something else. With video=True: App in motion, Logo animation, Poster in motion,
+    Title sequence, Product shot, Social clip, Loop, or Something else."""
     b = find_board(board)
     if not b:
         return [f"No board called {board}. Boards: " + ", ".join(x["name"] for x in boards())]
     refs = sorted(on_board(b), key=lambda r: -(r["rating"] or 0))[:max(1, min(limit, 10))]
     if not refs:
         return [f"The board {b['name']} is empty."]
-    out = [create.brief(make, kind, refs=refs)]
+    out = [create.brief(make, kind, refs=refs, video=video or kind in create.VIDEO_KINDS and kind not in create.KINDS)]
     for r in refs:
         out += [f"{r['title']} ({r['file']})", *get_item(r["file"])[1:]]
     return out

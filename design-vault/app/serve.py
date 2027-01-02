@@ -274,6 +274,8 @@ class Handler(SimpleHTTPRequestHandler):
         params = urllib.parse.parse_qs(query)
         if path == "/api/similar":
             return self.send_json(similar(params.get("file", [""])[0]))
+        if path == "/api/create/job":
+            return self.send_json(create.job(params.get("id", [""])[0]))
         if path == "/api/create/origin":
             return self.send_json(create.origin_of(VAULT, params.get("file", [""])[0]))
         route = {
@@ -432,16 +434,17 @@ class Handler(SimpleHTTPRequestHandler):
             try:
                 if self.path == "/api/create/brief":
                     return self.send_json({"ok": True, "brief": create.brief(
-                        body.get("make", ""), body.get("kind", ""), body.get("borrow", []), body.get("refs", []))})
+                        body.get("make", ""), body.get("kind", ""), body.get("borrow", []), body.get("refs", []),
+                        bool(body.get("video")), bool(body.get("editing")))})
                 if self.path == "/api/create/key":
                     create.save_key(body.get("engine", ""), body.get("key", ""))
                     return self.send_json({"ok": True, "options": create.options()})
                 if self.path == "/api/create":
-                    made = create.create(VAULT, body.get("engine", ""), body.get("prompt", ""),
-                                         [("image/jpeg", b) for b in body.get("images", [])],
-                                         body.get("shape", "1:1"), body.get("count", 2), bool(body.get("final")),
-                                         body.get("make", ""), body.get("kind", ""), body.get("made_from", []))
-                    return self.send_json({"ok": True, **made})
+                    return self.send_json({"ok": True, "job": create.start(
+                        VAULT, body.get("engine", ""), body.get("prompt", ""),
+                        [("image/jpeg", b) for b in body.get("images", [])], body.get("shape", ""), body.get("count", 1),
+                        bool(body.get("final")), body.get("make", ""), body.get("kind", ""), body.get("made_from", []),
+                        body.get("seconds", 8), body.get("edit", ""))})
             except create.CreateError as e:
                 return self.send_json({"ok": False, "log": str(e)})
 
@@ -458,7 +461,7 @@ def restart_when_updated():
     first = stamp()
     while True:
         time.sleep(3)
-        if stamp() != first:
+        if stamp() != first and not create.busy():
             time.sleep(1)  # let the update finish writing
             os.execv(sys.executable, [sys.executable, *sys.argv])
 
@@ -467,4 +470,5 @@ if __name__ == "__main__":
     print(f"Design Vault → http://localhost:{PORT}")
     httpd = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
     threading.Thread(target=restart_when_updated, daemon=True).start()
+    create.resume(VAULT)
     httpd.serve_forever()
