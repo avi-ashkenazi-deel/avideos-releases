@@ -11,7 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Store } from './lib/store.mjs';
 import { detectProject, parseProject, clipsAt, describeClip, listFiles, updateClip, splitClip, removeClip, shiftClips, updateRoot, createProject, safePath, resolveSrc, readBrand, writeBrand, insertClipHtml, listVariants, createVariant, renameVariant, snapshot, listHistory, restoreSnapshot } from './lib/composition.mjs';
-import { scanMedia, analyzeFile, writeManifest, loadManifest, analysisDirFor, kindOf, probeMedia, ANALYSIS_VERSION } from './lib/analyze.mjs';
+import { scanMedia, analyzeFile, writeManifest, loadManifest, analysisDirFor, kindOf, probeMedia, contactSheet, ANALYSIS_VERSION } from './lib/analyze.mjs';
 import { hasFfmpeg, probe, hasSound, poster, frameAt, listEncoders } from './lib/media.mjs';
 import { availableFormats, DEFAULT_FORMAT } from './lib/formats.mjs';
 import { buildPrompt } from './lib/prompt.mjs';
@@ -24,7 +24,7 @@ import { revealFile } from './lib/reveal.mjs';
 import { ensureSfxKit, sfxCatalog, sfxNames, sfxRel } from './lib/sfx.mjs';
 import { runAgent, AGENTS, isAgent, pickAgent, systemPrompt, diagnose, connectors } from './lib/agent.mjs';
 import { trackBuild } from './lib/build.mjs';
-import { writeReference, loadReference, compositionFor, blankRemake, shotPrompt, finishPrompt, shotTag, clock, referenceProblem, REF_DIR } from './lib/reference.mjs';
+import { writeReference, loadReference, writeRemake, lookPrompt, shotPrompt, finishPrompt, shotFile, shotIsBuilt, clock, referenceProblem, REF_DIR, LOOK_FILE } from './lib/reference.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 // A failed background job must never take the whole app down: log it and keep serving.
@@ -163,9 +163,18 @@ function projectFileFor(pathname) {
 }
 const pageUrlFor = (projectId, entry = 'index.html') => `http://127.0.0.1:${PORT}/project-files/${projectId}/${entry}?runtime=1&render=1`;
 const ENCODERS = FFMPEG ? listEncoders() : [];
+// The files a composition is made of: itself, and the composition files it plays inside it (nested scenes, the
+// shots of a remake with the look they share).
+function compositionFiles(dir, entry) {
+  const files = new Set([entry]);
+  for (const c of parseProject(dir, entry)?.clips || []) if (c.compositionId && c.src && c.fileAbs) { const rel = path.relative(dir, path.resolve(path.dirname(c.fileAbs), c.src)); if (!rel.startsWith('..') && !path.isAbsolute(rel)) files.add(rel); }
+  if ([...files].some((f) => f.startsWith(`${path.dirname(LOOK_FILE)}/`))) files.add(LOOK_FILE);
+  return [...files];
+}
 // Fingerprint of every composition file, to know whether an agent run changed anything worth rendering.
 function compositionsHash(dir) {
-  try { return listVariants(dir).map((v) => { const f = path.join(dir, v.entry); const st = fs.statSync(f); return `${v.entry}:${st.size}:${Math.round(st.mtimeMs)}`; }).join('|') + '|' + ['render.json', 'videditor.json'].map((f) => (fs.existsSync(path.join(dir, f)) ? fs.statSync(path.join(dir, f)).mtimeMs : 0)).join(':'); } catch { return ''; }
+  const mark = (f) => { try { const st = fs.statSync(path.join(dir, f)); return `${f}:${st.size}:${Math.round(st.mtimeMs)}`; } catch { return `${f}:none`; } };
+  try { return [...new Set(listVariants(dir).flatMap((v) => compositionFiles(dir, v.entry)))].map(mark).join('|') + '|' + ['render.json', 'videditor.json'].map((f) => (fs.existsSync(path.join(dir, f)) ? fs.statSync(path.join(dir, f)).mtimeMs : 0)).join(':'); } catch { return ''; }
 }
 const renderJobs = new Map(); // projectId -> job (the render currently running for that project)
 function trackRender(prj, job, source) {
@@ -512,7 +521,7 @@ async function api(req, res, url) {
     catch (e) { drop(); return err(res, 400, e.message); }
   }
   if ((x = m(/^\/api\/projects\/([^/]+)\/remake$/)) && req.method === 'POST') {
-    // { action: 'start' } builds the next shot and goes on from there; { action: 'stop' } stops after what is built.
+    // { action: 'start' } builds what is left and goes on to the end; { action: 'stop' } stops after what is built.
     const prj = store.project(x[1]); if (!prj) return err(res, 404, 'Project not found');
     const rm = prj.remake; if (!rm) return err(res, 400, 'This project does not remake a reference video');
     const b = await readJson(req);
@@ -729,7 +738,10 @@ async function api(req, res, url) {
   if ((x = m(/^\/api\/projects\/([^/]+)\/frame$/))) {
     // A frame of the live composition (not a rendered version), for Live review notes and agents.
     const prj = store.project(x[1]); if (!prj?.dir) return err(res, 404, 'Project not found');
-    try { const { buf } = await captureFrame({ pageUrl: pageUrlFor(prj.id, entryOf(prj)), t: Number(q.t || 0), width: Number(q.w || 1280) }); return send(res, 200, buf, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' }); }
+    // entry: another composition file of the project than the active one (one shot of a remake, a nested scene).
+    let entry = entryOf(prj);
+    if (q.entry) { const abs = safePath(prj.dir, q.entry); if (!abs || !/\.html?$/i.test(abs) || !fs.existsSync(abs)) return err(res, 404, 'No such composition file in this project'); entry = path.relative(prj.dir, abs).split(path.sep).join('/'); }
+    try { const { buf } = await captureFrame({ pageUrl: pageUrlFor(prj.id, entry), t: Number(q.t || 0), width: Number(q.w || 1280) }); return send(res, 200, buf, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' }); }
     catch (e) { return err(res, 501, e.message); }
   }
   if ((x = m(/^\/api\/projects\/([^/]+)\/variants$/))) {
@@ -991,7 +1003,7 @@ const server = http.createServer(async (req, res) => {
 seedDemo();
 for (const p of store.db.projects) if (p.dir && fs.existsSync(p.dir)) { watchAssets(p); if (FFMPEG) startAnalyze(p); }
 // A remake that was building when ChopChop was closed: its agent is gone. The shots it built are kept; Continue goes on.
-for (const p of store.db.projects) if (p.remake?.state === 'running') { p.remake.state = 'stopped'; p.remake.why = 'ChopChop was closed while it was building.'; }
+for (const p of store.db.projects) if (p.remake) { if (p.remake.state === 'running') { p.remake.state = 'stopped'; p.remake.why = 'ChopChop was closed while it was building.'; } if (p.remake.building?.length) p.remake.building = []; }
 // ---- images in the chat. Saved under assets/chat/ (they show in Assets and can go into the video); the agent gets their paths.
 const CHAT_IMAGE_TYPES = { 'image/png': '.png', 'image/jpeg': '.jpg', 'image/webp': '.webp', 'image/gif': '.gif' };
 const CHAT_IMAGE_MAX = 20 * 1024 * 1024;
@@ -1040,7 +1052,7 @@ async function createRemake({ src, fileName, name = '', notes = '' }) {
     const sound = ref.hasAudio && (await runFfmpeg(['-y', '-v', 'error', '-i', refAbs, '-vn', '-c:a', 'aac', '-b:a', '192k', path.join(dir, soundRel)])) ? soundRel : null;
     Object.assign(ref, { file: refRel, name: fileName, sound, notes });
     writeReference(dir, ref);
-    fs.writeFileSync(path.join(dir, 'index.html'), blankRemake({ title, id: path.basename(dir), ...compositionFor(ref), sound }));
+    writeRemake(dir, ref, { title, id: path.basename(dir) }); // index.html, an empty file per shot, an empty look
     fs.writeFileSync(path.join(dir, 'BRIEF.md'), `# ${title}\n\nA remake of the video ${fileName}: the same film, rebuilt as a composition that can be edited. REFERENCE.md lists its shots.\n${notes ? `\nWhat should be different from the reference: ${notes}\n` : ''}`);
     prj = store.addProject({ name: title, dir, assetsDir: null, tags: [], chat: [] });
     // Review plays the reference in the browser, next to the renders. A file the browser cannot read (a .mov, ProRes,
@@ -1052,55 +1064,125 @@ async function createRemake({ src, fileName, name = '', notes = '' }) {
       else fs.rmSync(copy, { force: true });
     }
     const v = registerVersion(prj, show, { notes: 'The video this project remakes.', source: 'reference', originalName: showName, label: 'Reference', number: 0, move: show !== refAbs });
-    prj.remake = { reference: refRel, name: fileName, shots: ref.shots.length, done: 0, state: 'ready', why: null, versionId: v.id, notes, createdAt: new Date().toISOString() };
+    prj.remake = { reference: refRel, name: fileName, shots: ref.shots.length, look: false, built: [], building: [], checked: false, done: 0, state: 'ready', why: null, versionId: v.id, notes, createdAt: new Date().toISOString() };
     store.save();
     watchAssets(prj); startAnalyze(prj);
     return prj;
   } catch (e) { if (prj) store.removeProject(prj.id); fs.rmSync(dir, { recursive: true, force: true }); throw e; }
 }
-// A run of the remake ended: count the step, or stop the remake with the reason.
+// How far a remake is, as one number: the look, every shot that is built, and the last check.
+const remakeCount = (rm) => { rm.done = (rm.look ? 1 : 0) + (rm.built || []).length + (rm.checked ? 1 : 0); rm.updatedAt = new Date().toISOString(); };
+const remakeStop = (rm, why) => { if (rm.state === 'running') { rm.state = 'stopped'; rm.why = String(why).split('\n')[0].slice(0, 300); } };
+// The look or the last check of a remake ended (each is one run of the agent): go on, or stop with the reason.
 function remakeStepEnded(p, step, error) {
   const rm = p.remake; if (!rm) return;
-  if (error) { if (rm.state === 'running') { rm.state = 'stopped'; rm.why = String(error).split('\n')[0].slice(0, 300); } }
-  else { rm.done = Math.max(rm.done, step); if (rm.done > rm.shots) { rm.state = 'done'; rm.why = null; } }
-  rm.updatedAt = new Date().toISOString();
+  if (error) remakeStop(rm, error);
+  else if (step === 'look') rm.look = true;
+  else if (step === 'check') { rm.checked = true; rm.state = 'done'; rm.why = null; }
+  remakeCount(rm);
 }
-// Start the next step of a running remake, when the agent is free. Step shots + 1 is the look over the whole film.
+// Start what a running remake does next, when the agent is free: the look, then the shots, then the last check.
 // It is called when a run has ended, with nobody waiting for an answer: whatever goes wrong here stops the remake
 // with the reason, and never the server.
 function remakeNext(projectId) {
   try { return remakeStep(projectId); }
-  catch (e) { console.error(`[remake] ${e?.stack || e}`); const rm = store.project(projectId)?.remake; if (rm?.state === 'running') { rm.state = 'stopped'; rm.why = `ChopChop could not start the next shot: ${e.message}`; store.save(); } return false; }
+  catch (e) { console.error(`[remake] ${e?.stack || e}`); const rm = store.project(projectId)?.remake; if (rm?.state === 'running') { rm.state = 'stopped'; rm.why = `ChopChop could not go on with the remake: ${e.message}`; store.save(); } return false; }
 }
 function remakeStep(projectId) {
   const prj = store.project(projectId); const rm = prj?.remake;
   if (!rm || rm.state !== 'running' || agents.has(projectId) || (agentQueues.get(projectId) || []).length) return false;
   const halt = (why) => { rm.state = 'stopped'; rm.why = why; store.save(); return false; };
+  if (!Array.isArray(rm.built)) return halt('This remake was started with an earlier ChopChop, which built it in another way. Make it again: New video, then Remake a video.');
   const ref = prj.dir ? loadReference(prj.dir) : null; if (!ref) return halt('The study of the reference video is missing from this project.');
   const kind = agentOf(prj); if (!hasAgent(kind)) return halt(`${AGENTS[kind].label} was not found on this computer.`);
-  const total = ref.shots.length; rm.shots = total; const step = rm.done + 1;
-  if (step > total + 1) { rm.state = 'done'; store.save(); return false; }
-  // The clips of the remake so far. A shot is on screen when one of them covers most of its time: a scene that goes on
-  // without a cut is one clip over several shots.
-  const clips = (parseProject(prj.dir, entryOf(prj))?.clips || []).filter((c) => /^s\d\d-/.test(c.id || ''));
-  const own = (n) => clips.some((c) => c.id.startsWith(shotTag(n)));
-  const onScreen = (s) => clips.some((c) => Math.min(s.end, c.start + (c.duration ?? ref.duration)) - Math.max(s.start, c.start) > (s.end - s.start) / 2);
-  const frameUrl = loadPlaywright() ? `http://127.0.0.1:${PORT}/api/projects/${prj.id}/frame` : null; // the agent checks its shot against the reference
+  const total = ref.shots.length; rm.shots = total; rm.built = rm.built.filter((n) => n >= 1 && n <= total);
   const there = (files) => files.filter((f) => f && fs.existsSync(path.join(prj.dir, f)));
-  let message, shown, pics;
-  if (step <= total) {
-    const s = ref.shots[step - 1]; pics = there(s.frames.map((f) => f.file));
-    message = shotPrompt(ref, step, { notes: rm.notes, kind, again: own(step), frameUrl });
-    shown = `🎬 Remake: shot ${step} of ${total} (${clock(s.start)} to ${clock(s.end)})`;
-  } else {
-    pics = there([ref.sheet?.file]);
-    message = finishPrompt(ref, { notes: rm.notes, kind, missing: ref.shots.filter((s) => !onScreen(s)).map((s) => s.n), frameUrl });
-    shown = `🎬 Remake: all ${total} shots are built. Checking the whole film`;
-  }
-  prj.chat = prj.chat || []; prj.chat.push({ role: 'user', text: shown, at: new Date().toISOString(), author: 'ChopChop', remake: step, ...(pics.length ? { images: pics } : {}) }); store.save();
-  // Claude Code opens the frames itself; Codex is handed them with the message.
-  startAgentRun(prj, { message, shown, fresh: true, kind, images: kind === 'codex' ? pics : [], remake: step });
-  return true;
+  const step = (name, shown, pics, message) => {
+    prj.chat = prj.chat || []; prj.chat.push({ role: 'user', text: shown, at: new Date().toISOString(), author: 'ChopChop', remake: name, ...(pics.length ? { images: pics } : {}) }); store.save();
+    // Claude Code opens the pictures itself; Codex is handed them with the message.
+    startAgentRun(prj, { message, shown, fresh: true, kind, images: kind === 'codex' ? pics : [], remake: name });
+    return true;
+  };
+  if (!rm.look) return step('look', '🎬 Remake: the look of the film', there([ref.sheet?.file]), lookPrompt(ref, { notes: rm.notes, kind }));
+  if (rm.built.length < total) { remakeShots(prj, ref, kind); return true; }
+  if (rm.checked) { rm.state = 'done'; remakeCount(rm); store.save(); return false; }
+  const sheet = there([rm.sheet])[0] || null;
+  return step('check', `🎬 Remake: all ${total} shots are built. Checking the whole film`, there([ref.sheet?.file, sheet]),
+    finishPrompt(ref, { notes: rm.notes, kind, empty: ref.shots.map((s) => s.n).filter((n) => !shotIsBuilt(prj.dir, n)), frameUrl: frameUrlOf(prj), sheet }));
+}
+// Where an agent fetches a picture of this project's composition (null: no renderer on this computer).
+const frameUrlOf = (prj) => (loadPlaywright() ? `http://127.0.0.1:${PORT}/api/projects/${prj.id}/frame` : null);
+// The shots of a remake, several at a time: every shot is a file of its own, and an agent of its own builds it in a
+// conversation of its own. This is one job for Studio to follow. While it runs, the project's agent is taken:
+// messages wait until the shots are built.
+const REMAKE_AGENTS = Math.max(1, Math.min(8, Math.round(Number(process.env.VIDEDITOR_REMAKE_AGENTS)) || 4));
+function remakeShots(prj, ref, kind) {
+  const rm = prj.remake; const total = ref.shots.length; const job = newJob('agent');
+  const waiting = ref.shots.map((s) => s.n).filter((n) => !rm.built.includes(n));
+  const side = Math.min(REMAKE_AGENTS, waiting.length);
+  const runs = new Map(); // shot -> the agent that is building it
+  const handle = { jobId: job.id, remake: 'shots', cancelled: false, kill: (why) => { for (const r of runs.values()) { try { r.kill?.(why); } catch {} } } };
+  agents.set(prj.id, handle);
+  const entry = entryOf(prj);
+  for (const f of compositionFiles(prj.dir, entry)) snapshot(prj.dir, f, 'before the shots', 'you');
+  const system = systemPrompt({ dir: prj.dir, composition: parseProject(prj.dir, entry), files: listFiles(prj.dir).filter((f) => !KIT_FILES.has(f.path)), assetsDir: prj.assetsDir || null, entry, variants: listVariants(prj.dir).map((v) => v.entry), connected: kind === 'codex' ? null : connectors() });
+  const frameUrl = frameUrlOf(prj);
+  let failed = null;
+  const note = (ev = {}) => { rm.building = [...runs.keys()].sort((a, b) => a - b); remakeCount(rm); store.save(); job.push({ type: 'shot', ...ev, remake: { ...rm } }); };
+  const build = async (n) => {
+    const s = ref.shots[n - 1]; const pics = s.frames.map((f) => f.file).filter((f) => fs.existsSync(path.join(prj.dir, f)));
+    const reply = { role: 'agent', text: '', tools: [], at: new Date().toISOString() };
+    const run = runAgent(kind, {
+      dir: prj.dir, system, sessionId: null, images: kind === 'codex' ? pics : [],
+      prompt: shotPrompt(ref, n, { notes: rm.notes, kind, again: shotIsBuilt(prj.dir, n), frameUrl, alone: side === 1 }),
+      onEvent: (ev) => {
+        if (ev.type === 'text') { reply.tools.push({ note: ev.text }); reply.text = ev.text; }
+        if (ev.type === 'tool') { reply.tools.push({ name: ev.name, detail: ev.detail }); job.push({ type: 'tool', name: `Shot ${n} · ${ev.name}`, detail: ev.detail }); }
+      },
+    });
+    runs.set(n, run); note();
+    const out = await run; runs.delete(n);
+    if (!reply.text && out.result) reply.text = out.result;
+    if (reply.tools.length && reply.tools[reply.tools.length - 1].note === reply.text) reply.tools.pop(); // the final reply is shown as the body, not as a step
+    const why = out.error ? (handle.cancelled ? 'Stopped by you.' : out.error) : shotIsBuilt(prj.dir, n) ? null : `The agent ended shot ${n} without putting anything into ${shotFile(n)}.`;
+    if (out.error) reply.error = out.error;
+    if (why) { failed = failed || why; if (!handle.cancelled) console.error(`[remake] ${prj.name}: shot ${n}: ${why}`); }
+    else { rm.built = [...new Set([...rm.built, n])].sort((a, b) => a - b); snapshot(prj.dir, shotFile(n), `shot ${n}`, 'agent'); }
+    // A shot's line and its answer go into the chat together, when the shot ends: side by side they would mix.
+    const p = store.project(prj.id);
+    if (p) { p.chat = p.chat || []; p.chat.push({ role: 'user', text: `🎬 Remake: shot ${n} of ${total} (${clock(s.start)} to ${clock(s.end)})`, at: reply.at, author: 'ChopChop', remake: n, ...(pics.length ? { images: pics } : {}) }, reply); }
+    note({ n, ok: !why });
+  };
+  // After an error no further shot is started; the ones that are being built are left to end.
+  const worker = async () => { while (waiting.length && !failed && !handle.cancelled && rm.state === 'running') await build(waiting.shift()); };
+  const end = (error = null) => {
+    if (error || failed) remakeStop(rm, error || failed);
+    rm.building = []; remakeCount(rm); store.save(); agents.delete(prj.id);
+    if (error) job.push({ type: 'error', message: error });
+    job.finish(!(error || failed), { result: '', remake: { ...rm } });
+    setImmediate(() => { runNextQueued(prj.id); remakeNext(prj.id); });
+  };
+  (async () => {
+    job.push({ type: 'status', message: `building ${waiting.length === 1 ? 'the last shot' : `${waiting.length} shots, ${side} at a time`}` });
+    await Promise.all(Array.from({ length: side }, worker));
+    // The film as it is now, laid out like the sheet of the reference: the last check sets the two side by side.
+    if (!failed && rm.state === 'running' && rm.built.length === total) { job.push({ type: 'status', message: 'taking pictures of the film for the last check' }); rm.sheet = await remakeSheet(prj, ref); }
+    end();
+  })().catch((e) => { console.error(`[remake] ${e?.stack || e}`); end(e.message); });
+  return job;
+}
+// One picture of the remake for every picture on the reference's sheet, at the same moments and in the same places.
+async function remakeSheet(prj, ref) {
+  const times = ref.sheet?.times; if (!times?.length || !loadPlaywright() || !FFMPEG) return null;
+  const dir = path.join(prj.dir, REF_DIR); const files = [];
+  try {
+    for (const [i, t] of times.entries()) {
+      const { buf } = await captureFrame({ pageUrl: pageUrlFor(prj.id, entryOf(prj)), t, reload: i === 0 });
+      const f = path.join(dir, `remake-${String(i + 1).padStart(2, '0')}.jpg`); fs.writeFileSync(f, buf); files.push(f);
+    }
+    return contactSheet(files, path.join(dir, 'remake-sheet.jpg'), ref.sheet.cols) ? `${REF_DIR}/remake-sheet.jpg` : null;
+  } catch (e) { console.error(`[remake] ${prj.name}: no picture of the film for the last check: ${e.message}`); return null; }
+  finally { for (const f of files) fs.rmSync(f, { force: true }); }
 }
 // ---- agent runs. One at a time per project; messages sent meanwhile wait in agentQueues and start in order.
 const agentQueues = new Map(); // projectId -> [{ queueId, message, shown, fresh, kind }]
@@ -1111,12 +1193,12 @@ function startAgentRun(prj, { message, shown, fresh = false, kind = 'claude', no
     const activeEntry = entryOf(prj);
     const hashBefore = compositionsHash(prj.dir); const versionsBefore = store.versions(prj.id).length;
     ensureSfxKit(prj.dir); // the agent works inside the project folder, so the sound effects must be there
-    snapshot(prj.dir, activeEntry, 'before agent run', 'you');
+    for (const f of compositionFiles(prj.dir, activeEntry)) snapshot(prj.dir, f, 'before agent run', 'you');
     writeTranscriptFiles(prj); // the composition may have changed since the last run
     const system = systemPrompt({ dir: prj.dir, composition: parseProject(prj.dir, activeEntry), files: listFiles(prj.dir).filter((f) => !KIT_FILES.has(f.path)) /* the agent's instructions already list the sound effects */, assetsDir: prj.assetsDir || null, entry: activeEntry, variants: listVariants(prj.dir).map((v) => v.entry), connected: kind === 'codex' ? null : connectors() });
     // Codex keeps the instructions a conversation started with, so a later message says what may be different by now.
     const resumeNote = `(From ChopChop: since your last turn the person may have changed the composition by hand, and files may have been added or removed. The active composition file is ${activeEntry}: read it again before you change it.)`;
-    const handle = { jobId: job.id, kill: null, remake }; // remake: the step of a remake this run builds (0: an ordinary message)
+    const handle = { jobId: job.id, kill: null, remake }; // remake: the step of a remake this run is ('look' or 'check'; 0: an ordinary message)
     agents.set(prj.id, handle);
     const onEvent = (ev) => {
       if (ev.type === 'text') { entry.tools.push({ note: ev.text }); entry.text = ev.text; }
@@ -1149,9 +1231,9 @@ function startAgentRun(prj, { message, shown, fresh = false, kind = 'claude', no
       if (out.error) console.error(`[agent] ${prj.name}: ${out.error}`);
       // Notes the agent has acted on leave the Studio timeline (they stay open in Review until someone marks them done).
       else for (const id of noteIds) store.updateFeedback(id, { handledAt: new Date().toISOString() });
-      for (const v of listVariants(prj.dir)) snapshot(prj.dir, v.entry, (message.startsWith('Apply the review feedback') ? 'review notes' : message.replace(/^🎙 /, '')).slice(0, 40), 'agent');
+      for (const f of new Set(listVariants(prj.dir).flatMap((v) => compositionFiles(prj.dir, v.entry)))) snapshot(prj.dir, f, (message.startsWith('Apply the review feedback') ? 'review notes' : remake ? `remake: ${remake}` : message.replace(/^🎙 /, '')).slice(0, 40), 'agent');
       agents.delete(prj.id);
-      // A remake renders once, when its last step is done, and not after every shot.
+      // A remake renders once, when its last check is done.
       const rj = out.error ? null : remake ? (p?.remake?.state === 'done' ? autoRenderIfChanged(prj, null, versionsBefore, 'the remake') : null) : autoRenderIfChanged(prj, hashBefore, versionsBefore, shown);
       const rm = remake && p?.remake ? { ...p.remake } : null;
       job.push({ type: 'done', result: out.result, cost: out.cost, sessionId: out.sessionId, renderJobId: rj?.id || null });

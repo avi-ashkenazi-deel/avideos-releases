@@ -245,30 +245,45 @@ it as a composition, so that it can be edited.
 
 1. Choose the video (up to 5 minutes), say what should be different if anything (your product, other
    text, your colours), and tick the box that it is your video or that you have the right to remake it.
-2. ChopChop studies it on this computer: where the shots are, a few frames of each, their main colours,
-   the tempo of the sound. The result is `REFERENCE.md` in the project, with the frames in
-   `.analysis/reference/`. The video itself is `assets/reference.*`, and its sound is one clip on the
-   timeline (`#ref-sound`).
-3. The agent builds one shot per run, each in a conversation of its own, and the chat shows each step
-   with the frames of that shot. Text and graphics become HTML and CSS you can edit. What was filmed
-   (people, screen recordings, 3D) cannot be redrawn: that stretch of the reference is placed on the
-   timeline as footage, and the agent says which clips those are. Before it replies, the agent takes a
-   picture of its shot and compares it with the reference frame of the same moment.
-4. After the last shot the agent looks over the whole film once, and ChopChop renders v1.
-5. The reference is in Review as the first entry, **Reference**. **Compare** puts v1 next to it, and on
+2. ChopChop studies it on this computer: where the shots are, frames of each (more of them where more
+   happens, up to 12), their main colours, the tempo of the sound. The result is `REFERENCE.md` in the
+   project, with the frames in `.analysis/reference/`. The video itself is `assets/reference.*`, and
+   its sound is one clip on the timeline (`#ref-sound`).
+3. **The look.** One run of the agent writes `shots/look.css`: the film's colours and fonts, and a
+   class for everything that comes back in several shots. This is what keeps the shots one film.
+   A font that is not on every computer is saved as a file in `assets/`, so the preview and the
+   render show the same letters with or without a connection.
+4. **The shots, side by side.** Every shot is a composition file of its own (`shots/s03.html`), and
+   `index.html` plays them one after another. Four agents build at the same time, each its own shot
+   in its own file, so nothing has to be merged. Text and graphics become HTML and CSS you can edit.
+   What was filmed (people, screen recordings, 3D) cannot be redrawn: that stretch of the reference
+   is placed as footage, and the agent says so. Before it replies, an agent takes pictures of its
+   shot and compares them with the reference frames of the same moments.
+5. **The check.** One run looks at the whole film: a sheet with one frame of every shot of the
+   remake next to the same sheet of the reference, then every place where one shot carries on from
+   another without a cut. Then ChopChop renders v1.
+6. The reference is in Review as the first entry, **Reference**. **Compare** puts v1 next to it, and on
    later versions the **Reference** button does the same.
 
-The bar above the message box says which shot is being built. **Stop** ends it after what is built;
-**Continue** goes on with the next shot. The same happens by itself when the agent reaches a usage
-limit or ChopChop is closed: what is built stays, and Continue picks up where it stopped. The clips of
-shot 3 have ids that start with `s03-`, so "make shot 3 slower" is enough for the agent afterwards.
-A take that runs longer than 8 seconds without a cut is listed as several shots, so that no step is
-large; it stays one clip, which each of those steps lengthens.
+The bar above the message box says where the remake is ("building shots 5, 6, 7 and 8 · 4 of 12
+built"), and the chat gets each shot with its frames when it is done. **Stop** ends it at once: the
+shots that are built stay, and **Continue** builds the rest. The same happens by itself when an agent
+reaches a usage limit (the shots that are under way are left to end) or ChopChop is closed.
 
-A remake is as many agent runs as the video has shots (at most 60, then the shortest shots are joined).
-With Claude Code, two short test films took 20 to 60 seconds a shot, so count on half an hour or more
-for a two-minute video with 40 cuts, and on that much of your subscription. The frames are read by the
-agent you picked (Claude or ChatGPT); nothing else leaves the computer.
+On the timeline a shot is one clip (`#s03`): move the shots or change their length there. What is
+inside a shot is in its file: "in shot 3, make the title blue" is enough for the agent. A take that
+runs longer than 8 seconds without a cut is built as several shots, so that no piece of work is
+large. It is split where the picture rests, and both sides are given the frame of that moment to draw.
+
+How long it takes: the same 20 seconds of a motion-graphics film with no cut in it (four shots, all
+drawn, nothing placed as footage) took 11 min 42 s with one agent after the other, and 9 to 10
+minutes with four side by side (three runs). The shots themselves went from 10 min 54 s to about
+3 min 40 s. The look and the check are one run each however long the film is (5 to 6½ minutes
+together here), so the longer the film, the more it gains. It is about the same amount of work for
+your subscription, done in less time, so a usage limit comes sooner on the clock.
+`VIDEDITOR_REMAKE_AGENTS=2` (1 to 8, default 4) sets how many agents build at the same time. At most
+60 shots (then the shortest are joined). The frames are read by the agent you picked (Claude or
+ChatGPT); nothing else leaves the computer.
 
 ## Composition format (short)
 
@@ -298,7 +313,7 @@ videditor/
 ├── lib/
 │   ├── composition.mjs project detection, HTML → clips parser, clip edits, brand, project templates
 │   ├── analyze.mjs     media analysis: probe, cuts, keyframes, contact sheet, tempo/beats, MEDIA.md
-│   ├── reference.mjs   remake: a reference video studied shot by shot, and what the agent is asked per shot
+│   ├── reference.mjs   remake: a reference video studied shot by shot, the files a remake starts from, and what the agents are asked
 │   ├── render.mjs      Chrome + ffmpeg frame-exact renderer
 │   ├── sfx.mjs         the built-in sound effects, made from sine waves and noise (no recordings)
 │   ├── agent.mjs       the agent runners (Claude Code; Codex for ChatGPT) and the agent system prompt

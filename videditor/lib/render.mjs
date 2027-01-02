@@ -499,7 +499,14 @@ export async function renderProject({ pageUrl, dir, assetsDir = null, out, fps: 
 
 // ---- live frame capture (Review "Live" mode, MCP get_frame on the composition). One warm page per URL.
 const livePages = new Map(); // pageUrl -> { browser, page, timer, info }
-export async function captureFrame({ pageUrl, t, width = 1280 }) {
+const liveWaits = new Map(); // pageUrl -> the capture under way: a page draws one moment at a time
+/** reload: false keeps the page as the capture before left it (several moments of the same composition in a row). */
+export function captureFrame(opts) {
+  const turn = (liveWaits.get(opts.pageUrl) || Promise.resolve()).then(() => captureNow(opts));
+  const held = turn.catch(() => {}); liveWaits.set(opts.pageUrl, held); held.then(() => { if (liveWaits.get(opts.pageUrl) === held) liveWaits.delete(opts.pageUrl); });
+  return turn;
+}
+async function captureNow({ pageUrl, t, width = 1280, reload = true }) {
   const pw = loadPlaywright(); if (!pw) throw new Error('Playwright is not installed (npm install in videditor/)');
   let lp = livePages.get(pageUrl);
   if (!lp) {
@@ -511,7 +518,7 @@ export async function captureFrame({ pageUrl, t, width = 1280 }) {
     await page.setViewportSize({ width: info.width, height: info.height });
     const cdp = await page.context().newCDPSession(page); await squeezeWindow(page, cdp);
     lp = { browser, page, cdp, info, fit: null, timer: null }; livePages.set(pageUrl, lp);
-  } else {
+  } else if (reload) {
     await lp.page.reload({ waitUntil: 'load' }).catch(() => {}); await lp.page.waitForFunction(() => !!window.__videditor, null, { timeout: 15000 });
     const info = await lp.page.evaluate(() => window.__videditor.info());
     if (info.width !== lp.info.width || info.height !== lp.info.height) { await lp.page.setViewportSize({ width: info.width, height: info.height }); lp.fit = null; }

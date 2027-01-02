@@ -238,11 +238,14 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
   stage.on('time', updateTime); stage.on('play', updateTime); stage.on('pause', updateTime);
   stage.on('ready', () => { hideOverlay(); updateTime(); renderTimeline(); renderLayers(); loadVisuals(); });
   stage.on('select', (m) => selectClip(m.id, { fromStage: true }));
-  let reloading = null;
+  let reloading = null; let reloadAgain = false;
   let stageDirty = false; let stageLazy = false; let stageTimer = 0; let stageJob = null; // the preview catching up with edits made by hand (refreshStage)
   async function reloadComp() {
-    if (reloading) return reloading; // agent edits can arrive faster than a reload; coalesce
-    reloading = (async () => {
+    // Edits can arrive faster than a reload. Those that come while one is under way share one more reload right
+    // after it: the one under way may have read the files before they changed (two shots of a remake that end
+    // together), and the last edit has to show.
+    if (reloading) { reloadAgain = true; return reloading; }
+    const load = async () => {
       stageDirty = false; clearTimeout(stageTimer); // this loads everything again, so a reload that was waiting is not needed
       undoStack.length = 0; // what changed did not come from the timeline, so its undo steps no longer fit
       composition = await api.composition(project.id).catch((e) => { lost(e); return composition; });
@@ -255,7 +258,8 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
       if (gone) return;
       renderTimeline(); renderLayers(); if (sideTab === 'history') renderHistory();
       if (wasPlaying) stage.play();
-    })().finally(() => { reloading = null; });
+    };
+    reloading = (async () => { do { reloadAgain = false; await load(); } while (reloadAgain && !gone); })().finally(() => { reloading = null; reloadAgain = false; });
     return reloading;
   }
   function showOverlay(text, withReload = false) { overlayMsg.replaceChildren(text, withReload ? btn('Reload', { cls: 'sm', icon: 'undo', onClick: () => reloadComp() }) : null); overlayMsg.style.pointerEvents = withReload ? 'auto' : ''; if (!overlayMsg.isConnected) stageWrap.append(overlayMsg); }
@@ -996,19 +1000,25 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
     addImages(imgs);
   });
   const compose = h('div.compose', h('div.box', ctx, tray, ta, h('div.row', agentSel, attachBtn, newChatBtn, h('span.spacer'), h('span.hint', 'Enter ↵'), stopBtn, sendBtn)), fileIn);
-  // A project that remakes a reference video: how far the agent is, and Stop, Continue or Start.
+  // A project that remakes a reference video: how far it is, and Stop, Continue or Start. First the look of the film
+  // (one run of the agent), then the shots (several agents side by side), then one check of the whole film.
   const remakeBar = h('div.remakebar.hidden');
   function renderRemake() {
     const rm = project.remake; const seenKey = `videditor.remakeSeen.${project.id}`;
     if (!rm || (rm.state === 'done' && localStorage.getItem(seenKey))) { remakeBar.classList.add('hidden'); return; }
-    const total = rm.shots; const left = total - rm.done;
+    const total = rm.shots; const built = (rm.built || []).length; const now = rm.building || [];
+    const names = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
     const act = async (action) => {
       try { const r = await api.remake(project.id, action, action === 'start' ? { agent: agentSel.value || agentKind() } : {}); project.remake = r.remake; renderRemake(); if (action === 'start' && !agentJob) followNextQueued(); }
       catch (e) { toast(e.message, 'err', { ms: 8000 }); }
     };
     let text; let action = null;
-    if (rm.state === 'running') { text = left > 0 ? `Remake: building shot ${rm.done + 1} of ${total}` : 'Remake: checking the whole film'; action = btn('Stop', { cls: 'sm', title: 'Stop after what is built. Continue picks up at this shot.', onClick: () => act('stop') }); }
-    else if (rm.state === 'stopped') { text = left > 0 ? `Remake paused: ${rm.done} of ${total} shots built` : `Remake paused: all ${total} shots built, the last check is left`; action = btn('Continue', { cls: 'sm primary', onClick: () => act('start') }); }
+    if (rm.state === 'running') {
+      text = !rm.look ? 'Remake: working out the look of the film' : built >= total ? 'Remake: checking the whole film'
+        : now.length ? `Remake: building shot${now.length === 1 ? '' : 's'} ${names(now)} · ${built} of ${total} built` : `Remake: ${built} of ${total} shots built`;
+      action = btn('Stop', { cls: 'sm', title: 'Stop now. The shots that are built stay, and Continue builds the rest.', onClick: () => act('stop') });
+    }
+    else if (rm.state === 'stopped') { text = built < total ? `Remake paused: ${built} of ${total} shots built` : `Remake paused: all ${total} shots built, the last check is left`; action = btn('Continue', { cls: 'sm primary', onClick: () => act('start') }); }
     else if (rm.state === 'ready') { text = `Remake of ${rm.name}: ${total} shot${total === 1 ? '' : 's'} to build`; action = btn('Start', { cls: 'sm primary', onClick: () => act('start') }); }
     else {
       const ref = (project.versions || []).find((v) => v.id === rm.versionId); const latest = (project.versions || []).slice(-1)[0];
@@ -1018,7 +1028,7 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
     remakeBar.classList.remove('hidden');
     remakeBar.replaceChildren(...[
       h('div.rline', h('span.rtext', text), action),
-      rm.state === 'done' ? null : h('div.progress', h('i', { style: { width: `${Math.round((Math.min(rm.done, total + 1) / (total + 1)) * 100)}%` } })),
+      rm.state === 'done' ? null : h('div.progress', h('i', { style: { width: `${Math.round((Math.min(rm.done || 0, total + 2) / (total + 2)) * 100)}%` } })),
       rm.state === 'stopped' && rm.why ? h('div.rwhy', rm.why) : null,
     ].filter(Boolean));
   }
@@ -1137,7 +1147,7 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
         if (st.remake?.state === 'done') toast('Remake built', 'ok');
         return;
       }
-      if (st.running) { const live = { role: 'agent', text: '', tools: [], at: new Date().toISOString(), live: true, status: st.remake?.state === 'running' ? 'building the next shot' : 'starting the next request' }; project.chat = st.chat || []; renderChat([...project.chat, live]); setBusy(true); followJob(st.running, live); return; }
+      if (st.running) { const live = { role: 'agent', text: '', tools: [], at: new Date().toISOString(), live: true, status: st.remake?.state === 'running' ? 'working on the remake' : 'starting the next request' }; project.chat = st.chat || []; renderChat([...project.chat, live]); setBusy(true); followJob(st.running, live); return; }
       if (!st.queued) return;
       await new Promise((r) => setTimeout(r, 300));
     }
@@ -1152,6 +1162,8 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
         if (ev.type === 'text') { live.tools.push({ note: ev.text }); live.text = ev.text; live.status = 'thinking'; }
         else if (ev.type === 'tool') { live.tools.push({ name: ev.name, detail: ev.detail }); live.status = `${ev.name} ${ev.detail || ''}`.trim(); if (/^(Edit|Write|MultiEdit)$/.test(ev.name) && /\.(html|css|js)$/.test(ev.detail || '')) reloadComp(); }
         else if (ev.type === 'status') live.status = ev.message;
+        // The shots of a remake are built side by side in one job: one started or ended. An ended one is in the chat.
+        else if (ev.type === 'shot') { if (ev.remake) project.remake = ev.remake; if (ev.n) { syncChat(); if (ev.ok) reloadComp(); return; } }
         else if (ev.type === 'error') live.error = ev.message;
         redraw();
       };

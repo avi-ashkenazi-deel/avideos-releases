@@ -147,9 +147,10 @@
     }
     for (const [el, nz] of nested) {
       const c = clips.find((x) => x.el === el); if (!c || !nz.iframe.contentWindow) continue;
-      const local = Math.max(0, t - c.start + num(el.dataset.playbackStart, 0));
-      if (!state.playing) nz.iframe.contentWindow.postMessage({ __videditor: true, type: 'seek', t: local, id: 'x' }, '*');
-      else { const on = t >= c.start - 1e-6 && t < endOf(c); if (on && !nz.playing) { nz.playing = true; nz.iframe.contentWindow.postMessage({ __videditor: true, type: 'play', t: local }, '*'); } else if (!on && nz.playing) { nz.playing = false; nz.iframe.contentWindow.postMessage({ __videditor: true, type: 'pause' }, '*'); } }
+      const local = Math.max(0, t - c.start + num(el.dataset.playbackStart, 0)); const on = t >= c.start - 1e-6 && t < endOf(c);
+      // A scene that is not on screen is left where it is: a film of many scenes moves one of them per frame, not all.
+      if (!state.playing) { if (on) nz.iframe.contentWindow.postMessage({ __videditor: true, type: 'seek', t: local, id: 'x' }, '*'); }
+      else { if (on && !nz.playing) { nz.playing = true; nz.iframe.contentWindow.postMessage({ __videditor: true, type: 'play', t: local }, '*'); } else if (!on && nz.playing) { nz.playing = false; nz.iframe.contentWindow.postMessage({ __videditor: true, type: 'pause' }, '*'); } }
     }
     if (window.__timelines) for (const [id, tl] of Object.entries(window.__timelines)) { const c = clips.find((x) => x.id === id || (x.el.dataset.compositionId === id)); const local = c ? t - c.start : t; try { tl.pause?.(); tl.seek?.(Math.max(0, local)); } catch {} }
     if (typeof window.__seek === 'function') { try { window.__seek(t); } catch (e) { console.error(e); } }
@@ -159,7 +160,7 @@
     seek(t);
     const waits = [];
     for (const c of clips) if (c.isMedia && c.el.readyState >= 1 && c.el.seeking) waits.push(new Promise((r) => { const done = () => { c.el.removeEventListener('seeked', done); r(); }; c.el.addEventListener('seeked', done); RT.setTimeout(r, 1500); }));
-    for (const c of clips) if (nested.has(c.el)) waits.push(childSeek(c, Math.max(0, t - c.start + num(c.el.dataset.playbackStart, 0))));
+    for (const c of clips) if (nested.has(c.el) && t >= c.start - 1e-6 && t < endOf(c)) waits.push(childSeek(c, Math.max(0, t - c.start + num(c.el.dataset.playbackStart, 0))));
     if (document.fonts && document.fonts.status !== 'loaded') waits.push(document.fonts.ready.catch(() => {}));
     for (const img of document.images) if (!img.complete) waits.push(new Promise((r) => { img.addEventListener('load', r, { once: true }); img.addEventListener('error', r, { once: true }); RT.setTimeout(r, 3000); }));
     return Promise.all(waits).then(() => new Promise((r) => RT.raf(() => RT.raf(() => r(t)))));
@@ -183,7 +184,7 @@
         })());
       } else if (c.el.readyState >= 1 && c.el.seeking) waits.push(new Promise((r) => { const done = () => { c.el.removeEventListener('seeked', done); r(); }; c.el.addEventListener('seeked', done); RT.setTimeout(r, 3000); }));
     }
-    for (const c of clips) if (nested.has(c.el)) waits.push(childSeek(c, Math.max(0, t - c.start + num(c.el.dataset.playbackStart, 0))));
+    for (const c of clips) if (nested.has(c.el) && t >= c.start - 1e-6 && t < endOf(c)) waits.push(childSeek(c, Math.max(0, t - c.start + num(c.el.dataset.playbackStart, 0))));
     if (document.fonts && document.fonts.status !== 'loaded') waits.push(document.fonts.ready.catch(() => {}));
     for (const img of document.images) if (!img.complete) waits.push(new Promise((r) => { img.addEventListener('load', r, { once: true }); img.addEventListener('error', r, { once: true }); RT.setTimeout(r, 3000); }));
     return Promise.all(waits);

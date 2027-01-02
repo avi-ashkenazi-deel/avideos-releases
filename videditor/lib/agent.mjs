@@ -53,8 +53,8 @@ export function systemPrompt({ dir, composition, files, assetsDir = null, entry 
   let brand = ''; try { brand = fs.readFileSync(path.join(dir, 'brand.json'), 'utf8'); } catch {}
   let said = ''; try { const t = fs.readFileSync(path.join(dir, 'TRANSCRIPT.md'), 'utf8'); const n = (t.match(/^\[/gm) || []).length; said = `TRANSCRIPT.md has what is said in ${entry} (${n} lines, composition times, with clip ids and source times); transcripts/ has each source file. Read them when the request is about what someone says, a part to remove, or an audit.`; } catch {}
   let motion = ''; try { motion = fs.readFileSync(path.join(dir, 'MOTION.md'), 'utf8').slice(0, 6000); } catch {}
-  // A project that remakes a video: the shots are named once, REFERENCE.md has the rest.
-  let remake = ''; try { const n = (fs.readFileSync(path.join(dir, 'REFERENCE.md'), 'utf8').match(/^## Shot \d+/gm) || []).length; if (n) remake = `This project remakes a reference video in ${n} shot${n === 1 ? '' : 's'}. REFERENCE.md lists them with their times, frames and colours; "Remaking a reference video" above says how. The clips of shot 3 have ids that start with s03-.`; } catch {}
+  // A project that remakes a video: how it is laid out is said once, REFERENCE.md has the rest.
+  let remake = ''; try { const n = (fs.readFileSync(path.join(dir, 'REFERENCE.md'), 'utf8').match(/^## Shot \d+/gm) || []).length; if (n) remake = `This project remakes a reference video in ${n} shot${n === 1 ? '' : 's'}. REFERENCE.md lists them with their times, frames and colours; "Remaking a reference video" above says how. Every shot is a composition file of its own: shot 3 is shots/s03.html, played in index.html by the clip #s03. shots/look.css holds the colours, fonts and classes the shots share.`; } catch {}
   const clips = (composition?.clips || []).slice(0, 60).map((c) => `  ${c.id ? '#' + c.id : '<' + c.tag + '>'} start=${c.start} dur=${c.duration ?? 'auto'} track=${c.track ?? 0}${c.text ? ` "${c.text}"` : ''}${c.src ? ` src=${c.src}` : ''}`).join('\n');
   return [
     'You are the video editor agent inside ChopChop. The project folder is the current working directory. Work only inside it.',

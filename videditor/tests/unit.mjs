@@ -1341,8 +1341,8 @@ test('a computer with only ChatGPT: the Studio chat uses it without a setting, r
 });
 
 // ---- remake: a reference video, studied shot by shot, and rebuilt by the agent one shot per run (lib/reference.mjs).
-test('a reference video is cut into shots: flashes are no shot, a long take is split, and a long film keeps to the most shots', async () => {
-  const { shotsFrom, frameTimes, shotTag, clock } = await import('../lib/reference.mjs');
+test('a reference video is cut into shots: flashes are no shot, a long take is split where the picture rests, and a long film keeps to the most shots', async () => {
+  const { shotsFrom, frameTimes, shotId, shotFile, clock } = await import('../lib/reference.mjs');
   assert.deepEqual(shotsFrom([2.5, 5.5], 7.5), [{ n: 1, start: 0, end: 2.5, cut: true }, { n: 2, start: 2.5, end: 5.5, cut: true }, { n: 3, start: 5.5, end: 7.5, cut: true }]);
   assert.deepEqual(shotsFrom([], 3).map((s) => [s.start, s.end]), [[0, 3]], 'no cut: the film is one shot');
   // A cut right after another one, or right before the end, is a flash and not a shot.
@@ -1350,6 +1350,16 @@ test('a reference video is cut into shots: flashes are no shot, a long take is s
   // 17 s without a cut: three parts, and only the first starts with a cut.
   assert.deepEqual(shotsFrom([3], 20).map((s) => [s.start, s.end, s.cut]), [[0, 3, true], [3, 8.67, true], [8.67, 14.33, false], [14.33, 20, false]]);
   assert.deepEqual(shotsFrom([4], 12).map((s) => [s.start, s.end]), [[0, 4], [4, 12]], '8 s is not a long take yet');
+  // When it is known how the picture moves, a long take is split where it rests: there two agents can draw the same
+  // picture. 20 s of motion that rests at 5.5 to 6 s and at 14 to 14.5 s; near 10 s nothing rests, so the split stays.
+  const moves = Array.from({ length: 81 }, (_, i) => ({ t: i / 4, d: 2 })); for (const m of moves) if ((m.t >= 5.5 && m.t <= 6) || (m.t >= 14 && m.t <= 14.5)) m.d = 0;
+  assert.deepEqual(shotsFrom([], 20, { moves }).map((s) => [s.start, s.end, s.cut]), [[0, 5.5, true], [5.5, 10, false], [10, 14.25, false], [14.25, 20, false]]);
+  // For a film of 30 frames a second a shot starts on a frame, never between two. 14.25 s is frame 427.5: the shot
+  // starts on frame 428 (14.2667 s), written so that this frame is its first. A cut found at frame 77 (2.5667 s) too.
+  assert.deepEqual(shotsFrom([], 20, { moves, fps: 30 }).map((s) => s.start), [0, 5.5, 10, 14.266]);
+  assert.deepEqual(shotsFrom([2.566667], 6, { fps: 30 }).map((s) => [s.start, s.end]), [[0, 2.566], [2.566, 6]]);
+  for (const k of [1, 3, 77, 100, 428]) { const at = shotsFrom([k / 30], 20, { fps: 30, shortest: 0.01, longest: 99 })[1].start; assert.ok(k / 30 >= at && (k - 1) / 30 < at, `frame ${k} is the first of its shot (${at})`); }
+  assert.deepEqual(shotsFrom([1.04], 3, { fps: 25 }).map((s) => s.start), [0, 1.04]); assert.deepEqual(shotsFrom([1 / 24], 3, { fps: 24, shortest: 0.01 }).map((s) => s.start), [0, 0.041]);
   // More cuts than shots allowed: the shortest join a neighbour, the film is still covered from start to end.
   const many = shotsFrom(Array.from({ length: 99 }, (_, i) => (i + 1) * 0.5 + (i % 3 === 0 ? 0.05 : 0)), 50, { most: 10 });
   assert.equal(many.length, 10); assert.equal(many[0].start, 0); assert.equal(many.at(-1).end, 50);
@@ -1358,16 +1368,30 @@ test('a reference video is cut into shots: flashes are no shot, a long take is s
   // Frames: more the longer the shot runs, none on the cut itself.
   assert.deepEqual(frameTimes(2, 2.4), [2.2]); assert.deepEqual(frameTimes(0, 1), [0.12, 0.88]); assert.deepEqual(frameTimes(0, 2.5), [0.12, 1.25, 2.38]);
   assert.deepEqual(frameTimes(10, 16), [10.12, 11.5, 13, 14.5, 15.88]);
-  assert.equal(shotTag(3), 's03-'); assert.equal(shotTag(12), 's12-'); assert.equal(clock(75.5), '1:15.50'); assert.equal(clock(2.5), '0:02.50');
+  // More of them where more happens: four seconds in which only the second second moves.
+  const second = Array.from({ length: 17 }, (_, i) => ({ t: i / 4, d: i / 4 > 1 && i / 4 <= 2 ? 2 : 0 }));
+  const seen = frameTimes(0, 4, { moves: second });
+  assert.equal(seen.length, 6); assert.equal(seen[0], 0.12); assert.equal(seen.at(-1), 3.88); assert.equal(seen.filter((t) => t > 1 && t <= 2).length, 4, JSON.stringify(seen));
+  assert.deepEqual(frameTimes(0, 4, { moves: second.map((m) => ({ ...m, d: 0 })) }), [0.12, 1, 2, 3, 3.88], 'a still shot is not looked at more often');
+  assert.equal(frameTimes(0, 6, { moves: Array.from({ length: 25 }, (_, i) => ({ t: i / 4, d: 9 })) }).length, 12, 'twelve at most');
+  // The cut a shot ends on is not something that happens in it.
+  assert.deepEqual(frameTimes(0, 1.25, { moves: [0, 0.25, 0.5, 0.75, 1, 1.25].map((t) => ({ t, d: t === 1.25 ? 90 : 0 })) }), [0.12, 1.13]);
+  // A shot that starts or ends without a cut gets the frame of that very moment: the picture both sides draw.
+  assert.deepEqual(frameTimes(5, 10, { joinStart: true, joinEnd: true }), [5, 6.25, 7.5, 8.75, 10]);
+  assert.equal(shotId(3), 's03'); assert.equal(shotFile(12), 'shots/s12.html'); assert.equal(clock(75.5), '1:15.50'); assert.equal(clock(2.5), '0:02.50');
 });
 
-test('the main colours of a picture: the most first, near-equal colours as one, specks left out', async () => {
+test('the main colours of a picture: the most first, near-equal colours as one, a small accent kept and a grey speck left out', async () => {
   const { mainColours } = await import('../lib/reference.mjs');
   const px = []; const add = (n, r, g, b) => { for (let i = 0; i < n; i++) px.push(r, g, b); };
-  add(700, 16, 16, 32); add(150, 255, 212, 0); add(100, 250, 209, 4); add(48, 255, 255, 255); add(2, 255, 0, 0); // navy, two yellows, white, a speck of red
+  add(700, 16, 16, 32); add(150, 255, 212, 0); add(100, 250, 209, 4); add(46, 255, 255, 255); add(2, 255, 0, 0); add(2, 128, 128, 128); // navy, two yellows, white, a mark in red, a speck of grey
   const c = mainColours(Buffer.from(px));
-  assert.deepEqual(c.map((x) => x.share), [0.7, 0.25, 0.05]); assert.equal(c[0].hex, '#101020'); assert.match(c[1].hex, /^#f[c-f]d[2-4]0[0-3]$/); assert.equal(c[2].hex, '#ffffff');
+  assert.deepEqual(c.map((x) => x.share), [0.7, 0.25, 0.046, 0.002]); assert.equal(c[0].hex, '#101020'); assert.match(c[1].hex, /^#f[c-f]d[2-4]0[0-3]$/); assert.equal(c[2].hex, '#ffffff'); assert.equal(c[3].hex, '#ff0000');
   assert.deepEqual(mainColours(Buffer.alloc(0)), []);
+  // A colour is the one most of its pixels have, not their average: black text on white has soft edges in every grey.
+  const page = []; const put = (n, v) => { for (let i = 0; i < n; i++) page.push(v, v, v); };
+  put(900, 255); put(60, 0); for (const grey of [250, 246, 243, 241, 12, 9, 5, 3]) put(5, grey);
+  assert.deepEqual(mainColours(Buffer.from(page)).map((x) => x.hex), ['#ffffff', '#000000']);
 });
 
 const makeReference = (out, { cards = [['0x101020', 1.5], ['0xffd400', 1.5], ['0x2060ff', 1.5], ['0xf0f0f0', 1.5]], size = '320x180', codec = ['-c:v', 'libx264', '-pix_fmt', 'yuv420p'] } = {}) => {
@@ -1378,31 +1402,43 @@ const makeReference = (out, { cards = [['0x101020', 1.5], ['0xffd400', 1.5], ['0
   return total;
 };
 
-test('studying a reference video: its shots, frames and colours, written out for the agent', { skip: hasFfmpegTest(), timeout: 60000 }, async () => {
-  const { analyzeReference, writeReference, loadReference, referenceProblem, compositionFor, REF_DIR } = await import('../lib/reference.mjs');
+test('studying a reference video: its shots, frames and colours, written out for the agents, and the files a remake starts from', { skip: hasFfmpegTest(), timeout: 60000 }, async () => {
+  const { analyzeReference, activity, frameColours, writeReference, loadReference, writeRemake, shotIsBuilt, referenceProblem, compositionFor, REF_DIR } = await import('../lib/reference.mjs');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-ref-'));
   try {
     fs.mkdirSync(path.join(dir, 'assets'));
     const file = path.join(dir, 'assets', 'reference.mp4');
     makeReference(file, { cards: [['0x101020', 1.5], ['0xffd400', 2], ['0x2060ff', 10]] }); // the last one is a long take
+    // How much the picture changes, four times a second: nothing, but for the two cuts.
+    const moves = activity(file);
+    assert.equal(moves.length, 54); assert.deepEqual(moves.slice(0, 3).map((m) => m.t), [0, 0.25, 0.5]);
+    assert.deepEqual(moves.filter((m) => m.d > 20).map((m) => m.t), [1.5, 3.5]); assert.ok(moves.filter((m) => m.d <= 20).every((m) => m.d < 0.2), 'a card that stands still');
     const logs = []; const ref = analyzeReference(file, path.join(dir, REF_DIR), { onLog: (t) => logs.push(t) });
     assert.equal(ref.duration, 13.5); assert.equal(ref.width, 320); assert.equal(ref.height, 180); assert.equal(ref.fps, 30); assert.equal(ref.hasAudio, true);
     assert.deepEqual(ref.shots.map((s) => [s.n, s.start, s.end, s.cut]), [[1, 0, 1.5, true], [2, 1.5, 3.5, true], [3, 3.5, 8.5, true], [4, 8.5, 13.5, false]]);
     assert.deepEqual(ref.shots.map((s) => s.frames.length), [3, 3, 5, 5]);
-    for (const s of ref.shots) for (const f of s.frames) { assert.ok(f.t > s.start && f.t < s.end, 'a frame is inside its shot'); assert.ok(fs.statSync(path.join(dir, f.file)).size > 300, f.file); }
-    assert.equal(ref.shots[1].frames[0].file, '.analysis/reference/shot-02-1.jpg');
+    for (const s of ref.shots) for (const f of s.frames) { assert.ok(f.t >= s.start && f.t <= s.end, 'a frame is inside its shot'); assert.ok(fs.statSync(path.join(dir, f.file)).size > 300, f.file); }
+    assert.equal(ref.shots[1].frames[0].file, '.analysis/reference/shot-02-1.jpg'); assert.equal(ref.shots[1].frames[0].t, 1.62, 'not on the cut');
+    // Shots 3 and 4 join without a cut: the frame of that moment is one file, the last of shot 3 and the first of shot 4.
+    assert.deepEqual(ref.shots[2].frames.at(-1), { t: 8.5, file: '.analysis/reference/shot-04-1.jpg' }); assert.deepEqual(ref.shots[3].frames[0], { t: 8.5, file: '.analysis/reference/shot-04-1.jpg' });
+    assert.ok(!fs.existsSync(path.join(dir, REF_DIR, 'shot-03-5.jpg')));
     const near = (hex, r, g, b) => { const v = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)); return Math.hypot(v[0] - r, v[1] - g, v[2] - b) < 24; };
     assert.ok(near(ref.shots[0].colours[0].hex, 16, 16, 32), ref.shots[0].colours[0].hex); assert.ok(near(ref.shots[1].colours[0].hex, 255, 212, 0), ref.shots[1].colours[0].hex); assert.ok(near(ref.shots[3].colours[0].hex, 32, 96, 255), ref.shots[3].colours[0].hex);
     assert.ok(ref.shots[0].colours[0].share > 0.9);
-    assert.equal(ref.sheet.file, '.analysis/reference/sheet.jpg'); assert.ok(fs.existsSync(path.join(dir, ref.sheet.file)));
+    // Read to the digit where the film is plain: white is #ffffff, not nearly white.
+    const white = path.join(dir, 'white.mp4'); makeReference(white, { cards: [['white', 1], ['black', 1]] });
+    assert.deepEqual(frameColours(white, [0.5]).map((c) => c.hex), ['#ffffff']); assert.deepEqual(frameColours(white, [0.5, 1.5]).map((c) => c.hex).sort(), ['#000000', '#ffffff']);
+    // One frame of each shot on one sheet, and the moments they were taken at (the remake is pictured at the same ones).
+    assert.equal(ref.sheet.file, '.analysis/reference/sheet.jpg'); assert.ok(fs.existsSync(path.join(dir, ref.sheet.file))); assert.deepEqual(ref.sheet.times, [0.75, 2.5, 6, 11]);
     assert.match(logs[0], /finding the shots/); assert.match(logs.at(-1), /shot 4 of 4/);
     Object.assign(ref, { file: 'assets/reference.mp4', name: 'launch.mp4', sound: 'assets/reference-sound.m4a', notes: 'Our product is Acme' });
     writeReference(dir, ref);
     const md = fs.readFileSync(path.join(dir, 'REFERENCE.md'), 'utf8');
     assert.match(md, /^# Reference video: launch\.mp4\n/); assert.match(md, /`assets\/reference\.mp4`: 0:13\.50 long, 320×180, 30 fps, with sound, 4 shots\./);
-    assert.match(md, /Its sound is in the composition already, as the clip `#ref-sound`/); assert.match(md, /What the person wants different from the reference: Our product is Acme/);
-    assert.match(md, /## Shot 2 · 0:01\.50 to 0:03\.50 \(2 s\)\n- Starts with a cut\n- In seconds: start 1\.5, end 3\.5\. Clip ids start with `s02-`\n- Frames: `\.analysis\/reference\/shot-02-1\.jpg` \(0:01\.62\)/);
-    assert.match(md, /## Shot 4 · 0:08\.50 to 0:13\.50 \(5 s\)\n- Starts without a cut: the scene of shot 3 goes on\n- In seconds: start 8\.5, end 13\.5\. New clips of this part start with `s04-`/);
+    assert.match(md, /Every shot is a composition file of its own in `shots\/`, and `index\.html` plays them one after another\. They share `shots\/look\.css`/);
+    assert.match(md, /Its sound is in index\.html already, as the clip `#ref-sound`/); assert.match(md, /What the person wants different from the reference: Our product is Acme/);
+    assert.match(md, /## Shot 2 · 0:01\.50 to 0:03\.50 \(2 s\)\n- File: `shots\/s02\.html`, played in index\.html by the clip `#s02` from 1\.5 s to 3\.5 s\n- Starts with a cut\n- Frames: `\.analysis\/reference\/shot-02-1\.jpg` \(0:01\.62\)/);
+    assert.match(md, /## Shot 4 · 0:08\.50 to 0:13\.50 \(5 s\)\n- File: `shots\/s04\.html`, [^\n]*\n- Starts without a cut: the picture of shot 3 goes on\n/);
     assert.deepEqual(loadReference(dir).shots.map((s) => s.n), [1, 2, 3, 4]); assert.equal(loadReference(os.tmpdir()), null);
     // What cannot be a reference, as a sentence for the person.
     assert.equal(referenceProblem({ hasVideo: true, duration: 300 }), null);
@@ -1413,60 +1449,87 @@ test('studying a reference video: its shots, frames and colours, written out for
     assert.deepEqual(compositionFor(ref), { width: 320, height: 180, fps: 30, duration: 13.5 });
     assert.deepEqual(compositionFor({ width: 1081, height: 1919, fps: 59.94, duration: 8 }), { width: 1080, height: 1918, fps: 30, duration: 8 });
     assert.equal(compositionFor({ width: 1920, height: 1080, fps: 23.976, duration: 8 }).fps, 24); assert.equal(compositionFor({ width: 1920, height: 1080, fps: 50, duration: 8 }).fps, 25);
+    // What a remake starts from: a film that plays one file per shot, with its sound; nothing is drawn yet.
+    writeRemake(dir, ref, { title: 'Acme <launch>', id: 'acme' });
+    const film = parseProject(dir);
+    assert.equal(film.id, 'acme'); assert.equal(film.width, 320); assert.equal(film.height, 180); assert.equal(film.duration, 13.5); assert.equal(film.fps, 30);
+    assert.deepEqual(film.clips.map((c) => [c.id, c.start, c.duration, c.track, c.src, c.depth]), [['ref-sound', 0, 13.5, 0, 'assets/reference-sound.m4a', 0], ['s01', 0, 1.5, 1, 'shots/s01.html', 0], ['s02', 1.5, 2, 1, 'shots/s02.html', 0], ['s03', 3.5, 5, 1, 'shots/s03.html', 0], ['s04', 8.5, 5, 1, 'shots/s04.html', 0]]);
+    assert.match(fs.readFileSync(path.join(dir, 'index.html'), 'utf8'), /<title>Acme &lt;launch><\/title>/);
+    const three = parseProject(dir, 'shots/s03.html');
+    assert.deepEqual([three.id, three.width, three.height, three.duration, three.fps, three.clips.length], ['s03', 320, 180, 5, 30, 0], 'the file of a shot: the film\'s size, the shot\'s length, an empty stage');
+    assert.match(fs.readFileSync(path.join(dir, 'shots/s03.html'), 'utf8'), /<link rel="stylesheet" href="look\.css">/); assert.match(fs.readFileSync(path.join(dir, 'shots/look.css'), 'utf8'), /:root \{\n\}/);
+    assert.equal(shotIsBuilt(dir, 3), false); assert.equal(shotIsBuilt(dir, 9), false);
+    fs.writeFileSync(path.join(dir, 'shots/s03.html'), fs.readFileSync(path.join(dir, 'shots/s03.html'), 'utf8').replace('</div>\n</body>', '  <div id="scene" class="clip" data-start="0" data-duration="5"></div>\n</div>\n</body>'));
+    assert.equal(shotIsBuilt(dir, 3), true);
+    assert.deepEqual(parseProject(dir).clips.filter((c) => c.depth === 1).map((c) => [c.id, c.start, c.duration, c.parent]), [['scene', 3.5, 5, 's03']], 'what is in a shot plays at the shot\'s place in the film');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('what the agent is asked for each shot of a remake, and for the last look over the film', async () => {
-  const { shotPrompt, finishPrompt, blankRemake } = await import('../lib/reference.mjs');
-  const frames = (n, k) => Array.from({ length: k }, (_, i) => ({ t: n + i / 10, file: `.analysis/reference/shot-0${n}-${i + 1}.jpg` }));
-  const ref = { file: 'assets/reference.mp4', duration: 9, sheet: { file: '.analysis/reference/sheet.jpg', cols: 2 }, shots: [
-    { n: 1, start: 0, end: 2.5, cut: true, frames: frames(1, 3), colours: [{ hex: '#101020', share: 0.96 }, { hex: '#ffd400', share: 0.04 }] },
-    { n: 2, start: 2.5, end: 6, cut: true, frames: frames(2, 3), colours: [] },
-    { n: 3, start: 6, end: 9, cut: false, frames: frames(3, 3), colours: [{ hex: '#ffffff', share: 1 }] }] };
+test('what the agents are asked in a remake: the look, each shot on its own, and the last check of the film', async () => {
+  const { lookPrompt, shotPrompt, finishPrompt } = await import('../lib/reference.mjs');
+  const frames = (n, at) => at.map((t, i) => ({ t, file: `.analysis/reference/shot-0${n}-${i + 1}.jpg` }));
+  const join = { t: 6, file: '.analysis/reference/shot-03-1.jpg' }; // shots 2 and 3 join without a cut: one frame for both
+  const ref = { file: 'assets/reference.mp4', duration: 9, width: 1920, height: 1080, fps: 30, sheet: { file: '.analysis/reference/sheet.jpg', cols: 2, times: [1.25, 4.25, 7.5] }, shots: [
+    { n: 1, start: 0, end: 2.5, cut: true, frames: frames(1, [0.12, 1.25, 2.38]), colours: [{ hex: '#101020', share: 0.96 }, { hex: '#ffd400', share: 0.002 }] },
+    { n: 2, start: 2.5, end: 6, cut: true, frames: [...frames(2, [2.62, 4.25]), join], colours: [] },
+    { n: 3, start: 6, end: 9, cut: false, frames: [join, ...frames(3, [0, 7.5, 8.88]).slice(1)], colours: [{ hex: '#ffffff', share: 1 }] }] };
+  // The look comes first: the shots are built side by side, and this is what keeps them one film.
+  const look = lookPrompt(ref);
+  assert.match(look, /^Remake: set the look of the film\.\n/); assert.match(look, /Each of its 3 shots is a file of its own \(`shots\/s01\.html` to `shots\/s03\.html`\)\. Several agents build them at the same time, and each sees only its own shot\./);
+  assert.match(look, /1\. Look at `\.analysis\/reference\/sheet\.jpg` \(open it with Read\)/); assert.match(look, /2\. Write `shots\/look\.css`\. Every shot loads it\./); assert.match(look, /for a stage of 1920×1080/); assert.match(look, /3\. Build no shot/);
+  assert.match(look, /A font that is not on every computer is loaded from a file: download it into `assets\/` \(names that start with `font-`\) and load it with `@font-face` and `url\("\.\.\/assets\/font-….woff2"\)`, not with a link to a website\./);
+  assert.match(lookPrompt(ref, { kind: 'codex', notes: 'Use our green' }), /sheet\.jpg` \(attached\)[^]*\n\nWhat the person wants different from the reference \(apply it where it is about the look\): Use our green\n\nReply in a few lines/);
+  // A shot: its own file, its own clock, and frames timed on that clock.
   const one = shotPrompt(ref, 1);
-  assert.match(one, /^Remake: build shot 1 of 3\.\n/); assert.match(one, /- Time: 0:00\.00 to 0:02\.50\. In seconds: data-start 0, length 2\.5, so its clips end at 2\.5\./);
-  assert.match(one, /- It starts the film\./); assert.match(one, /open each one with the Read tool, in order\): `\.analysis\/reference\/shot-01-1\.jpg` \(0:01\.00\), /);
-  assert.match(one, /- Colours in it, the most first \(close, not exact\): #101020 96%, #ffd400 4%/); assert.match(one, /every clip of this shot starts with `s01-`/);
-  assert.match(one, /This is the first shot: set the film's colours and fonts as CSS variables on #stage/); assert.doesNotMatch(one, /are in the file already|wants different/);
+  assert.match(one, /^Remake: build shot 1 of 3\.\n/); assert.match(one, /and other agents are building the other shots right now\. Yours is `shots\/s01\.html`: change that file and nothing else \(files you make for it go in `assets\/`, with names that start with `s01-`\)\./);
+  assert.match(one, /- The file is there with an empty stage, 1920×1080 and 2\.5 s long\. Time in it starts at 0, and the film has 30 frames a second: frame k of the shot is at k\/30 s\. In the film the shot runs from 0:00\.00 to 0:02\.50 \(second 0 to 2\.5\)/);
+  assert.match(one, /- It starts the film\.\n- It ends with a cut\.\n/); assert.match(one, /open each one with the Read tool, in order\): `\.analysis\/reference\/shot-01-1\.jpg` \(0\.12 s\), `\.analysis\/reference\/shot-01-2\.jpg` \(1\.25 s\), /);
+  assert.match(one, /- Every frame of the shot, numbered the way the shot counts them \(file 012 is frame 12, at 12\/30 s\): `ffmpeg -v error -y -ss 0 -t 2\.5 -i assets\/reference\.mp4 -vf fps=30 -q:v 2 -start_number 0 \.analysis\/reference\/s01-f%03d\.jpg`\./);
+  assert.match(one, /- One moment at full size, or a part of it: `ffmpeg -v error -y -ss <second in the film> -i assets\/reference\.mp4 -frames:v 1 \.analysis\/reference\/s01-look\.png` \(second in the film = 0 \+ time in the shot;/);
+  assert.match(one, /- Colours in it, the most first \(close, not exact\): #101020 96%, #ffd400 under 1%/); assert.match(one, /- The look: the file loads `shots\/look\.css`/);
+  assert.doesNotMatch(one, /has clips in it already|wants different|curl/);
   const two = shotPrompt(ref, 2, { notes: 'Our product is Acme', kind: 'codex', again: true });
-  assert.match(two, /It starts with a cut from shot 1\./); assert.match(two, /they are attached to this message, in order/); assert.match(two, /Colours in it, the most first \(close, not exact\): not read/);
-  assert.match(two, /use the colours, fonts and classes the shot before this one defined, and look at how shot 1 ends \(0:02\.50\)/);
-  assert.match(two, /Clips that start with `s02-` are in the file already, from a run that was cut short\. .* Do not add the shot a second time\./);
+  assert.match(two, /second 2\.5 to 6\)/); assert.match(two, /- It starts with a cut\.\n- It ends without a cut: at 3\.5 s shot 3 takes over with the picture in `\.analysis\/reference\/shot-03-1\.jpg`, built by another agent from that same frame\. Arrive at exactly that picture: every piece at the place and size it has there/);
+  assert.match(two, /they are attached to this message, in order\): `\.analysis\/reference\/shot-02-1\.jpg` \(0\.12 s\), `\.analysis\/reference\/shot-02-2\.jpg` \(1\.75 s\), `\.analysis\/reference\/shot-03-1\.jpg` \(3\.5 s\)/);
+  assert.match(two, /Colours in it, the most first \(close, not exact\): not read/); assert.match(two, /second in the film = 2\.5 \+ time in the shot/); assert.match(two, /-ss 2\.5 -t 3\.5 -i assets\/reference\.mp4 -vf fps=30 -q:v 2 -start_number 0 \.analysis\/reference\/s02-f%03d\.jpg/);
+  assert.match(two, /- `shots\/s02\.html` has clips in it already, from a run that was cut short\. Check them against the frames: finish or replace them\./);
   assert.match(two, /\n\nWhat the person wants different from the reference \(apply it where this shot shows it\): Our product is Acme\n\nReply in one line/);
-  // A long take is several shots: the later ones carry the scene on, they do not draw it again.
+  // A long take is several shots that join without a cut: both sides are told which frame is the picture of the join.
   const three = shotPrompt(ref, 3);
-  assert.match(three, /- It starts without a cut: the scene of shot 2 goes on\. Do not draw the scene again\. Lengthen the clips of that scene so that they end at 9, and add to them what happens in these frames\./);
-  assert.match(three, /- Clip ids: only something that is new in this part, and that a person would move on its own, gets a clip of its own\. Its id starts with `s03-`\./); assert.match(three, /the 2 shots before this one defined\.\n/);
-  // With a renderer on the computer, the agent is told how to see its shot next to the reference: the middle frame.
-  assert.doesNotMatch(one, /curl/);
+  assert.match(three, /- It starts without a cut: the picture of shot 2 goes on\. Another agent builds that shot from the same frame \(`\.analysis\/reference\/shot-03-1\.jpg`\), so at 0 s draw exactly that frame: every piece in it, at its place and size\./);
+  assert.match(three, /- It ends the film\./); assert.match(three, /`\.analysis\/reference\/shot-03-1\.jpg` \(0 s\), `\.analysis\/reference\/shot-03-2\.jpg` \(1\.5 s\)/);
+  assert.match(shotPrompt(ref, 3, { alone: true }), /Every shot is a composition file of its own\. Yours is `shots\/s03\.html`/);
+  // With a renderer on the computer an agent is told how to see its own shot next to the reference.
   const url = 'http://127.0.0.1:8787/api/projects/prj_1/frame';
-  assert.match(shotPrompt(ref, 2, { frameUrl: url }), /- Check once before you reply: `curl -s -o \.analysis\/reference\/check-02\.jpg "http:\/\/127\.0\.0\.1:8787\/api\/projects\/prj_1\/frame\?t=2\.1&w=960"` saves a picture of the composition at 2\.1 s\. Open it with Read next to `\.analysis\/reference\/shot-02-2\.jpg` and correct what is clearly off/);
-  assert.match(shotPrompt(ref, 2, { frameUrl: url, kind: 'codex' }), /saves a picture of the composition at 2\.1 s\. Look at it next to/);
-  const end = finishPrompt(ref, { missing: [2] });
-  assert.match(end, /^Remake: all 3 shots are built\. Check the film as a whole\.\n/); assert.match(end, /the last clip ends at 9 \(the stage's data-duration stays 9\)/);
-  assert.match(end, /2\. Nothing is on screen during shot 2\. Build it now, from its frames in REFERENCE\.md\./); assert.match(end, /3\. Look at `\.analysis\/reference\/sheet\.jpg` \(open it with Read\)/);
-  assert.match(finishPrompt(ref, { missing: [1, 2, 3] }), /2\. Nothing is on screen during shots 1, 2 and 3\. Build them now, from their frames/); assert.doesNotMatch(end, /curl/);
-  assert.match(finishPrompt(ref, { frameUrl: url }), /To see the composition at a time, `curl -s -o \.analysis\/reference\/check\.jpg "http:\/\/127\.0\.0\.1:8787\/api\/projects\/prj_1\/frame\?t=<seconds>&w=960"` saves a picture of it/);
-  assert.match(end, /after a line that says exactly `Details:` list what could not be rebuilt/);
-  assert.match(finishPrompt(ref, { kind: 'codex' }), /2\. Every shot has something on screen\. Do not rebuild a shot that is there\. A scene that goes on without a cut is one clip over several shots: leave it as one\.\n3\. Look at `\.analysis\/reference\/sheet\.jpg` \(attached\)/);
-  // The composition a remake starts from: the reference's size and length, its sound, nothing drawn.
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-ref-'));
-  try {
-    fs.writeFileSync(path.join(dir, 'index.html'), blankRemake({ title: 'Acme <launch>', id: 'acme', width: 1080, height: 1920, fps: 30, duration: 9, sound: 'assets/reference-sound.m4a' }));
-    const c = parseProject(dir);
-    assert.equal(c.id, 'acme'); assert.equal(c.width, 1080); assert.equal(c.height, 1920); assert.equal(c.duration, 9); assert.equal(c.fps, 30);
-    assert.deepEqual(c.clips.map((x) => [x.id, x.start, x.duration, x.src]), [['ref-sound', 0, 9, 'assets/reference-sound.m4a']]);
-    fs.writeFileSync(path.join(dir, 'index.html'), blankRemake({ title: 'Silent', id: 'silent', width: 640, height: 360, fps: 24, duration: 4 }));
-    assert.deepEqual(parseProject(dir).clips, []);
-  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  assert.match(shotPrompt(ref, 2, { frameUrl: url }), /- Check before you reply: `curl -s -o \.analysis\/reference\/check-02\.jpg "http:\/\/127\.0\.0\.1:8787\/api\/projects\/prj_1\/frame\?entry=shots\/s02\.html&t=1\.75&w=960"` saves a picture of your shot at 1\.75 s \(any `t` works\)\. Open it with Read next to `\.analysis\/reference\/shot-02-2\.jpg`, and do the same for the last frame\. Correct what is clearly off/);
+  assert.match(shotPrompt(ref, 3, { frameUrl: url, kind: 'codex' }), /saves a picture of your shot at 1\.5 s \(any `t` works\)\. Look at it next to `\.analysis\/reference\/shot-03-2\.jpg`, and do the same for one more moment and for 0 s\./);
+  // The last check: the film as a whole, the joins, the look.
+  const end = finishPrompt(ref, { empty: [2] });
+  assert.match(end, /^Remake: all 3 shots are built\. Check the film as a whole\.\n/); assert.match(end, /Each is a file of its own \(`shots\/s01\.html` to `shots\/s03\.html`\), built by an agent that saw only its own shot\./);
+  assert.match(end, /1\. Look at `\.analysis\/reference\/sheet\.jpg` \(open it with Read\)/); assert.match(end, /2\. Nothing is on the stage of shot 2 \(`shots\/s02\.html`\)\. Build it now, from its frames in REFERENCE\.md\./);
+  assert.match(end, /3\. Shot 3 starts without a cut \(at second 6 of the film\), and the shot before was built by someone else\. Nothing may jump there\. Read how the shot before ends and how this one starts\. Where something jumps, correct the start of the later shot/);
+  assert.match(end, /4\. The look is one film/); assert.match(end, /5\. Leave index\.html as it is: the shots sit at the times REFERENCE\.md gives, and the stage's data-duration stays 9\./);
+  assert.doesNotMatch(end, /curl/); assert.match(end, /after a line that says exactly `Details:` list what could not be rebuilt/);
+  assert.match(finishPrompt(ref, { empty: [1, 2, 3] }), /2\. Nothing is on the stage of shots 1, 2 and 3 \(`shots\/s01\.html`, `shots\/s02\.html` and `shots\/s03\.html`\)\. Build them now, from their frames/);
+  // With a picture of the remake laid out like the reference's sheet, the two are set side by side.
+  const seen = finishPrompt(ref, { frameUrl: url, sheet: '.analysis/reference/remake-sheet.jpg', kind: 'codex' });
+  assert.match(seen, /1\. Compare `\.analysis\/reference\/remake-sheet\.jpg` \(the remake\) with `\.analysis\/reference\/sheet\.jpg` \(the reference\), both attached\. Each shows one frame of every shot at the same moment, in order, 2 in a row\./);
+  assert.match(seen, /2\. Shot 3 starts without a cut[^\n]* Take a picture of the film one frame before each of those moments \(0\.033 s earlier\) and one at the moment itself, and compare the two: no more may change between them than in any other frame of that motion\./);
+  assert.match(seen, /\nA picture of the film at a second: `curl -s -o \.analysis\/reference\/check\.jpg "http:\/\/127\.0\.0\.1:8787\/api\/projects\/prj_1\/frame\?t=<second in the film>&w=960"`\. Of one shot alone: add `entry=shots\/sNN\.html&` before `t=`/);
+  // A film of one shot has nobody working beside anybody.
+  const solo = { ...ref, duration: 2.5, shots: ref.shots.slice(0, 1) };
+  assert.match(lookPrompt(solo), /Its one shot is a file of its own \(`shots\/s01\.html`\), built in the next step\./);
+  assert.match(shotPrompt(solo, 1), /Every shot is a composition file of its own\. Yours is `shots\/s01\.html`: change that file and nothing else\.\n/); assert.match(shotPrompt(solo, 1), /- It starts the film\.\n- It ends the film\./);
+  assert.match(finishPrompt(solo), /Each is a file of its own \(`shots\/s01\.html`\)\. Make them one film/);
 });
 
-test('a remake from start to end: the project, one run of the agent per shot, a limit, a stop and a restart in between, and nothing built twice', { skip: hasFfmpegTest(), timeout: 180000 }, async () => {
+test('a remake from start to end: the look, the shots side by side, the last check; a limit, a stop and a restart in between, and nothing built twice', { skip: hasFfmpegTest(), timeout: 180000 }, async () => {
   const { spawn } = await import('node:child_process');
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-home-')); const store = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-codex-')); const port = 18000 + Math.floor(Math.random() * 2000);
   const BASE = `http://127.0.0.1:${port}`; let server = null;
   const start = async () => {
-    server = spawn(process.execPath, [path.join(here, '..', 'server.mjs')], { env: { ...process.env, VIDEDITOR_HOME: home, VIDEDITOR_PORT: String(port), VIDEDITOR_NO_DEMO: '1', VIDEDITOR_AGENT: '', VIDEDITOR_CODEX_BIN: fakeCodex, VIDEDITOR_CLAUDE_BIN: path.join(home, 'no-claude'), FAKE_CODEX_DIR: store, FAKE_CODEX_LIMIT_SHOT: '2', FAKE_CODEX_SLOW_SHOT: '3,4' }, stdio: 'ignore' });
+    // Two agents at a time: shot 2 runs into the usage limit once; shots 3, 4 and 5 hang the first time they are asked for.
+    server = spawn(process.execPath, [path.join(here, '..', 'server.mjs')], { env: { ...process.env, VIDEDITOR_HOME: home, VIDEDITOR_PORT: String(port), VIDEDITOR_NO_DEMO: '1', VIDEDITOR_AGENT: '', VIDEDITOR_CODEX_BIN: fakeCodex, VIDEDITOR_CLAUDE_BIN: path.join(home, 'no-claude'), VIDEDITOR_REMAKE_AGENTS: '2', FAKE_CODEX_DIR: store, FAKE_CODEX_LIMIT_SHOT: '2', FAKE_CODEX_SLOW_SHOT: '3,4,5', FAKE_CODEX_SHOT_MS: '150' }, stdio: 'ignore' });
     for (let i = 0; i < 100; i++) { try { await fetch(BASE + '/api/build'); return; } catch { await new Promise((r) => setTimeout(r, 100)); } }
   };
   const stop = async () => { server.kill('SIGKILL'); await new Promise((r) => server.on('close', r)); };
@@ -1476,7 +1539,7 @@ test('a remake from start to end: the project, one run of the agent per shot, a 
   const uploadsLeft = () => fs.readdirSync(path.join(home, 'data')).filter((f) => /^(upload|reference)-/.test(f));
   try {
     await start();
-    // A .mov (the browser does not play it as it is), and its last card is a long take: two shots, the second without a cut.
+    // A .mov (the browser does not play it as it is), and its last card is a long take: two shots that join without a cut.
     const file = path.join(home, 'launch film.mov'); makeReference(file, { cards: [['0x101020', 1.5], ['0xffd400', 1.5], ['0x2060ff', 1.5], ['0xf0f0f0', 9]] });
     const sound = path.join(home, 'only sound.m4a'); assert.equal(spawnSync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=2', '-c:a', 'aac', sound]).status, 0);
     // Nothing is made before the person has said the video is theirs to remake, or from a file with no picture.
@@ -1487,59 +1550,94 @@ test('a remake from start to end: the project, one run of the agent per shot, a 
     const made = await upload(file, 'launch film.mov', { 'x-rights': '1', 'x-notes': encodeURIComponent('Our product is Acme') }); assert.equal(made.status, 201, JSON.stringify(made.body));
     const prj = made.body; const id = prj.id; const inProject = (f) => path.join(prj.dir, f);
     assert.equal(prj.name, 'launch film'); assert.deepEqual(uploadsLeft(), []);
-    assert.deepEqual({ ...prj.remake, versionId: null, createdAt: null }, { reference: 'assets/reference.mov', name: 'launch_film.mov', shots: 5, done: 0, state: 'ready', why: null, versionId: null, notes: 'Our product is Acme', createdAt: null });
+    assert.deepEqual({ ...prj.remake, versionId: null, createdAt: null }, { reference: 'assets/reference.mov', name: 'launch_film.mov', shots: 5, look: false, built: [], building: [], checked: false, done: 0, state: 'ready', why: null, versionId: null, notes: 'Our product is Acme', createdAt: null });
     // The reference is the first thing in Review, before v1, as a file the browser plays.
     assert.deepEqual(prj.versions.map((v) => [v.number, v.label, v.source, v.playable, path.extname(v.fileName), v.id === prj.remake.versionId]), [[0, 'Reference', 'reference', true, '.mp4', true]]); assert.equal(prj.nextVersion, 1);
-    const comp = parseProject(prj.dir);
-    assert.equal(comp.width, 320); assert.equal(comp.height, 180); assert.equal(comp.duration, 13.5); assert.equal(comp.fps, 30);
-    assert.deepEqual(comp.clips.map((c) => [c.id, c.start, c.duration, c.src]), [['ref-sound', 0, 13.5, 'assets/reference-sound.m4a']]);
-    for (const f of ['assets/reference.mov', 'assets/reference-sound.m4a', 'REFERENCE.md', '.analysis/reference/shots.json', '.analysis/reference/shot-01-1.jpg', '.analysis/reference/sheet.jpg']) assert.ok(fs.existsSync(inProject(f)), f);
+    // The film plays one file per shot, in the shots' places; nothing is drawn yet.
+    const film = () => parseProject(prj.dir); const top = () => film().clips.filter((c) => c.depth === 0).map((c) => [c.id, c.start, c.duration, c.src]);
+    const filmAsMade = [['ref-sound', 0, 13.5, 'assets/reference-sound.m4a'], ['s01', 0, 1.5, 'shots/s01.html'], ['s02', 1.5, 1.5, 'shots/s02.html'], ['s03', 3, 1.5, 'shots/s03.html'], ['s04', 4.5, 4.5, 'shots/s04.html'], ['s05', 9, 4.5, 'shots/s05.html']];
+    assert.equal(film().width, 320); assert.equal(film().height, 180); assert.equal(film().duration, 13.5); assert.equal(film().fps, 30); assert.deepEqual(top(), filmAsMade);
+    for (const f of ['assets/reference.mov', 'assets/reference-sound.m4a', 'REFERENCE.md', 'shots/look.css', 'shots/s05.html', '.analysis/reference/shots.json', '.analysis/reference/shot-01-1.jpg', '.analysis/reference/sheet.jpg']) assert.ok(fs.existsSync(inProject(f)), f);
     assert.match(fs.readFileSync(inProject('BRIEF.md'), 'utf8'), /A remake of the video launch_film\.mov.*\n\nWhat should be different from the reference: Our product is Acme/s);
-    await api('PATCH', `/api/projects/${id}`, { autoRender: false }); // this test is about the shots
+    await api('PATCH', `/api/projects/${id}`, { autoRender: false }); // this test is about the building
     const chat = async () => (await api('GET', `/api/projects/${id}/chat`)).body;
     const until = async (test, what) => { for (let i = 0; i < 400; i++) { const c = await chat(); if (test(c)) return c; await new Promise((r) => setTimeout(r, 50)); } throw new Error(`waited in vain for ${what}: ${JSON.stringify((await chat()).remake)}`); };
     const go = async () => { const r = await api('POST', `/api/projects/${id}/remake`, { action: 'start' }); assert.equal(r.status, 202, JSON.stringify(r.body)); assert.equal(r.body.remake.state, 'running'); };
-    const shotIds = () => parseProject(prj.dir).clips.map((c) => c.id).filter((x) => /^s\d\d-/.test(x));
+    const inShot = (n) => (parseProject(prj.dir, `shots/s0${n}.html`)?.clips || []).map((c) => c.id);
 
-    // 1. Shot 1 is built; at shot 2 the agent's usage limit is reached: the remake stops there and says why.
+    // 1. The look, then shots 1 and 2 side by side. Shot 2 runs into the agent's usage limit: shot 1 is left to end,
+    //    no further shot is started, and the remake stops and says why.
     await go();
     let st = await until((c) => c.remake.state === 'stopped' && !c.running, 'the limit');
-    assert.equal(st.remake.done, 1); assert.match(st.remake.why, /^You’ve hit your usage limit\./); assert.equal(st.queued, 0); assert.deepEqual(shotIds(), ['s01-card']);
-    // 2. Continue: shot 2 is built, shot 3 is under way when the person presses Stop.
+    assert.equal(st.remake.look, true); assert.deepEqual(st.remake.built, [1]); assert.deepEqual(st.remake.building, []); assert.equal(st.remake.done, 2); assert.match(st.remake.why, /^You’ve hit your usage limit\./); assert.equal(st.queued, 0);
+    assert.match(fs.readFileSync(inProject('shots/look.css'), 'utf8'), /--ref-bg: #123/); assert.deepEqual([1, 2, 3].map(inShot), [['card'], [], []]);
+    // 2. Continue: the look is not asked for again. Shots 2 and 3 start, then 4: two agents at a time. 3 and 4 are
+    //    under way, side by side, when the person presses Stop.
     await go();
-    st = await until((c) => c.running && c.remake.done === 2 && shotIds().includes('s03-half'), 'shot 3 to be under way');
-    assert.equal(st.queued, 0, 'a run is going: nothing waits');
+    st = await until((c) => c.running && c.remake.building.join() === '3,4' && inShot(3).join() === 'half' && inShot(4).join() === 'half', 'shots 3 and 4 to be under way');
+    assert.deepEqual(st.remake.built, [1, 2]); assert.equal(st.queued, 0, 'a job is going: nothing waits');
+    const waiting = await api('POST', `/api/projects/${id}/agent`, { message: 'hello' }); assert.equal(waiting.status, 202); assert.ok(waiting.body.queued, 'while the shots are built, a message waits: the agents have the files');
     const stopped = await api('POST', `/api/projects/${id}/remake`, { action: 'stop' }); assert.equal(stopped.body.remake.state, 'stopped');
-    st = await until((c) => !c.running, 'the stop'); assert.equal(st.remake.state, 'stopped'); assert.equal(st.remake.why, 'Stopped by you.'); assert.equal(st.remake.done, 2);
-    // 3. Continue: shot 3 is finished, not added again; shot 4 is under way when ChopChop is closed.
+    st = await until((c) => !c.running && c.chat.at(-1)?.role === 'agent' && /^ok /.test(c.chat.at(-1).text), 'the stop, and then the message that waited');
+    assert.equal(st.remake.state, 'stopped'); assert.equal(st.remake.why, 'Stopped by you.'); assert.deepEqual(st.remake.built, [1, 2]); assert.deepEqual(st.remake.building, []);
+    // 3. Continue: shots 3 and 4 are finished, not built a second time; shot 5 is under way when ChopChop is closed.
     await go();
-    await until((c) => c.running && c.remake.done === 3 && shotIds().includes('s04-half'), 'shot 4 to be under way');
+    await until((c) => c.running && c.remake.built.join() === '1,2,3,4' && inShot(5).join() === 'half', 'shot 5 to be under way');
     await stop(); await start();
-    st = await chat(); assert.equal(st.remake.state, 'stopped'); assert.equal(st.remake.why, 'ChopChop was closed while it was building.'); assert.equal(st.remake.done, 3); assert.equal(st.running, null);
-    // 4. Continue: shot 4, shot 5 (the long take goes on: the clip of shot 4 is lengthened), then one look over the whole film.
+    st = await chat(); assert.equal(st.remake.state, 'stopped'); assert.equal(st.remake.why, 'ChopChop was closed while it was building.'); assert.deepEqual(st.remake.built, [1, 2, 3, 4]); assert.deepEqual(st.remake.building, []); assert.equal(st.running, null);
+    // 4. Continue: shot 5, then one check of the whole film. Then it is built.
     await go();
     st = await until((c) => c.remake.state === 'done' && !c.running, 'the end');
-    assert.equal(st.remake.done, 6, 'five shots and the last look'); assert.equal(st.remake.why, null); assert.equal(st.queued, 0);
-    assert.deepEqual(shotIds(), ['s01-card', 's02-card', 's03-card', 's04-card'], 'every shot once, and the long take is one clip');
-    const built = parseProject(prj.dir);
-    assert.deepEqual(built.clips.filter((c) => /^s\d\d-/.test(c.id)).map((c) => [c.start, c.duration]), [[0, 1.5], [1.5, 1.5], [3, 1.5], [4.5, 9]]); assert.equal(built.duration, 13.5); assert.ok(built.clips.some((c) => c.id === 'ref-sound'));
-    // What the agent was given: each shot in a conversation of its own, with its frames; a shot cut short is named as such.
-    const asked = calls();
-    assert.deepEqual(asked.map((c) => c.message.split('\n')[0] + (/are in the file already/.test(c.message) ? ' (again)' : '')), ['Remake: build shot 1 of 5.', 'Remake: build shot 2 of 5.', 'Remake: build shot 2 of 5.', 'Remake: build shot 3 of 5.', 'Remake: build shot 3 of 5. (again)', 'Remake: build shot 4 of 5.', 'Remake: build shot 4 of 5. (again)', 'Remake: build shot 5 of 5.', 'Remake: all 5 shots are built. Check the film as a whole.']);
-    assert.match(asked.at(-2).message, /It starts without a cut: the scene of shot 4 goes on\. .* so that they end at 13\.5,/);
-    assert.match(asked.at(-1).message, /\n2\. Every shot has something on screen\./, 'a shot that lengthened the clip before it is not taken for a missing one');
-    // With a renderer on this computer the agent is told how to see its shot: a picture of this project's composition.
-    assert.equal(new RegExp(`Check once before you reply: \`curl -s -o \\.analysis/reference/check-01\\.jpg "http://127\\.0\\.0\\.1:${port}/api/projects/${id}/frame\\?t=`).test(asked[0].message), !!loadPlaywright());
-    assert.ok(asked.every((c) => c.resume === null)); assert.deepEqual(asked[0].images, ['.analysis/reference/shot-01-1.jpg', '.analysis/reference/shot-01-2.jpg', '.analysis/reference/shot-01-3.jpg']); assert.deepEqual(asked.at(-1).images, ['.analysis/reference/sheet.jpg']);
-    assert.match(asked[0].message, /Our product is Acme/); assert.match(asked[0].config.developer_instructions, /## Remaking a reference video\n/); assert.match(asked[0].config.developer_instructions, /## Reference video\nThis project remakes a reference video in 5 shots\./);
-    // The chat shows each step with the frames of its shot; an ordinary message afterwards is an ordinary message.
-    const steps = st.chat.filter((m) => m.role === 'user');
-    assert.equal(steps[0].text, '🎬 Remake: shot 1 of 5 (0:00.00 to 0:01.50)'); assert.equal(steps[0].author, 'ChopChop'); assert.deepEqual(steps[0].images, asked[0].images); assert.equal(steps.at(-1).text, '🎬 Remake: all 5 shots are built. Checking the whole film');
+    assert.equal(st.remake.done, 7, 'the look, five shots and the last check'); assert.equal(st.remake.checked, true); assert.equal(st.remake.why, null); assert.equal(st.queued, 0);
+    assert.deepEqual([1, 2, 3, 4, 5].map(inShot), [['card'], ['card'], ['card'], ['card'], ['card']], 'every shot once, each in its own file');
+    assert.deepEqual(top(), filmAsMade, 'the film itself was not touched');
+    assert.deepEqual(film().clips.filter((c) => c.depth === 1).map((c) => [c.parent, c.id, c.start, c.duration]), [['s01', 'card', 0, 1.5], ['s02', 'card', 1.5, 1.5], ['s03', 'card', 3, 1.5], ['s04', 'card', 4.5, 4.5], ['s05', 'card', 9, 4.5]]);
+    // What the agents were given: every step in a conversation of its own; a shot that was cut short is named as such.
+    const asked = calls().filter((c) => /^Remake: /.test(c.message)); const first = (c) => c.message.split('\n')[0] + (/has clips in it already/.test(c.message) ? ' (again)' : '');
+    assert.equal(first(asked[0]), 'Remake: set the look of the film.'); assert.equal(first(asked.at(-1)), 'Remake: all 5 shots are built. Check the film as a whole.');
+    assert.deepEqual(asked.slice(1, -1).map(first).sort(), ['Remake: build shot 1 of 5.', 'Remake: build shot 2 of 5.', 'Remake: build shot 2 of 5.', 'Remake: build shot 3 of 5.', 'Remake: build shot 3 of 5. (again)', 'Remake: build shot 4 of 5.', 'Remake: build shot 4 of 5. (again)', 'Remake: build shot 5 of 5.', 'Remake: build shot 5 of 5. (again)']);
+    assert.ok(asked.every((c) => c.resume === null)); assert.deepEqual(asked[0].images, ['.analysis/reference/sheet.jpg']);
+    const shot = (n) => asked.find((c) => c.message.startsWith(`Remake: build shot ${n} of 5.`));
+    assert.deepEqual(shot(1).images, ['.analysis/reference/shot-01-1.jpg', '.analysis/reference/shot-01-2.jpg', '.analysis/reference/shot-01-3.jpg']);
+    assert.match(shot(1).message, /other agents are building the other shots right now\. Yours is `shots\/s01\.html`/); assert.match(shot(1).message, /Our product is Acme/);
+    // The long take: shots 4 and 5 join without a cut, and both are handed the frame of that moment.
+    assert.equal(shot(4).images.at(-1), '.analysis/reference/shot-05-1.jpg'); assert.equal(shot(5).images[0], '.analysis/reference/shot-05-1.jpg');
+    assert.match(shot(4).message, /- It ends without a cut: at 4\.5 s shot 5 takes over with the picture in `\.analysis\/reference\/shot-05-1\.jpg`/); assert.match(shot(5).message, /- It starts without a cut: the picture of shot 4 goes on\./);
+    assert.match(asked[0].config.developer_instructions, /## Remaking a reference video\n/); assert.match(asked[0].config.developer_instructions, /## Reference video\nThis project remakes a reference video in 5 shots\.[^\n]* shot 3 is shots\/s03\.html, played in index\.html by the clip #s03\./);
+    // With a renderer on this computer an agent is told how to see its own shot, and the last check gets a picture of
+    // the remake laid out like the reference's sheet.
+    const sees = !!loadPlaywright();
+    assert.equal(new RegExp(`Check before you reply: \`curl -s -o \\.analysis/reference/check-01\\.jpg "http://127\\.0\\.0\\.1:${port}/api/projects/${id}/frame\\?entry=shots/s01\\.html&t=`).test(shot(1).message), sees);
+    assert.deepEqual(asked.at(-1).images, sees ? ['.analysis/reference/sheet.jpg', '.analysis/reference/remake-sheet.jpg'] : ['.analysis/reference/sheet.jpg']);
+    assert.equal(/1\. Compare `\.analysis\/reference\/remake-sheet\.jpg` \(the remake\) with/.test(asked.at(-1).message), sees); assert.equal(fs.existsSync(inProject('.analysis/reference/remake-sheet.jpg')), sees);
+    assert.match(asked.at(-1).message, /Shot 5 starts without a cut \(at second 9 of the film\)/); assert.doesNotMatch(asked.at(-1).message, /Nothing is on the stage/);
+    if (sees) {
+      // A picture of one shot alone, and of the film; a file outside the project is not a composition of it.
+      const one = await fetch(`${BASE}/api/projects/${id}/frame?entry=shots/s02.html&t=0.5&w=320`); assert.equal(one.status, 200); assert.equal(one.headers.get('content-type'), 'image/jpeg'); assert.ok((await one.arrayBuffer()).byteLength > 500);
+      assert.equal((await fetch(`${BASE}/api/projects/${id}/frame?t=2`)).status, 200);
+      for (const bad of ['shots/none.html', '../../etc/passwd', 'REFERENCE.md']) assert.equal((await fetch(`${BASE}/api/projects/${id}/frame?entry=${encodeURIComponent(bad)}&t=0`)).status, 404, bad);
+    }
+    // The chat: the look, then every shot as a line with its frames and the answer right under it, then the check.
+    const steps = st.chat.filter((m) => m.role === 'user' && m.author === 'ChopChop');
+    assert.equal(steps[0].text, '🎬 Remake: the look of the film'); assert.deepEqual(steps[0].images, ['.analysis/reference/sheet.jpg']); assert.equal(steps.at(-1).text, '🎬 Remake: all 5 shots are built. Checking the whole film');
+    const line = st.chat.findIndex((m) => m.text === '🎬 Remake: shot 1 of 5 (0:00.00 to 0:01.50)'); assert.ok(line > 0); assert.deepEqual(st.chat[line].images, shot(1).images); assert.equal(st.chat[line].remake, 1);
+    assert.equal(st.chat[line + 1].role, 'agent'); assert.equal(st.chat[line + 1].text, 'Shot 1: a plain card in shots/s01.html.');
+    assert.equal(st.chat.filter((m) => /^🎬 Remake: shot 2 of 5/.test(m.text)).length, 2, 'the try that ran into the limit is in the chat too'); assert.match(st.chat[st.chat.findIndex((m) => /^🎬 Remake: shot 2 of 5/.test(m.text)) + 1].error, /usage limit/);
     assert.equal(st.chat.at(-1).text, 'nothing to correct\nDetails:\n- every shot is a plain card: the stand-in does not look at the frames');
-    assert.equal(st.chat.filter((m) => m.system).length, 0, 'no render between the shots');
+    assert.equal(st.chat.filter((m) => m.system).length, 0, 'no render while it was building');
+    // History: the file of a shot as the agent left it can be brought back.
+    assert.ok(fs.readdirSync(inProject('.history')).some((f) => /__shots~s01\.html__agent__shot 1\.html$/.test(f)), fs.readdirSync(inProject('.history')).join(' '));
     const again = await api('POST', `/api/projects/${id}/remake`, { action: 'start' }); assert.equal(again.status, 400); assert.match(again.body.error, /This remake is built/);
-    const said = await api('POST', `/api/projects/${id}/agent`, { message: 'hello' }); assert.equal(said.status, 202);
-    st = await until((c) => !c.running && c.chat.at(-1)?.role === 'agent' && /^ok /.test(c.chat.at(-1).text), 'the reply'); assert.equal(calls().at(-1).message.split('\n').at(-1), 'hello'); assert.equal(st.remake.state, 'done');
+    // Afterwards an ordinary message is an ordinary message, and a change to the file of a shot counts as a change
+    // to the film: it is rendered.
+    await api('PATCH', `/api/projects/${id}`, { autoRender: true });
+    const versions = async () => (await api('GET', `/api/projects/${id}`)).body.versions.map((v) => v.label);
+    assert.deepEqual(await versions(), ['Reference']);
+    const said = await api('POST', `/api/projects/${id}/agent`, { message: 'a small change [touch shots/s02.html]' }); assert.equal(said.status, 202);
+    st = await until((c) => !c.running && c.chat.some((m) => m.role === 'agent' && m.text === 'touched shots/s02.html'), 'the reply'); assert.equal(calls().at(-1).message.split('\n').at(-1), 'a small change [touch shots/s02.html]'); assert.equal(st.remake.state, 'done');
+    assert.match(fs.readFileSync(inProject('shots/s02.html'), 'utf8'), /<!-- touched -->/);
+    if (sees) { for (let i = 0; i < 600 && (await versions()).length < 2; i++) await new Promise((r) => setTimeout(r, 100)); assert.deepEqual(await versions(), ['Reference', 'v1']); }
+    assert.ok(fs.readdirSync(inProject('.history')).some((f) => /__shots~s02\.html__agent__/.test(f) && !/shot 2\.html$/.test(f)), 'and it is in the history of that file');
     // A project that is not a remake has nothing to start.
     const plain = (await api('POST', '/api/projects', { create: true, name: 'Plain' })).body;
     const none = await api('POST', `/api/projects/${plain.id}/remake`, { action: 'start' }); assert.equal(none.status, 400); assert.match(none.body.error, /does not remake a reference video/);

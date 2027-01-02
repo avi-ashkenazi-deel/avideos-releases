@@ -283,7 +283,7 @@ async function cleanup() {
   // its own server (own folder, own port) with tests/fake-codex.mjs in Codex's place: no install and no account needed.
   { const fs = require('fs'), os = require('os'), path = require('path'); const { spawn } = require('child_process');
     const home = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-e2e-chatgpt-')); const port = 18900 + Math.floor(Math.random() * 900); const G = `http://localhost:${port}`;
-    const server = spawn(process.execPath, [path.resolve(__dirname, '..', 'server.mjs')], { env: { ...process.env, VIDEDITOR_HOME: home, VIDEDITOR_PORT: String(port), VIDEDITOR_NO_DEMO: '1', VIDEDITOR_AGENT: '', VIDEDITOR_CODEX_BIN: path.resolve(__dirname, 'fake-codex.mjs'), VIDEDITOR_CLAUDE_BIN: path.join(home, 'no-claude'), FAKE_CODEX_DIR: path.join(home, 'codex'), FAKE_CODEX_LIMIT_SHOT: '2' /* the remake below: the usage limit, once, at its second shot */ }, stdio: 'ignore' });
+    const server = spawn(process.execPath, [path.resolve(__dirname, '..', 'server.mjs')], { env: { ...process.env, VIDEDITOR_HOME: home, VIDEDITOR_PORT: String(port), VIDEDITOR_NO_DEMO: '1', VIDEDITOR_AGENT: '', VIDEDITOR_CODEX_BIN: path.resolve(__dirname, 'fake-codex.mjs'), VIDEDITOR_CLAUDE_BIN: path.join(home, 'no-claude'), FAKE_CODEX_DIR: path.join(home, 'codex'), FAKE_CODEX_LIMIT_SHOT: '2', FAKE_CODEX_SHOT_MS: '900' /* the remake below: the usage limit, once, at its second shot; a shot takes a moment, so that the shots are seen being built side by side */ }, stdio: 'ignore' });
     try {
       for (let i = 0; i < 100; i++) { try { await fetch(G + '/api/build'); break; } catch { await new Promise((r) => setTimeout(r, 100)); } }
       const gp = await (await fetch(G + '/api/projects', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ create: true, name: 'E2E ChatGPT', width: 640, height: 360, fps: 30 }) })).json();
@@ -316,8 +316,9 @@ async function cleanup() {
       assert.deepEqual(gerrors, [], 'no page errors');
       console.log('chatgpt ok: picked without a setting, edited the composition, kept the conversation, and said how to sign in');
 
-      // Remake a video: New video → Remake a video. The agent (the stand-in) builds it shot by shot; its usage limit
-      // is reached at the second shot, Continue goes on from there, and the reference is in Review next to v1.
+      // Remake a video: New video → Remake a video. The agent (the stand-in) sets the look, then the shots are built
+      // side by side, each in a file of its own. The usage limit is reached at the second shot: the others are left
+      // to end, Continue builds what is missing, and the reference is in Review next to v1.
       if ((await (await fetch(G + '/api/capabilities')).json()).ffmpeg) {
         const { spawnSync } = require('child_process'); const ref = path.join(home, 'E2E film.mp4');
         const cards = ['0x101020', '0xffd400', '0x2060ff'];
@@ -335,18 +336,29 @@ async function cleanup() {
         await rpage.click('.modal .actions .btn.primary');
         await rpage.waitForURL(/#\/studio\//, { timeout: 60000 });
         const bar = (re) => rpage.waitForFunction((src) => new RegExp(src).test(document.querySelector('.remakebar:not(.hidden)')?.innerText || ''), re.source, { timeout: 30000 });
-        await bar(/Remake paused: 1 of 3 shots built[\s\S]*Continue[\s\S]*usage limit/);
-        assert.deepEqual(await rpage.$$eval('.chat .msg.user .card', (els) => els.map((e) => [e.textContent, e.querySelectorAll('.pics img').length])), [['🎬 Remake: shot 1 of 3 (0:00.00 to 0:01.50)', 3], ['🎬 Remake: shot 2 of 3 (0:01.50 to 0:03.00)', 3]], 'each step shows the frames of its shot');
+        await bar(/Remake: building shots 1 and 3 · 0 of 3 built[\s\S]*Stop/); // shot 2 has run into the limit; the two others go on
+        await bar(/Remake paused: 2 of 3 shots built[\s\S]*Continue[\s\S]*usage limit/);
+        const steps = () => rpage.$$eval('.chat .msg.user .card', (els) => els.map((e) => [e.textContent, e.querySelectorAll('.pics img').length]));
+        assert.deepEqual((await steps())[0], ['🎬 Remake: the look of the film', 1], 'first the look, from one frame of each shot');
+        assert.deepEqual((await steps()).slice(1).sort(), [['🎬 Remake: shot 1 of 3 (0:00.00 to 0:01.50)', 3], ['🎬 Remake: shot 2 of 3 (0:01.50 to 0:03.00)', 3], ['🎬 Remake: shot 3 of 3 (0:03.00 to 0:04.50)', 3]], 'each shot shows its frames, in the order they ended');
+        // What is built is on the stage already: the shots play inside the film, each from its own file.
+        const inShots = () => rpage.evaluate(() => [...document.querySelector('iframe.stage-frame').contentDocument.querySelectorAll('#stage > .shot iframe')].map((f) => f.contentDocument?.querySelector('#stage > [data-start]')?.textContent || ''));
+        const shown = async (want) => { await rpage.waitForFunction((w) => [...(document.querySelector('iframe.stage-frame')?.contentDocument?.querySelectorAll('#stage > .shot iframe') || [])].map((f) => f.contentDocument?.querySelector('#stage > [data-start]')?.textContent || '').join('|') === w, want.join('|'), { timeout: 15000 }).catch(() => {}); assert.deepEqual(await inShots(), want); };
+        await shown(['Shot 1', '', 'Shot 3']); // both, though they ended in the same moment
         await rpage.click('.remakebar .btn:has-text("Continue")');
-        await bar(/Remake built[\s\S]*Compare with the reference/); // built, and v1 is rendered
+        await bar(/Remake: building shot 2 · 2 of 3 built/);
+        await bar(/Remake built[\s\S]*Compare with the reference/); // built, checked, and v1 is rendered
+        assert.equal((await steps()).at(-1)[0], '🎬 Remake: all 3 shots are built. Checking the whole film');
         const rp = (await (await fetch(G + '/api/state')).json()).projects.find((p) => p.name === 'E2E film');
         assert.deepEqual(rp.versions.map((v) => v.label), ['Reference', 'v1']); assert.equal(rp.remake.state, 'done');
-        assert.deepEqual(await rpage.evaluate(() => { const d = document.querySelector('iframe.stage-frame').contentDocument; return [...d.querySelectorAll('#stage > [data-start]')].map((e) => e.id); }), ['ref-sound', 's01-card', 's02-card', 's03-card']);
+        assert.deepEqual(await rpage.evaluate(() => { const d = document.querySelector('iframe.stage-frame').contentDocument; return [...d.querySelectorAll('#stage > [data-start]')].map((e) => e.id); }), ['ref-sound', 's01', 's02', 's03']);
+        await shown(['Shot 1', 'Shot 2', 'Shot 3']);
+        assert.deepEqual(await rpage.$$eval('.studio .tl .tclip', (els) => els.map((e) => e.dataset.id).sort()), ['ref-sound', 's01', 's02', 's03'], 'on the timeline a shot is one clip');
         await rpage.click('.remakebar a.btn');
         await rpage.waitForFunction(() => /compare\?a=/.test(location.hash) && document.querySelectorAll('video').length === 2, null, { timeout: 15000 });
         assert.deepEqual(await rpage.$$eval('select.text', (els) => els.map((e) => e.selectedOptions[0]?.textContent)), ['Reference', 'v1']);
         assert.deepEqual(rerrors, [], 'no page errors'); await rpage.close();
-        console.log('remake ok: asked whose video it is, built it shot by shot, went on after the usage limit, and put the reference next to v1');
+        console.log('remake ok: asked whose video it is, set the look, built the shots side by side, went on after the usage limit, and put the reference next to v1');
       } else console.log('remake skipped (no ffmpeg)');
 
       // What a Studio asks the server by itself ends when the view is left, and when its project is no longer there.
