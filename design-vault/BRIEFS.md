@@ -21,6 +21,7 @@ Format: `- [ ] <collection>: <what to look for> (<rough count>)`
 - [x] film-covers: Polish, Czech, Cuban, German and Japanese poster masters, from Posteritati (2027-01-02)
 - [x] currency: current notes of the world, Swiss and Nordic series front and back, from BanknoteNews (2027-01-02)
 - [x] watch-faces: dial classics by model, from Monochrome and Fratello (2027-01-02)
+- [x] car-dashboards: 1929 to 1999, from Silodrome (2027-01-02)
 - [x] tv-interfaces: Kodi skins and teletext art (2027-01-02)
 - [x] logos: logotypes + historic trademarks — first pass, quality mixed (2026-08-09)
 - [x] posters: Swiss International Typographic Style — Müller-Brockmann, Kunsthalle Basel (2026-08-09)

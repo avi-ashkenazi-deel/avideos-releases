@@ -1,0 +1,1391 @@
+{
+  "collection": "car-dashboards",
+  "batch": "2027-01-02-classic-dashboards",
+  "source": "archives",
+  "items": [
+    {
+      "id": 1,
+      "file": "001-vector-m12.jpg",
+      "title": "Vector M12",
+      "year": 1996,
+      "tags": [
+        "dashboard",
+        "american",
+        "supercar"
+      ],
+      "page_url": "https://silodrome.com/vector-m12-car/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2027/01/Vector-M12-American-Supercar-11.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 2,
+      "file": "002-chevrolet-corvette-super-sport.jpg",
+      "title": "Chevrolet Corvette Super Sport",
+      "year": 1957,
+      "tags": [
+        "dashboard",
+        "american"
+      ],
+      "page_url": "https://silodrome.com/1957-chevrolet-corvette-super-sport/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2027/01/1957-Chevrolet-Corvette-Super-Sport-Show-Car-16.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 3,
+      "file": "003-kaiser-darrin.jpg",
+      "title": "Kaiser Darrin",
+      "year": 1954,
+      "tags": [
+        "dashboard",
+        "american"
+      ],
+      "page_url": "https://silodrome.com/kaiser-darrin-roadster-classic-car/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2027/01/Kaiser-Darrin-Roadster-5.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 4,
+      "file": "004-toyota-bj.jpg",
+      "title": "Toyota BJ",
+      "year": 1953,
+      "tags": [
+        "dashboard",
+        "japanese",
+        "off-road"
+      ],
+      "page_url": "https://silodrome.com/toyota-bjt20/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2027/01/Toyota-Jeep-BJ-Land-Cruiser-1.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 5,
+      "file": "005-lincoln-continental-mark-iv-cartier-edition.jpg",
+      "title": "Lincoln Continental Mark IV Cartier Edition",
+      "year": 1976,
+      "tags": [
+        "dashboard",
+        "american",
+        "fashion-edition"
+      ],
+      "page_url": "https://silodrome.com/lincoln-continental-mark-iv-cartier-edition/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2026/11/Lincoln-Continental-Mark-IV-Cartier-Edition-12.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 6,
+      "file": "006-bentley-s1-continental.jpg",
+      "title": "Bentley S1 Continental",
+      "year": 1958,
+      "tags": [
+        "dashboard",
+        "british",
+        "wood"
+      ],
+      "page_url": "https://silodrome.com/bentley-s1-continental/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2026/11/Bentley-S1-Continental-13.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 7,
+      "file": "007-ferrari-250-gt-lusso.jpg",
+      "title": "Ferrari 250 GT Lusso",
+      "year": 1963,
+      "tags": [
+        "dashboard",
+        "italian"
+      ],
+      "page_url": "https://silodrome.com/reggie-jackson-ferrari-250-gt-lusso/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2026/11/Ferrari-250-GT-Lusso-19.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 8,
+      "file": "008-cadillac-eldorado.jpg",
+      "title": "Cadillac Eldorado",
+      "year": 1958,
+      "tags": [
+        "dashboard",
+        "american",
+        "chrome"
+      ],
+      "page_url": "https://silodrome.com/cadillac-eldorado-brougham/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2026/11/Cadillac-Eldorado-Sleeper-15.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 9,
+      "file": "009-iso-grifo-ir-8.jpg",
+      "title": "Iso Grifo IR-8",
+      "year": 1973,
+      "tags": [
+        "dashboard",
+        "italian",
+        "wood"
+      ],
+      "page_url": "https://silodrome.com/iso-grifo-ir-8/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2026/11/Iso-Grifo-IR-8-16.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 10,
+      "file": "010-bmw-m635-csi-koenig-special.jpg",
+      "title": "BMW M635 CSi Koenig Special",
+      "year": 1984,
+      "tags": [
+        "dashboard",
+        "german"
+      ],
+      "page_url": "https://silodrome.com/bmw-m635-csi-koenig-special/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2026/11/BMW-M635-CSi-Koenig-Special-15.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 11,
+      "file": "011-aston-martin-lagonda-v8-coupe.jpg",
+      "title": "Aston Martin Lagonda V8 Coupe",
+      "year": 1989,
+      "tags": [
+        "dashboard",
+        "british",
+        "wedge"
+      ],
+      "page_url": "https://silodrome.com/aston-martin-lagonda-two-door-coupe/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2026/11/Aston-Martin-Lagonda-Two-Door-Conversion-12.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 12,
+      "file": "012-rolls-royce-silver-shadow-ii-speedometer.jpg",
+      "title": "Rolls-Royce Silver Shadow II speedometer",
+      "year": 1978,
+      "tags": [
+        "dashboard",
+        "british",
+        "gauges"
+      ],
+      "page_url": "https://silodrome.com/noel-gallagher-oasis-rolls-royce-silver-shadow/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2026/11/Noel-Gallagher-Oasis-Rolls-Royce-Silver-Shadow-II-12.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 13,
+      "file": "013-isuzu-bellett-1800-gt.jpg",
+      "title": "Isuzu Bellett 1800 GT",
+      "year": 1971,
+      "tags": [
+        "dashboard",
+        "japanese",
+        "wood"
+      ],
+      "page_url": "https://silodrome.com/isuzu-bellett-1800-gt/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2026/11/Isuzu-Bellett-1800-GT-7.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 14,
+      "file": "014-lamborghini-jarama-s.jpg",
+      "title": "Lamborghini Jarama S",
+      "year": 1974,
+      "tags": [
+        "dashboard",
+        "italian"
+      ],
+      "page_url": "https://silodrome.com/lamborghini-jarama-s-project-car/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2026/10/Lamborghini-Jarama-S-Project-Car-15.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 15,
+      "file": "015-porsche-914-6.jpg",
+      "title": "Porsche 914/6",
+      "year": 1970,
+      "tags": [
+        "dashboard",
+        "german"
+      ],
+      "page_url": "https://silodrome.com/ruf-modified-porsche-914-6/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2026/09/RUF-Modified-Porsche-914-6-6.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 16,
+      "file": "016-amc-amx-pierre-cardin.jpg",
+      "title": "AMC AMX Pierre Cardin",
+      "year": 1972,
+      "tags": [
+        "dashboard",
+        "american",
+        "gauges",
+        "fashion-edition"
+      ],
+      "page_url": "https://silodrome.com/amc-amx-pierre-cardin/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2026/09/AMC-AMX-Pierre-Cardin-5.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 17,
+      "file": "017-saab-sonett-iii.jpg",
+      "title": "Saab Sonett III",
+      "year": 1971,
+      "tags": [
+        "dashboard",
+        "swedish"
+      ],
+      "page_url": "https://silodrome.com/saab-sonett-iii/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2026/09/Saab-Sonett-III-12.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 18,
+      "file": "018-bristol-beaufighter.jpg",
+      "title": "Bristol Beaufighter",
+      "year": 1987,
+      "tags": [
+        "dashboard",
+        "british",
+        "wood"
+      ],
+      "page_url": "https://silodrome.com/bristol-beaufighter-classic-car/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2026/09/Bristol-Beaufighter-Car-13.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 19,
+      "file": "019-chevrolet-corvette-sportwagon.jpg",
+      "title": "Chevrolet Corvette Sportwagon",
+      "year": 1968,
+      "tags": [
+        "dashboard",
+        "american"
+      ],
+      "page_url": "https://silodrome.com/chevrolet-c3-corvette-sportwagon/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2026/09/Chevrolet-Corvette-Sportwagon-9.jpeg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 20,
+      "file": "020-rolls-royce-silver-cloud.jpg",
+      "title": "Rolls-Royce Silver Cloud",
+      "year": 1957,
+      "tags": [
+        "dashboard",
+        "british",
+        "wood"
+      ],
+      "page_url": "https://silodrome.com/coyote-v8-swapped-rolls-royce-silver-cloud/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2026/08/Rolls-Royce-Silver-Cloud-Sleeper-20.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 21,
+      "file": "021-mercedes-benz-o319-panorama-bus.jpg",
+      "title": "Mercedes-Benz O319 Panorama Bus",
+      "year": 1960,
+      "tags": [
+        "dashboard",
+        "german",
+        "bus"
+      ],
+      "page_url": "https://silodrome.com/ls3-swapped-mercedes-benz-o319-panorama-bus/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2026/07/Mercedes-Benz-O319-Panorama-Bus-LS3-V8-Swapped-Sleeper-6.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 22,
+      "file": "022-jensen-interceptor-iii-speedometer.jpg",
+      "title": "Jensen Interceptor III speedometer",
+      "year": 1972,
+      "tags": [
+        "dashboard",
+        "british",
+        "gauges"
+      ],
+      "page_url": "https://silodrome.com/jensen-interceptor-iii/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2026/07/Jensen-Interceptor-18.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 23,
+      "file": "023-morgan-plus-4-roadster.jpg",
+      "title": "Morgan Plus 4 Roadster",
+      "year": 1964,
+      "tags": [
+        "dashboard",
+        "british"
+      ],
+      "page_url": "https://silodrome.com/morgan-plus-4-roadster/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2026/07/Morgan-Plus-4-5.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 24,
+      "file": "024-aston-martin-db-mark-iii.jpg",
+      "title": "Aston Martin DB Mark III",
+      "year": 1957,
+      "tags": [
+        "dashboard",
+        "british"
+      ],
+      "page_url": "https://silodrome.com/aston-martin-db-mk-iii/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2026/07/Barn-Find-Aston-Martin-DB-MK-III-6.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 25,
+      "file": "025-mercedes-benz-230sl.jpg",
+      "title": "Mercedes-Benz 230SL",
+      "year": 1963,
+      "tags": [
+        "dashboard",
+        "german"
+      ],
+      "page_url": "https://silodrome.com/amg-v8-swapped-mercedes-benz-230sl/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2026/07/Kwiek-Classics-AMG-V8-Swapped-Mercedes-Benz-230SL-11.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 26,
+      "file": "026-isuzu-vehicross.jpg",
+      "title": "Isuzu VehiCROSS",
+      "year": 1999,
+      "tags": [
+        "dashboard",
+        "japanese",
+        "off-road"
+      ],
+      "page_url": "https://silodrome.com/isuzu-vehicross/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2026/05/Isuzu-VehiCROSS-3.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 27,
+      "file": "027-devin-d.jpg",
+      "title": "Devin D",
+      "year": 1960,
+      "tags": [
+        "dashboard",
+        "american"
+      ],
+      "page_url": "https://silodrome.com/devin-d-sports-car/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2026/05/Devin-D-Sports-Car-9.jpeg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 28,
+      "file": "028-sunbeam-tiger.jpg",
+      "title": "Sunbeam Tiger",
+      "year": 1965,
+      "tags": [
+        "dashboard",
+        "british",
+        "wood"
+      ],
+      "page_url": "https://silodrome.com/sunbeam-tiger-sports-car/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2026/05/Sunbeam-Tiger-Mk1-12.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 29,
+      "file": "029-bill-thomas-cheetah.jpg",
+      "title": "Bill Thomas Cheetah",
+      "year": 1966,
+      "tags": [
+        "dashboard",
+        "american",
+        "racing"
+      ],
+      "page_url": "https://silodrome.com/bill-thomas-cheetah-classic-car/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2026/04/Bill-Thomas-Cheetah-18.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 30,
+      "file": "030-ferrari-mondial-t-cabriolet.jpg",
+      "title": "Ferrari Mondial T Cabriolet",
+      "year": 1992,
+      "tags": [
+        "dashboard",
+        "italian"
+      ],
+      "page_url": "https://silodrome.com/ferrari-mondial-t/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2026/04/Ferrari-Mondial-T-Cabriolet-16.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 31,
+      "file": "031-datsun-620-4x4.jpg",
+      "title": "Datsun 620 4x4",
+      "year": 1975,
+      "tags": [
+        "dashboard",
+        "japanese",
+        "pickup"
+      ],
+      "page_url": "https://silodrome.com/datsun-620-pickup-truck/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2026/04/Datsun-620-Pickup-4x4-3.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 32,
+      "file": "032-rolls-royce-corniche-iv.jpg",
+      "title": "Rolls-Royce Corniche IV",
+      "year": 1994,
+      "tags": [
+        "dashboard",
+        "british",
+        "wood"
+      ],
+      "page_url": "https://silodrome.com/siegfried-roy-rolls-royce-corniche/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2026/03/Rolls-Royce-Corniche-14.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 33,
+      "file": "033-buick-riviera-gs.jpg",
+      "title": "Buick Riviera GS",
+      "year": 1965,
+      "tags": [
+        "dashboard",
+        "american"
+      ],
+      "page_url": "https://silodrome.com/1965-buick-riviera-gs/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2026/03/1965-Buick-Riviera-GS-4.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 34,
+      "file": "034-gilbern-invader-switchgear.jpg",
+      "title": "Gilbern Invader switchgear",
+      "year": 1972,
+      "tags": [
+        "dashboard",
+        "british",
+        "wood",
+        "switches"
+      ],
+      "page_url": "https://silodrome.com/gilbern-invader-car/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2026/03/Gilbern-Invader-9.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 35,
+      "file": "035-tvr-white-elephant-prototype.jpg",
+      "title": "TVR White Elephant prototype",
+      "year": 1988,
+      "tags": [
+        "dashboard",
+        "british",
+        "wood",
+        "concept"
+      ],
+      "page_url": "https://silodrome.com/the-1988-tvr-white-elephant-prototype-is-for-sale/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2026/02/TVR-White-Elephant-Prototype-18.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 36,
+      "file": "036-ford-thunderbird.jpg",
+      "title": "Ford Thunderbird",
+      "year": 1959,
+      "tags": [
+        "dashboard",
+        "american"
+      ],
+      "page_url": "https://silodrome.com/ford-thunderbird-sleeper/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2026/02/Cammer-V8-Swapped-Ford-Thunderbird-17.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 37,
+      "file": "037-lincoln-continental.jpg",
+      "title": "Lincoln Continental",
+      "year": 1977,
+      "tags": [
+        "dashboard",
+        "american"
+      ],
+      "page_url": "https://silodrome.com/lincoln-continental-coyote-v8/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2026/02/Lincoln-Continental-Sleeper-Coyote-V8-23.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 38,
+      "file": "038-packard-monte-carlo.jpg",
+      "title": "Packard Monte Carlo",
+      "year": 1949,
+      "tags": [
+        "dashboard",
+        "american"
+      ],
+      "page_url": "https://silodrome.com/1949-packard-monte-carlo/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2026/01/1949-Packard-Monte-Carlo-14.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 39,
+      "file": "039-land-rover-101-forward-control.jpg",
+      "title": "Land Rover 101 Forward Control",
+      "year": 1976,
+      "tags": [
+        "dashboard",
+        "british",
+        "off-road"
+      ],
+      "page_url": "https://silodrome.com/land-rover-101fc/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2026/01/Land-Rover-101-Forward-Control-16.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 40,
+      "file": "040-cadillac-pickup-conversion.jpg",
+      "title": "Cadillac pickup conversion",
+      "year": 1984,
+      "tags": [
+        "dashboard",
+        "american",
+        "pickup"
+      ],
+      "page_url": "https://silodrome.com/cadillac-pickup-conversion/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2026/01/Cadillac-Pickup-Conversion-10.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 41,
+      "file": "041-mercedes-benz-450-slc-koenig-special.jpg",
+      "title": "Mercedes-Benz 450 SLC Koenig Special",
+      "year": 1973,
+      "tags": [
+        "dashboard",
+        "german",
+        "red"
+      ],
+      "page_url": "https://silodrome.com/koenig-specials-mercedes-benz-450-slc/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2025/11/Mercedes-Benz-450-SLC-Koenig-Specials-2.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 42,
+      "file": "042-lotus-europa-big-valve.jpg",
+      "title": "Lotus Europa Big Valve",
+      "year": 1973,
+      "tags": [
+        "dashboard",
+        "british",
+        "wood"
+      ],
+      "page_url": "https://silodrome.com/lotus-europa-big-valve/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2025/10/Lotus-Europa-Big-Valve-18.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 43,
+      "file": "043-opel-gt-speedometer.jpg",
+      "title": "Opel GT speedometer",
+      "year": 1972,
+      "tags": [
+        "dashboard",
+        "german",
+        "gauges"
+      ],
+      "page_url": "https://silodrome.com/turbocharged-opel-gt/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2025/10/Opel-GT-Car-11.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 44,
+      "file": "044-jaguar-e-type.jpg",
+      "title": "Jaguar E-Type",
+      "year": 1963,
+      "tags": [
+        "dashboard",
+        "british"
+      ],
+      "page_url": "https://silodrome.com/rowan-atkinsons-1963-jaguar-e-type-is-for-sale/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2025/10/Rowan-Atkinson-Jaguar-E-Type-18.jpeg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 45,
+      "file": "045-delorean-dmc-12.jpg",
+      "title": "DeLorean DMC-12",
+      "year": 1981,
+      "tags": [
+        "dashboard",
+        "american",
+        "wedge"
+      ],
+      "page_url": "https://silodrome.com/turbocharged-delorean-dmc-12/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2025/09/DeLorean-DMC-12-Turbocharged-6.jpeg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 46,
+      "file": "046-toyota-pickup-deluxe.jpg",
+      "title": "Toyota Pickup Deluxe",
+      "year": 1982,
+      "tags": [
+        "dashboard",
+        "japanese",
+        "pickup"
+      ],
+      "page_url": "https://silodrome.com/toyota-pickup-deluxe-4x4/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2025/09/1982-Toyota-Pickup-4x4-9.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 47,
+      "file": "047-porsche-911-carrera.jpg",
+      "title": "Porsche 911 Carrera",
+      "year": 1999,
+      "tags": [
+        "dashboard",
+        "german"
+      ],
+      "page_url": "https://silodrome.com/magnus-walker-porsche-911-carrera/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2025/08/Magnus-Walker-1999-Porsche-911-Carrera-17.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 48,
+      "file": "048-volvo-amazon-123gt.jpg",
+      "title": "Volvo Amazon 123GT",
+      "year": 1968,
+      "tags": [
+        "dashboard",
+        "swedish"
+      ],
+      "page_url": "https://silodrome.com/volvo-amazon-123gt-car/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2025/08/Volvo-Amazon-123GT-4.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 49,
+      "file": "049-mercedes-benz-w123.jpg",
+      "title": "Mercedes-Benz W123",
+      "year": 1982,
+      "tags": [
+        "dashboard",
+        "german"
+      ],
+      "page_url": "https://silodrome.com/sleeper-station-wagon-a-300-bhp-1982-mercedes-benz-w123/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2025/07/Mercedes-Benz-W123-Sleeper-10.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 50,
+      "file": "050-alfa-romeo-75-instrument-cluster.jpg",
+      "title": "Alfa Romeo 75 instrument cluster",
+      "year": 1989,
+      "tags": [
+        "dashboard",
+        "italian",
+        "gauges"
+      ],
+      "page_url": "https://silodrome.com/jeremy-clarkson-1989-alfa-romeo-75-top-gear-challenge-car/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2025/08/Jeremy-Clarkson-Alfa-Romeo-75-Top-Gear-12.jpeg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 51,
+      "file": "051-toyota-crown-coupe.jpg",
+      "title": "Toyota Crown Coupe",
+      "year": 1971,
+      "tags": [
+        "dashboard",
+        "japanese"
+      ],
+      "page_url": "https://silodrome.com/toyota-crown-coupe/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2025/07/Toyota-Crown-Coupe-16.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 52,
+      "file": "052-bmw-1800-ti-pickup.jpg",
+      "title": "BMW 1800 TI pickup",
+      "year": 1965,
+      "tags": [
+        "dashboard",
+        "german",
+        "wood"
+      ],
+      "page_url": "https://silodrome.com/bmw-1800-ti-pickup/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2025/06/BMW-1800-TI-Neue-Klasse-Pickup-2.jpeg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 53,
+      "file": "053-subaru-xt-turbo.jpg",
+      "title": "Subaru XT Turbo",
+      "year": 1985,
+      "tags": [
+        "dashboard",
+        "japanese",
+        "wedge"
+      ],
+      "page_url": "https://silodrome.com/subaru-xt-turbo/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2025/05/Subaru-XT-Turbo-25.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 54,
+      "file": "054-packard-hot-rod-gauges.jpg",
+      "title": "Packard hot rod gauges",
+      "year": 1929,
+      "tags": [
+        "dashboard",
+        "american",
+        "gauges",
+        "wood"
+      ],
+      "page_url": "https://silodrome.com/straight-8-packard-hot-rod/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2025/05/Straight-8-Packard-Hot-Rod-18.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 55,
+      "file": "055-lincoln-zephyr.jpg",
+      "title": "Lincoln Zephyr",
+      "year": 1938,
+      "tags": [
+        "dashboard",
+        "american",
+        "art-deco"
+      ],
+      "page_url": "https://silodrome.com/lincoln-zephyr-12-coupe/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2025/04/Lincoln-Zephyr-V12-24.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 56,
+      "file": "056-quantum-iii-saab-powered.jpg",
+      "title": "Quantum III (Saab powered)",
+      "year": 1962,
+      "tags": [
+        "dashboard",
+        "american"
+      ],
+      "page_url": "https://silodrome.com/saab-quantum-iii-car/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2025/04/Saab-Quantum-III-6.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 57,
+      "file": "057-ferrari-330-gt-2-2.jpg",
+      "title": "Ferrari 330 GT 2+2",
+      "year": 1965,
+      "tags": [
+        "dashboard",
+        "italian",
+        "wood"
+      ],
+      "page_url": "https://silodrome.com/ferrari-330-gt-22/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2025/03/Ferrari-330-GT-22-7.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 58,
+      "file": "058-bentley-turbo-r-race-car.jpg",
+      "title": "Bentley Turbo R race car",
+      "year": 1988,
+      "tags": [
+        "dashboard",
+        "british",
+        "wood",
+        "racing"
+      ],
+      "page_url": "https://silodrome.com/matt-leblanc-top-gear-bentley-turbo-r/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2025/03/Top-Gear-Bentley-Turbo-R-17.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 59,
+      "file": "059-chevrolet-corvette-design-study.jpg",
+      "title": "Chevrolet Corvette design study",
+      "year": 1975,
+      "tags": [
+        "dashboard",
+        "american",
+        "concept"
+      ],
+      "page_url": "https://silodrome.com/1975-chevrolet-corvette-design-study/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2025/03/1975-Chevrolet-Corvette-Design-Study-10.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 60,
+      "file": "060-de-tomaso-mangusta.jpg",
+      "title": "De Tomaso Mangusta",
+      "year": 1969,
+      "tags": [
+        "dashboard",
+        "italian"
+      ],
+      "page_url": "https://silodrome.com/de-tomaso-mangusta-restored/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2025/02/De-Tomaso-Mangusta-10.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 61,
+      "file": "061-sunbeam-alpine-roadster.jpg",
+      "title": "Sunbeam Alpine Roadster",
+      "year": 1962,
+      "tags": [
+        "dashboard",
+        "british",
+        "gauges"
+      ],
+      "page_url": "https://silodrome.com/sunbeam-alpine-v8/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2025/02/Sunbeam-Alpine-Roadster-V8-17.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 62,
+      "file": "062-packard-land-yacht.jpg",
+      "title": "Packard Land Yacht",
+      "year": 1948,
+      "tags": [
+        "dashboard",
+        "american"
+      ],
+      "page_url": "https://silodrome.com/louis-reard-bikini-packard-land-yacht/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2025/01/Louis-Reard-Bikini-Packard-Land-Yacht-21.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 63,
+      "file": "063-land-rover-series-ii.jpg",
+      "title": "Land Rover Series II",
+      "year": 1961,
+      "tags": [
+        "dashboard",
+        "british",
+        "off-road"
+      ],
+      "page_url": "https://silodrome.com/arthur-miller-marilyn-monroe-land-rover-series-ii/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2024/12/Arthur-Miller-Marilyn-Monroe-Land-Rover-Series-II-17.jpeg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 64,
+      "file": "064-ford-hot-rod-gauges.jpg",
+      "title": "Ford hot rod gauges",
+      "year": 1932,
+      "tags": [
+        "dashboard",
+        "american",
+        "gauges"
+      ],
+      "page_url": "https://silodrome.com/ford-hot-rod-cadillac-v8/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2025/01/1932-Ford-Hot-Rod-12.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 65,
+      "file": "065-jaguar-e-type-instruments.jpg",
+      "title": "Jaguar E-Type instruments",
+      "year": 1970,
+      "tags": [
+        "dashboard",
+        "british",
+        "gauges"
+      ],
+      "page_url": "https://silodrome.com/jaguar-e-type-steve-mcqueen/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2024/12/Jaguar-E-Type-9.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 66,
+      "file": "066-chevrolet-corvette-ss-project-xp-64.jpg",
+      "title": "Chevrolet Corvette SS Project XP-64",
+      "year": 1957,
+      "tags": [
+        "dashboard",
+        "american",
+        "racing",
+        "blue"
+      ],
+      "page_url": "https://silodrome.com/chevrolet-corvette-ss-project-xp-64/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2025/01/Chevrolet-Corvette-SS-Project-XP-64-8.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 67,
+      "file": "067-aston-martin-v8-vantage-oscar-india.jpg",
+      "title": "Aston Martin V8 Vantage Oscar India",
+      "year": 1985,
+      "tags": [
+        "dashboard",
+        "british"
+      ],
+      "page_url": "https://silodrome.com/aston-martin-v8-vantage-oscar-india-car/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2024/10/Aston-Martin-V8-Vantage-Oscar-India-10.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 68,
+      "file": "068-iso-grifo-a3-l-spider-prototype.jpg",
+      "title": "Iso Grifo A3/L Spider prototype",
+      "year": 1964,
+      "tags": [
+        "dashboard",
+        "italian",
+        "concept"
+      ],
+      "page_url": "https://silodrome.com/iso-grifo-a3l-spider-prototype/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2024/10/Iso-Grifo-A3L-Spider-Prototype-9.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 69,
+      "file": "069-lamborghini-miura-p400.jpg",
+      "title": "Lamborghini Miura P400",
+      "year": 1967,
+      "tags": [
+        "dashboard",
+        "italian",
+        "gauges"
+      ],
+      "page_url": "https://silodrome.com/lamborghini-miura-p400-project-car/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2024/10/Lamborghini-Miura-Project-Car-11.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 70,
+      "file": "070-fiat-1100-pickup.jpg",
+      "title": "Fiat 1100 pickup",
+      "year": 1955,
+      "tags": [
+        "dashboard",
+        "italian",
+        "pickup"
+      ],
+      "page_url": "https://silodrome.com/jamie-oliver-is-selling-his-1955-fiat-1100-pick-up/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2024/09/Jamie-Oliver-Fiat-1100-Pick-Up-4.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 71,
+      "file": "071-cadillac-series-62.jpg",
+      "title": "Cadillac Series 62",
+      "year": 1959,
+      "tags": [
+        "dashboard",
+        "american",
+        "patina"
+      ],
+      "page_url": "https://silodrome.com/1959-cadillac-series-62/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2024/09/1959-Cadillac-Series-62-12.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 72,
+      "file": "072-alpine-a310.jpg",
+      "title": "Alpine A310",
+      "year": 1980,
+      "tags": [
+        "dashboard",
+        "french"
+      ],
+      "page_url": "https://silodrome.com/alpine-a310/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2024/08/Alpine-A310-13.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 73,
+      "file": "073-toyota-pickup-sr5-4x4.jpg",
+      "title": "Toyota Pickup SR5 4x4",
+      "year": 1983,
+      "tags": [
+        "dashboard",
+        "japanese",
+        "pickup"
+      ],
+      "page_url": "https://silodrome.com/toyota-pickup-truck-sr5-4x4/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2024/08/Toyota-Pickup-SR5-4%C3%974-5-Speed-15.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 74,
+      "file": "074-delorean-dmc-12-v8.jpg",
+      "title": "DeLorean DMC-12 V8",
+      "year": 1981,
+      "tags": [
+        "dashboard",
+        "american",
+        "wedge"
+      ],
+      "page_url": "https://silodrome.com/v8-powered-delorean/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2024/07/V8-Swapped-DeLorean-DMC-12-6.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 75,
+      "file": "075-ferrari-testarossa-koenig-competition-evolution.jpg",
+      "title": "Ferrari Testarossa Koenig Competition Evolution II",
+      "year": 1985,
+      "tags": [
+        "dashboard",
+        "italian",
+        "red"
+      ],
+      "page_url": "https://silodrome.com/ferrari-testarossa-koenig-specials-competition-evolution-ii/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2024/07/Ferrari-Testarossa-Koenig-Specials-Competition-Evolution-II-6.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 76,
+      "file": "076-mercedes-benz-280se-3-5.jpg",
+      "title": "Mercedes-Benz 280SE 3.5",
+      "year": 1971,
+      "tags": [
+        "dashboard",
+        "german"
+      ],
+      "page_url": "https://silodrome.com/mercedes-benz-280se-3-5/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2024/06/Mercedes-Benz-280SE-3.5-Barn-Find-3.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 77,
+      "file": "077-tvr-tuscan-v8.jpg",
+      "title": "TVR Tuscan V8",
+      "year": 1968,
+      "tags": [
+        "dashboard",
+        "british"
+      ],
+      "page_url": "https://silodrome.com/tvr-tuscan-v8/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2024/06/TVR-Tuscan-V8-14.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 78,
+      "file": "078-buick-gnx.jpg",
+      "title": "Buick GNX",
+      "year": 1987,
+      "tags": [
+        "dashboard",
+        "american"
+      ],
+      "page_url": "https://silodrome.com/buick-gnx-grand-national/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2024/06/Buick-GNX-Interior.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 79,
+      "file": "079-nissan-desert-runner.jpg",
+      "title": "Nissan Desert Runner",
+      "year": 1988,
+      "tags": [
+        "dashboard",
+        "japanese",
+        "pickup"
+      ],
+      "page_url": "https://silodrome.com/nissan-desert-runner-pickup-truck/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2024/06/Nissan-Desert-Runner-Pickup-Truck-20.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 80,
+      "file": "080-iso-rivolta-fidia.jpg",
+      "title": "Iso Rivolta Fidia",
+      "year": 1967,
+      "tags": [
+        "dashboard",
+        "italian"
+      ],
+      "page_url": "https://silodrome.com/iso-fidia-rivolta/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2024/06/Iso-Fidia-Rivolta-23.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 81,
+      "file": "081-mercedes-benz-560-sec.jpg",
+      "title": "Mercedes-Benz 560 SEC",
+      "year": 1988,
+      "tags": [
+        "dashboard",
+        "german"
+      ],
+      "page_url": "https://silodrome.com/johnny-carson-mercedes-benz-560-sec/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2024/06/Mercedes-Benz-560-SEC-8.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 82,
+      "file": "082-lotus-elite.jpg",
+      "title": "Lotus Elite",
+      "year": 1979,
+      "tags": [
+        "dashboard",
+        "british"
+      ],
+      "page_url": "https://silodrome.com/lotus-elite-project-car/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2024/05/Lotus-Elite-Type-75-9.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    },
+    {
+      "id": 83,
+      "file": "083-mercedes-benz-230ce-with-300sl-style-body.jpg",
+      "title": "Mercedes-Benz 230CE with 300SL style body",
+      "year": 1982,
+      "tags": [
+        "dashboard",
+        "german",
+        "red"
+      ],
+      "page_url": "https://silodrome.com/mercedes-300sl-gullwing-replica/",
+      "source_url": "https://silodrome.com/wp-content/uploads/2024/05/Mercedes-Benz-300SL-Gullwing-Replica-16.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "silodrome.com",
+      "status": "pending"
+    }
+  ]
+}

@@ -45,7 +45,7 @@ from hunt_commons import UA, slugify, strip_tags
 
 VAULT = Path(__file__).resolve().parent.parent
 LONG_SIDE = 1400
-GAPS = {"commons.wikimedia.org": 5, "upload.wikimedia.org": 1.2}  # Wikimedia asks for a slow, single queue
+GAPS = {"commons.wikimedia.org": 5, "upload.wikimedia.org": 1.2, "thumb.wikimedia.org": 1.2}  # Wikimedia asks for a slow, single queue
 _last, _locks, _guard = {}, {}, Lock()
 
 
