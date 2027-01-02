@@ -283,7 +283,7 @@ async function cleanup() {
   // its own server (own folder, own port) with tests/fake-codex.mjs in Codex's place: no install and no account needed.
   { const fs = require('fs'), os = require('os'), path = require('path'); const { spawn } = require('child_process');
     const home = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-e2e-chatgpt-')); const port = 18900 + Math.floor(Math.random() * 900); const G = `http://localhost:${port}`;
-    const server = spawn(process.execPath, [path.resolve(__dirname, '..', 'server.mjs')], { env: { ...process.env, VIDEDITOR_HOME: home, VIDEDITOR_PORT: String(port), VIDEDITOR_NO_DEMO: '1', VIDEDITOR_AGENT: '', VIDEDITOR_CODEX_BIN: path.resolve(__dirname, 'fake-codex.mjs'), VIDEDITOR_CLAUDE_BIN: path.join(home, 'no-claude'), FAKE_CODEX_DIR: path.join(home, 'codex') }, stdio: 'ignore' });
+    const server = spawn(process.execPath, [path.resolve(__dirname, '..', 'server.mjs')], { env: { ...process.env, VIDEDITOR_HOME: home, VIDEDITOR_PORT: String(port), VIDEDITOR_NO_DEMO: '1', VIDEDITOR_AGENT: '', VIDEDITOR_CODEX_BIN: path.resolve(__dirname, 'fake-codex.mjs'), VIDEDITOR_CLAUDE_BIN: path.join(home, 'no-claude'), FAKE_CODEX_DIR: path.join(home, 'codex'), FAKE_CODEX_LIMIT_SHOT: '2' /* the remake below: the usage limit, once, at its second shot */ }, stdio: 'ignore' });
     try {
       for (let i = 0; i < 100; i++) { try { await fetch(G + '/api/build'); break; } catch { await new Promise((r) => setTimeout(r, 100)); } }
       const gp = await (await fetch(G + '/api/projects', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ create: true, name: 'E2E ChatGPT', width: 640, height: 360, fps: 30 }) })).json();
@@ -315,6 +315,39 @@ async function cleanup() {
       assert.match(await gpage.textContent('.modal'), /ChatGPT \(Codex\) diagnostics/);
       assert.deepEqual(gerrors, [], 'no page errors');
       console.log('chatgpt ok: picked without a setting, edited the composition, kept the conversation, and said how to sign in');
+
+      // Remake a video: New video → Remake a video. The agent (the stand-in) builds it shot by shot; its usage limit
+      // is reached at the second shot, Continue goes on from there, and the reference is in Review next to v1.
+      if ((await (await fetch(G + '/api/capabilities')).json()).ffmpeg) {
+        const { spawnSync } = require('child_process'); const ref = path.join(home, 'E2E film.mp4');
+        const cards = ['0x101020', '0xffd400', '0x2060ff'];
+        assert.equal(spawnSync('ffmpeg', ['-y', '-v', 'error', ...cards.flatMap((c) => ['-f', 'lavfi', '-i', `color=c=${c}:s=320x180:r=30:d=1.5`]), '-f', 'lavfi', '-i', 'sine=frequency=440:duration=4.5', '-filter_complex', '[0:v][1:v][2:v]concat=n=3:v=1:a=0[v]', '-map', '[v]', '-map', '3:a', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', ref]).status, 0);
+        const rpage = await ctx.newPage(); const rerrors = []; rpage.on('pageerror', (e) => rerrors.push(e.message)); // a page of its own: the next step goes on in the one above
+        await rpage.goto(`${G}/#/`);
+        await rpage.click('button:has-text("New video") >> nth=0');
+        await rpage.click('.modal .tab:has-text("Remake a video")');
+        const hint = () => rpage.textContent('.modal .hint >> nth=-1');
+        await rpage.click('.modal .actions .btn.primary'); assert.equal(await hint(), 'Choose the video first.');
+        await rpage.setInputFiles('.modal input[type=file] >> nth=0', ref);
+        await rpage.click('.modal .actions .btn.primary'); assert.equal(await hint(), 'Tick the box to say the video is yours to remake.', 'nothing is sent before the person says the video is theirs');
+        assert.equal((await (await fetch(G + '/api/state')).json()).projects.length, 1, 'no project yet');
+        await rpage.check('.modal input[type=checkbox]');
+        await rpage.click('.modal .actions .btn.primary');
+        await rpage.waitForURL(/#\/studio\//, { timeout: 60000 });
+        const bar = (re) => rpage.waitForFunction((src) => new RegExp(src).test(document.querySelector('.remakebar:not(.hidden)')?.innerText || ''), re.source, { timeout: 30000 });
+        await bar(/Remake paused: 1 of 3 shots built[\s\S]*Continue[\s\S]*usage limit/);
+        assert.deepEqual(await rpage.$$eval('.chat .msg.user .card', (els) => els.map((e) => [e.textContent, e.querySelectorAll('.pics img').length])), [['🎬 Remake: shot 1 of 3 (0:00.00 to 0:01.50)', 3], ['🎬 Remake: shot 2 of 3 (0:01.50 to 0:03.00)', 3]], 'each step shows the frames of its shot');
+        await rpage.click('.remakebar .btn:has-text("Continue")');
+        await bar(/Remake built[\s\S]*Compare with the reference/); // built, and v1 is rendered
+        const rp = (await (await fetch(G + '/api/state')).json()).projects.find((p) => p.name === 'E2E film');
+        assert.deepEqual(rp.versions.map((v) => v.label), ['Reference', 'v1']); assert.equal(rp.remake.state, 'done');
+        assert.deepEqual(await rpage.evaluate(() => { const d = document.querySelector('iframe.stage-frame').contentDocument; return [...d.querySelectorAll('#stage > [data-start]')].map((e) => e.id); }), ['ref-sound', 's01-card', 's02-card', 's03-card']);
+        await rpage.click('.remakebar a.btn');
+        await rpage.waitForFunction(() => /compare\?a=/.test(location.hash) && document.querySelectorAll('video').length === 2, null, { timeout: 15000 });
+        assert.deepEqual(await rpage.$$eval('select.text', (els) => els.map((e) => e.selectedOptions[0]?.textContent)), ['Reference', 'v1']);
+        assert.deepEqual(rerrors, [], 'no page errors'); await rpage.close();
+        console.log('remake ok: asked whose video it is, built it shot by shot, went on after the usage limit, and put the reference next to v1');
+      } else console.log('remake skipped (no ffmpeg)');
 
       // What a Studio asks the server by itself ends when the view is left, and when its project is no longer there.
       // Two Studios with all of it under way: the timeline pictures, the Assets list and the Transcript are waiting for

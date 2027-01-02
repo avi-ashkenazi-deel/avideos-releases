@@ -1339,3 +1339,222 @@ test('a computer with only ChatGPT: the Studio chat uses it without a setting, r
     assert.equal(refused.status, 501); assert.match(refused.body.error, /^Claude Code was not found on PATH .*npm install -g @anthropic-ai\/claude-code .*then sign in: claude/);
   } finally { server.kill('SIGKILL'); await new Promise((r) => server.on('close', r)); fs.rmSync(home, { recursive: true, force: true }); fs.rmSync(store, { recursive: true, force: true }); }
 });
+
+// ---- remake: a reference video, studied shot by shot, and rebuilt by the agent one shot per run (lib/reference.mjs).
+test('a reference video is cut into shots: flashes are no shot, a long take is split, and a long film keeps to the most shots', async () => {
+  const { shotsFrom, frameTimes, shotTag, clock } = await import('../lib/reference.mjs');
+  assert.deepEqual(shotsFrom([2.5, 5.5], 7.5), [{ n: 1, start: 0, end: 2.5, cut: true }, { n: 2, start: 2.5, end: 5.5, cut: true }, { n: 3, start: 5.5, end: 7.5, cut: true }]);
+  assert.deepEqual(shotsFrom([], 3).map((s) => [s.start, s.end]), [[0, 3]], 'no cut: the film is one shot');
+  // A cut right after another one, or right before the end, is a flash and not a shot.
+  assert.deepEqual(shotsFrom([2, 2.2, 5.8], 6).map((s) => [s.start, s.end]), [[0, 2], [2, 6]]);
+  // 17 s without a cut: three parts, and only the first starts with a cut.
+  assert.deepEqual(shotsFrom([3], 20).map((s) => [s.start, s.end, s.cut]), [[0, 3, true], [3, 8.67, true], [8.67, 14.33, false], [14.33, 20, false]]);
+  assert.deepEqual(shotsFrom([4], 12).map((s) => [s.start, s.end]), [[0, 4], [4, 12]], '8 s is not a long take yet');
+  // More cuts than shots allowed: the shortest join a neighbour, the film is still covered from start to end.
+  const many = shotsFrom(Array.from({ length: 99 }, (_, i) => (i + 1) * 0.5 + (i % 3 === 0 ? 0.05 : 0)), 50, { most: 10 });
+  assert.equal(many.length, 10); assert.equal(many[0].start, 0); assert.equal(many.at(-1).end, 50);
+  for (let i = 1; i < many.length; i++) assert.equal(many[i].start, many[i - 1].end);
+  assert.deepEqual(many.map((s) => s.n), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  // Frames: more the longer the shot runs, none on the cut itself.
+  assert.deepEqual(frameTimes(2, 2.4), [2.2]); assert.deepEqual(frameTimes(0, 1), [0.12, 0.88]); assert.deepEqual(frameTimes(0, 2.5), [0.12, 1.25, 2.38]);
+  assert.deepEqual(frameTimes(10, 16), [10.12, 11.5, 13, 14.5, 15.88]);
+  assert.equal(shotTag(3), 's03-'); assert.equal(shotTag(12), 's12-'); assert.equal(clock(75.5), '1:15.50'); assert.equal(clock(2.5), '0:02.50');
+});
+
+test('the main colours of a picture: the most first, near-equal colours as one, specks left out', async () => {
+  const { mainColours } = await import('../lib/reference.mjs');
+  const px = []; const add = (n, r, g, b) => { for (let i = 0; i < n; i++) px.push(r, g, b); };
+  add(700, 16, 16, 32); add(150, 255, 212, 0); add(100, 250, 209, 4); add(48, 255, 255, 255); add(2, 255, 0, 0); // navy, two yellows, white, a speck of red
+  const c = mainColours(Buffer.from(px));
+  assert.deepEqual(c.map((x) => x.share), [0.7, 0.25, 0.05]); assert.equal(c[0].hex, '#101020'); assert.match(c[1].hex, /^#f[c-f]d[2-4]0[0-3]$/); assert.equal(c[2].hex, '#ffffff');
+  assert.deepEqual(mainColours(Buffer.alloc(0)), []);
+});
+
+const makeReference = (out, { cards = [['0x101020', 1.5], ['0xffd400', 1.5], ['0x2060ff', 1.5], ['0xf0f0f0', 1.5]], size = '320x180', codec = ['-c:v', 'libx264', '-pix_fmt', 'yuv420p'] } = {}) => {
+  const total = cards.reduce((a, [, d]) => a + d, 0); const args = ['-y', '-v', 'error'];
+  for (const [c, d] of cards) args.push('-f', 'lavfi', '-i', `color=c=${c}:s=${size}:r=30:d=${d}`);
+  args.push('-f', 'lavfi', '-i', `sine=frequency=440:duration=${total}`, '-filter_complex', `${cards.map((_, i) => `[${i}:v]`).join('')}concat=n=${cards.length}:v=1:a=0[v]`, '-map', '[v]', '-map', `${cards.length}:a`, ...codec, '-c:a', 'aac', '-shortest', out);
+  const r = spawnSync('ffmpeg', args, { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr);
+  return total;
+};
+
+test('studying a reference video: its shots, frames and colours, written out for the agent', { skip: hasFfmpegTest(), timeout: 60000 }, async () => {
+  const { analyzeReference, writeReference, loadReference, referenceProblem, compositionFor, REF_DIR } = await import('../lib/reference.mjs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-ref-'));
+  try {
+    fs.mkdirSync(path.join(dir, 'assets'));
+    const file = path.join(dir, 'assets', 'reference.mp4');
+    makeReference(file, { cards: [['0x101020', 1.5], ['0xffd400', 2], ['0x2060ff', 10]] }); // the last one is a long take
+    const logs = []; const ref = analyzeReference(file, path.join(dir, REF_DIR), { onLog: (t) => logs.push(t) });
+    assert.equal(ref.duration, 13.5); assert.equal(ref.width, 320); assert.equal(ref.height, 180); assert.equal(ref.fps, 30); assert.equal(ref.hasAudio, true);
+    assert.deepEqual(ref.shots.map((s) => [s.n, s.start, s.end, s.cut]), [[1, 0, 1.5, true], [2, 1.5, 3.5, true], [3, 3.5, 8.5, true], [4, 8.5, 13.5, false]]);
+    assert.deepEqual(ref.shots.map((s) => s.frames.length), [3, 3, 5, 5]);
+    for (const s of ref.shots) for (const f of s.frames) { assert.ok(f.t > s.start && f.t < s.end, 'a frame is inside its shot'); assert.ok(fs.statSync(path.join(dir, f.file)).size > 300, f.file); }
+    assert.equal(ref.shots[1].frames[0].file, '.analysis/reference/shot-02-1.jpg');
+    const near = (hex, r, g, b) => { const v = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)); return Math.hypot(v[0] - r, v[1] - g, v[2] - b) < 24; };
+    assert.ok(near(ref.shots[0].colours[0].hex, 16, 16, 32), ref.shots[0].colours[0].hex); assert.ok(near(ref.shots[1].colours[0].hex, 255, 212, 0), ref.shots[1].colours[0].hex); assert.ok(near(ref.shots[3].colours[0].hex, 32, 96, 255), ref.shots[3].colours[0].hex);
+    assert.ok(ref.shots[0].colours[0].share > 0.9);
+    assert.equal(ref.sheet.file, '.analysis/reference/sheet.jpg'); assert.ok(fs.existsSync(path.join(dir, ref.sheet.file)));
+    assert.match(logs[0], /finding the shots/); assert.match(logs.at(-1), /shot 4 of 4/);
+    Object.assign(ref, { file: 'assets/reference.mp4', name: 'launch.mp4', sound: 'assets/reference-sound.m4a', notes: 'Our product is Acme' });
+    writeReference(dir, ref);
+    const md = fs.readFileSync(path.join(dir, 'REFERENCE.md'), 'utf8');
+    assert.match(md, /^# Reference video: launch\.mp4\n/); assert.match(md, /`assets\/reference\.mp4`: 0:13\.50 long, 320×180, 30 fps, with sound, 4 shots\./);
+    assert.match(md, /Its sound is in the composition already, as the clip `#ref-sound`/); assert.match(md, /What the person wants different from the reference: Our product is Acme/);
+    assert.match(md, /## Shot 2 · 0:01\.50 to 0:03\.50 \(2 s\)\n- Starts with a cut\n- In seconds: start 1\.5, end 3\.5\. Clip ids start with `s02-`\n- Frames: `\.analysis\/reference\/shot-02-1\.jpg` \(0:01\.62\)/);
+    assert.match(md, /## Shot 4 · 0:08\.50 to 0:13\.50 \(5 s\)\n- Starts without a cut: the scene of shot 3 goes on\n- In seconds: start 8\.5, end 13\.5\. New clips of this part start with `s04-`/);
+    assert.deepEqual(loadReference(dir).shots.map((s) => s.n), [1, 2, 3, 4]); assert.equal(loadReference(os.tmpdir()), null);
+    // What cannot be a reference, as a sentence for the person.
+    assert.equal(referenceProblem({ hasVideo: true, duration: 300 }), null);
+    assert.match(referenceProblem({ hasVideo: true, duration: 301 }), /^This video is 5:01\.00 long\. A reference can be up to 5 minutes/);
+    assert.match(referenceProblem({ hasVideo: false, hasAudio: true, duration: 20 }), /no picture/); assert.match(referenceProblem(null), /no picture/);
+    assert.throws(() => analyzeReference(path.join(dir, 'REFERENCE.md'), path.join(dir, 'x')), /no picture/);
+    // The composition that remakes it: the reference's own size made even, at a frame rate a render can afford.
+    assert.deepEqual(compositionFor(ref), { width: 320, height: 180, fps: 30, duration: 13.5 });
+    assert.deepEqual(compositionFor({ width: 1081, height: 1919, fps: 59.94, duration: 8 }), { width: 1080, height: 1918, fps: 30, duration: 8 });
+    assert.equal(compositionFor({ width: 1920, height: 1080, fps: 23.976, duration: 8 }).fps, 24); assert.equal(compositionFor({ width: 1920, height: 1080, fps: 50, duration: 8 }).fps, 25);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('what the agent is asked for each shot of a remake, and for the last look over the film', async () => {
+  const { shotPrompt, finishPrompt, blankRemake } = await import('../lib/reference.mjs');
+  const frames = (n, k) => Array.from({ length: k }, (_, i) => ({ t: n + i / 10, file: `.analysis/reference/shot-0${n}-${i + 1}.jpg` }));
+  const ref = { file: 'assets/reference.mp4', duration: 9, sheet: { file: '.analysis/reference/sheet.jpg', cols: 2 }, shots: [
+    { n: 1, start: 0, end: 2.5, cut: true, frames: frames(1, 3), colours: [{ hex: '#101020', share: 0.96 }, { hex: '#ffd400', share: 0.04 }] },
+    { n: 2, start: 2.5, end: 6, cut: true, frames: frames(2, 3), colours: [] },
+    { n: 3, start: 6, end: 9, cut: false, frames: frames(3, 3), colours: [{ hex: '#ffffff', share: 1 }] }] };
+  const one = shotPrompt(ref, 1);
+  assert.match(one, /^Remake: build shot 1 of 3\.\n/); assert.match(one, /- Time: 0:00\.00 to 0:02\.50\. In seconds: data-start 0, length 2\.5, so its clips end at 2\.5\./);
+  assert.match(one, /- It starts the film\./); assert.match(one, /open each one with the Read tool, in order\): `\.analysis\/reference\/shot-01-1\.jpg` \(0:01\.00\), /);
+  assert.match(one, /- Colours in it, the most first \(close, not exact\): #101020 96%, #ffd400 4%/); assert.match(one, /every clip of this shot starts with `s01-`/);
+  assert.match(one, /This is the first shot: set the film's colours and fonts as CSS variables on #stage/); assert.doesNotMatch(one, /are in the file already|wants different/);
+  const two = shotPrompt(ref, 2, { notes: 'Our product is Acme', kind: 'codex', again: true });
+  assert.match(two, /It starts with a cut from shot 1\./); assert.match(two, /they are attached to this message, in order/); assert.match(two, /Colours in it, the most first \(close, not exact\): not read/);
+  assert.match(two, /use the colours, fonts and classes the shot before this one defined, and look at how shot 1 ends \(0:02\.50\)/);
+  assert.match(two, /Clips that start with `s02-` are in the file already, from a run that was cut short\. .* Do not add the shot a second time\./);
+  assert.match(two, /\n\nWhat the person wants different from the reference \(apply it where this shot shows it\): Our product is Acme\n\nReply in one line/);
+  // A long take is several shots: the later ones carry the scene on, they do not draw it again.
+  const three = shotPrompt(ref, 3);
+  assert.match(three, /- It starts without a cut: the scene of shot 2 goes on\. Do not draw the scene again\. Lengthen the clips of that scene so that they end at 9, and add to them what happens in these frames\./);
+  assert.match(three, /- Clip ids: only something that is new in this part, and that a person would move on its own, gets a clip of its own\. Its id starts with `s03-`\./); assert.match(three, /the 2 shots before this one defined\.\n/);
+  // With a renderer on the computer, the agent is told how to see its shot next to the reference: the middle frame.
+  assert.doesNotMatch(one, /curl/);
+  const url = 'http://127.0.0.1:8787/api/projects/prj_1/frame';
+  assert.match(shotPrompt(ref, 2, { frameUrl: url }), /- Check once before you reply: `curl -s -o \.analysis\/reference\/check-02\.jpg "http:\/\/127\.0\.0\.1:8787\/api\/projects\/prj_1\/frame\?t=2\.1&w=960"` saves a picture of the composition at 2\.1 s\. Open it with Read next to `\.analysis\/reference\/shot-02-2\.jpg` and correct what is clearly off/);
+  assert.match(shotPrompt(ref, 2, { frameUrl: url, kind: 'codex' }), /saves a picture of the composition at 2\.1 s\. Look at it next to/);
+  const end = finishPrompt(ref, { missing: [2] });
+  assert.match(end, /^Remake: all 3 shots are built\. Check the film as a whole\.\n/); assert.match(end, /the last clip ends at 9 \(the stage's data-duration stays 9\)/);
+  assert.match(end, /2\. Nothing is on screen during shot 2\. Build it now, from its frames in REFERENCE\.md\./); assert.match(end, /3\. Look at `\.analysis\/reference\/sheet\.jpg` \(open it with Read\)/);
+  assert.match(finishPrompt(ref, { missing: [1, 2, 3] }), /2\. Nothing is on screen during shots 1, 2 and 3\. Build them now, from their frames/); assert.doesNotMatch(end, /curl/);
+  assert.match(finishPrompt(ref, { frameUrl: url }), /To see the composition at a time, `curl -s -o \.analysis\/reference\/check\.jpg "http:\/\/127\.0\.0\.1:8787\/api\/projects\/prj_1\/frame\?t=<seconds>&w=960"` saves a picture of it/);
+  assert.match(end, /after a line that says exactly `Details:` list what could not be rebuilt/);
+  assert.match(finishPrompt(ref, { kind: 'codex' }), /2\. Every shot has something on screen\. Do not rebuild a shot that is there\. A scene that goes on without a cut is one clip over several shots: leave it as one\.\n3\. Look at `\.analysis\/reference\/sheet\.jpg` \(attached\)/);
+  // The composition a remake starts from: the reference's size and length, its sound, nothing drawn.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-ref-'));
+  try {
+    fs.writeFileSync(path.join(dir, 'index.html'), blankRemake({ title: 'Acme <launch>', id: 'acme', width: 1080, height: 1920, fps: 30, duration: 9, sound: 'assets/reference-sound.m4a' }));
+    const c = parseProject(dir);
+    assert.equal(c.id, 'acme'); assert.equal(c.width, 1080); assert.equal(c.height, 1920); assert.equal(c.duration, 9); assert.equal(c.fps, 30);
+    assert.deepEqual(c.clips.map((x) => [x.id, x.start, x.duration, x.src]), [['ref-sound', 0, 9, 'assets/reference-sound.m4a']]);
+    fs.writeFileSync(path.join(dir, 'index.html'), blankRemake({ title: 'Silent', id: 'silent', width: 640, height: 360, fps: 24, duration: 4 }));
+    assert.deepEqual(parseProject(dir).clips, []);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('a remake from start to end: the project, one run of the agent per shot, a limit, a stop and a restart in between, and nothing built twice', { skip: hasFfmpegTest(), timeout: 180000 }, async () => {
+  const { spawn } = await import('node:child_process');
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-home-')); const store = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-codex-')); const port = 18000 + Math.floor(Math.random() * 2000);
+  const BASE = `http://127.0.0.1:${port}`; let server = null;
+  const start = async () => {
+    server = spawn(process.execPath, [path.join(here, '..', 'server.mjs')], { env: { ...process.env, VIDEDITOR_HOME: home, VIDEDITOR_PORT: String(port), VIDEDITOR_NO_DEMO: '1', VIDEDITOR_AGENT: '', VIDEDITOR_CODEX_BIN: fakeCodex, VIDEDITOR_CLAUDE_BIN: path.join(home, 'no-claude'), FAKE_CODEX_DIR: store, FAKE_CODEX_LIMIT_SHOT: '2', FAKE_CODEX_SLOW_SHOT: '3,4' }, stdio: 'ignore' });
+    for (let i = 0; i < 100; i++) { try { await fetch(BASE + '/api/build'); return; } catch { await new Promise((r) => setTimeout(r, 100)); } }
+  };
+  const stop = async () => { server.kill('SIGKILL'); await new Promise((r) => server.on('close', r)); };
+  const api = async (method, url, body) => { const r = await fetch(BASE + url, { method, headers: { 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }); return { status: r.status, body: await r.json().catch(() => null) }; };
+  const upload = async (file, name, headers = {}) => { const r = await fetch(BASE + '/api/remake', { method: 'POST', headers: { 'x-filename': encodeURIComponent(name), ...headers }, body: fs.readFileSync(file) }); return { status: r.status, body: await r.json().catch(() => null) }; };
+  const calls = () => { try { return fs.readFileSync(path.join(store, 'calls.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l)); } catch { return []; } };
+  const uploadsLeft = () => fs.readdirSync(path.join(home, 'data')).filter((f) => /^(upload|reference)-/.test(f));
+  try {
+    await start();
+    // A .mov (the browser does not play it as it is), and its last card is a long take: two shots, the second without a cut.
+    const file = path.join(home, 'launch film.mov'); makeReference(file, { cards: [['0x101020', 1.5], ['0xffd400', 1.5], ['0x2060ff', 1.5], ['0xf0f0f0', 9]] });
+    const sound = path.join(home, 'only sound.m4a'); assert.equal(spawnSync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=2', '-c:a', 'aac', sound]).status, 0);
+    // Nothing is made before the person has said the video is theirs to remake, or from a file with no picture.
+    const unsigned = await upload(file, 'launch film.mov'); assert.equal(unsigned.status, 400); assert.match(unsigned.body.error, /^Confirm that this is your video, or that you have the right to use it\.$/);
+    const deaf = await upload(sound, 'only sound.m4a', { 'x-rights': '1' }); assert.equal(deaf.status, 400); assert.match(deaf.body.error, /no picture/);
+    assert.deepEqual((await api('GET', '/api/state')).body.projects, []); assert.deepEqual(uploadsLeft(), [], 'a refused upload is not kept'); assert.ok(!fs.existsSync(path.join(home, 'projects')) || !fs.readdirSync(path.join(home, 'projects')).length, 'no project folder is left behind');
+
+    const made = await upload(file, 'launch film.mov', { 'x-rights': '1', 'x-notes': encodeURIComponent('Our product is Acme') }); assert.equal(made.status, 201, JSON.stringify(made.body));
+    const prj = made.body; const id = prj.id; const inProject = (f) => path.join(prj.dir, f);
+    assert.equal(prj.name, 'launch film'); assert.deepEqual(uploadsLeft(), []);
+    assert.deepEqual({ ...prj.remake, versionId: null, createdAt: null }, { reference: 'assets/reference.mov', name: 'launch_film.mov', shots: 5, done: 0, state: 'ready', why: null, versionId: null, notes: 'Our product is Acme', createdAt: null });
+    // The reference is the first thing in Review, before v1, as a file the browser plays.
+    assert.deepEqual(prj.versions.map((v) => [v.number, v.label, v.source, v.playable, path.extname(v.fileName), v.id === prj.remake.versionId]), [[0, 'Reference', 'reference', true, '.mp4', true]]); assert.equal(prj.nextVersion, 1);
+    const comp = parseProject(prj.dir);
+    assert.equal(comp.width, 320); assert.equal(comp.height, 180); assert.equal(comp.duration, 13.5); assert.equal(comp.fps, 30);
+    assert.deepEqual(comp.clips.map((c) => [c.id, c.start, c.duration, c.src]), [['ref-sound', 0, 13.5, 'assets/reference-sound.m4a']]);
+    for (const f of ['assets/reference.mov', 'assets/reference-sound.m4a', 'REFERENCE.md', '.analysis/reference/shots.json', '.analysis/reference/shot-01-1.jpg', '.analysis/reference/sheet.jpg']) assert.ok(fs.existsSync(inProject(f)), f);
+    assert.match(fs.readFileSync(inProject('BRIEF.md'), 'utf8'), /A remake of the video launch_film\.mov.*\n\nWhat should be different from the reference: Our product is Acme/s);
+    await api('PATCH', `/api/projects/${id}`, { autoRender: false }); // this test is about the shots
+    const chat = async () => (await api('GET', `/api/projects/${id}/chat`)).body;
+    const until = async (test, what) => { for (let i = 0; i < 400; i++) { const c = await chat(); if (test(c)) return c; await new Promise((r) => setTimeout(r, 50)); } throw new Error(`waited in vain for ${what}: ${JSON.stringify((await chat()).remake)}`); };
+    const go = async () => { const r = await api('POST', `/api/projects/${id}/remake`, { action: 'start' }); assert.equal(r.status, 202, JSON.stringify(r.body)); assert.equal(r.body.remake.state, 'running'); };
+    const shotIds = () => parseProject(prj.dir).clips.map((c) => c.id).filter((x) => /^s\d\d-/.test(x));
+
+    // 1. Shot 1 is built; at shot 2 the agent's usage limit is reached: the remake stops there and says why.
+    await go();
+    let st = await until((c) => c.remake.state === 'stopped' && !c.running, 'the limit');
+    assert.equal(st.remake.done, 1); assert.match(st.remake.why, /^You’ve hit your usage limit\./); assert.equal(st.queued, 0); assert.deepEqual(shotIds(), ['s01-card']);
+    // 2. Continue: shot 2 is built, shot 3 is under way when the person presses Stop.
+    await go();
+    st = await until((c) => c.running && c.remake.done === 2 && shotIds().includes('s03-half'), 'shot 3 to be under way');
+    assert.equal(st.queued, 0, 'a run is going: nothing waits');
+    const stopped = await api('POST', `/api/projects/${id}/remake`, { action: 'stop' }); assert.equal(stopped.body.remake.state, 'stopped');
+    st = await until((c) => !c.running, 'the stop'); assert.equal(st.remake.state, 'stopped'); assert.equal(st.remake.why, 'Stopped by you.'); assert.equal(st.remake.done, 2);
+    // 3. Continue: shot 3 is finished, not added again; shot 4 is under way when ChopChop is closed.
+    await go();
+    await until((c) => c.running && c.remake.done === 3 && shotIds().includes('s04-half'), 'shot 4 to be under way');
+    await stop(); await start();
+    st = await chat(); assert.equal(st.remake.state, 'stopped'); assert.equal(st.remake.why, 'ChopChop was closed while it was building.'); assert.equal(st.remake.done, 3); assert.equal(st.running, null);
+    // 4. Continue: shot 4, shot 5 (the long take goes on: the clip of shot 4 is lengthened), then one look over the whole film.
+    await go();
+    st = await until((c) => c.remake.state === 'done' && !c.running, 'the end');
+    assert.equal(st.remake.done, 6, 'five shots and the last look'); assert.equal(st.remake.why, null); assert.equal(st.queued, 0);
+    assert.deepEqual(shotIds(), ['s01-card', 's02-card', 's03-card', 's04-card'], 'every shot once, and the long take is one clip');
+    const built = parseProject(prj.dir);
+    assert.deepEqual(built.clips.filter((c) => /^s\d\d-/.test(c.id)).map((c) => [c.start, c.duration]), [[0, 1.5], [1.5, 1.5], [3, 1.5], [4.5, 9]]); assert.equal(built.duration, 13.5); assert.ok(built.clips.some((c) => c.id === 'ref-sound'));
+    // What the agent was given: each shot in a conversation of its own, with its frames; a shot cut short is named as such.
+    const asked = calls();
+    assert.deepEqual(asked.map((c) => c.message.split('\n')[0] + (/are in the file already/.test(c.message) ? ' (again)' : '')), ['Remake: build shot 1 of 5.', 'Remake: build shot 2 of 5.', 'Remake: build shot 2 of 5.', 'Remake: build shot 3 of 5.', 'Remake: build shot 3 of 5. (again)', 'Remake: build shot 4 of 5.', 'Remake: build shot 4 of 5. (again)', 'Remake: build shot 5 of 5.', 'Remake: all 5 shots are built. Check the film as a whole.']);
+    assert.match(asked.at(-2).message, /It starts without a cut: the scene of shot 4 goes on\. .* so that they end at 13\.5,/);
+    assert.match(asked.at(-1).message, /\n2\. Every shot has something on screen\./, 'a shot that lengthened the clip before it is not taken for a missing one');
+    // With a renderer on this computer the agent is told how to see its shot: a picture of this project's composition.
+    assert.equal(new RegExp(`Check once before you reply: \`curl -s -o \\.analysis/reference/check-01\\.jpg "http://127\\.0\\.0\\.1:${port}/api/projects/${id}/frame\\?t=`).test(asked[0].message), !!loadPlaywright());
+    assert.ok(asked.every((c) => c.resume === null)); assert.deepEqual(asked[0].images, ['.analysis/reference/shot-01-1.jpg', '.analysis/reference/shot-01-2.jpg', '.analysis/reference/shot-01-3.jpg']); assert.deepEqual(asked.at(-1).images, ['.analysis/reference/sheet.jpg']);
+    assert.match(asked[0].message, /Our product is Acme/); assert.match(asked[0].config.developer_instructions, /## Remaking a reference video\n/); assert.match(asked[0].config.developer_instructions, /## Reference video\nThis project remakes a reference video in 5 shots\./);
+    // The chat shows each step with the frames of its shot; an ordinary message afterwards is an ordinary message.
+    const steps = st.chat.filter((m) => m.role === 'user');
+    assert.equal(steps[0].text, '🎬 Remake: shot 1 of 5 (0:00.00 to 0:01.50)'); assert.equal(steps[0].author, 'ChopChop'); assert.deepEqual(steps[0].images, asked[0].images); assert.equal(steps.at(-1).text, '🎬 Remake: all 5 shots are built. Checking the whole film');
+    assert.equal(st.chat.at(-1).text, 'nothing to correct\nDetails:\n- every shot is a plain card: the stand-in does not look at the frames');
+    assert.equal(st.chat.filter((m) => m.system).length, 0, 'no render between the shots');
+    const again = await api('POST', `/api/projects/${id}/remake`, { action: 'start' }); assert.equal(again.status, 400); assert.match(again.body.error, /This remake is built/);
+    const said = await api('POST', `/api/projects/${id}/agent`, { message: 'hello' }); assert.equal(said.status, 202);
+    st = await until((c) => !c.running && c.chat.at(-1)?.role === 'agent' && /^ok /.test(c.chat.at(-1).text), 'the reply'); assert.equal(calls().at(-1).message.split('\n').at(-1), 'hello'); assert.equal(st.remake.state, 'done');
+    // A project that is not a remake has nothing to start.
+    const plain = (await api('POST', '/api/projects', { create: true, name: 'Plain' })).body;
+    const none = await api('POST', `/api/projects/${plain.id}/remake`, { action: 'start' }); assert.equal(none.status, 400); assert.match(none.body.error, /does not remake a reference video/);
+  } finally { await stop().catch(() => {}); fs.rmSync(home, { recursive: true, force: true }); fs.rmSync(store, { recursive: true, force: true }); }
+});
+
+test('version numbers go on from the highest: a reference is number 0, the first render v1, and a removed number is not given again', async () => {
+  const { Store } = await import('../lib/store.mjs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-store-'));
+  try {
+    const s = new Store(dir); const p = s.addProject({ name: 'Numbers' });
+    assert.equal(s.nextNumber(p.id), 1);
+    const ref = s.addVersion(p.id, { label: 'Reference', number: 0, source: 'reference' }); assert.equal(ref.number, 0); assert.equal(ref.label, 'Reference');
+    const v1 = s.addVersion(p.id, {}); const v2 = s.addVersion(p.id, {});
+    assert.deepEqual(s.versions(p.id).map((v) => v.label), ['Reference', 'v1', 'v2']);
+    s.removeVersion(v1.id); assert.equal(s.nextNumber(p.id), 3); assert.equal(s.addVersion(p.id, {}).label, 'v3'); assert.equal(v2.label, 'v2');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

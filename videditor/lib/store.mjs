@@ -55,8 +55,10 @@ export class Store {
   version(id) { return this.db.versions.find((v) => v.id === id) || null; }
   versions(projectId) { return this.db.versions.filter((v) => v.projectId === projectId).sort((a, b) => a.number - b.number); }
   latestVersion(projectId) { const vs = this.versions(projectId); return vs[vs.length - 1] || null; }
+  /** The number the next version gets: one past the highest. A reference video is number 0, so the first render is v1. */
+  nextNumber(projectId) { return Math.max(0, ...this.versions(projectId).map((v) => Number(v.number) || 0)) + 1; }
   addVersion(projectId, data) {
-    const number = this.versions(projectId).length + 1;
+    const number = this.nextNumber(projectId);
     const v = { id: this.id('ver'), projectId, number, label: `v${number}`, createdAt: new Date().toISOString(), notes: '', source: 'upload', postedByAgent: false, ...data };
     this.db.versions.push(v); this.touch(projectId); this.save(); return v;
   }

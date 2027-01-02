@@ -104,6 +104,26 @@ Every project has a small set of effects in `assets/sfx/` (made by ChopChop, fre
 - "Make another version / an alternative / a vertical one" means a **variant**: copy the active composition to `variants/<short-name>.html` (keep the original untouched), change it there, and say which file you made. A variant one folder down references `../assets/…`, `../brand.css`, `../dugma-motion.css`. ChopChop lists variants in Studio and the person switches between them.
 - Every edit is snapshotted under `.history/` (restorable from Studio → History). Never write into `.history/`.
 
+## Remaking a reference video
+
+Some projects rebuild an existing video as a composition, so that it can be edited: `REFERENCE.md` is there when this is one. It lists the reference's shots with their times, frames of each shot (`.analysis/reference/shot-NN-K.jpg`) and its main colours. ChopChop asks for one shot per message. Build that shot and nothing else.
+
+- **Look first.** Open the shot's frames with Read, in order. The first and the last frame show what came in, moved or changed during the shot. The frames are stills: how something moved between them is your reading. Choose the plain motion that gets from one frame to the next (fade, slide, scale, type on) and time it inside the shot.
+- **Time.** The shot's clips start at its start and end at its end, to the hundredth of a second. A shot follows the one before with a hard cut unless its frames show a transition. Never change the stage's `data-duration`.
+- **Ids.** Every clip of shot 3 has an id that starts with `s03-` (`s03-scene`, `s03-title`). That is how the person and ChopChop find a shot. Leave the clips of other shots alone.
+- **A long take.** A scene that runs long without a cut is listed as several shots, so that each message is a bounded piece of work. A shot marked "starts without a cut" carries on the scene before it: lengthen that scene's clips to the new end and add to them what happens in this part (more keyframes, the next piece that comes in). Do not draw the scene a second time. Only something new that a person would move on its own gets a clip, with this shot's prefix.
+- **One clip per shot, mostly.** A shot is one wrapper clip whose children animate with CSS, as "Keep the timeline short" says. Give a piece its own clip only when a person would move it on its own. Lanes: background on track 0, content on 1, things over it on 2, the same in every shot.
+- **Rebuild what is drawn.** Text, shapes, cards, charts, interface mock-ups, gradients and simple icons become HTML, CSS and SVG. Copy text exactly as the frames show it, with its size, weight, place and line breaks.
+- **Place what is filmed.** People, filmed scenes, screen recordings, 3D and photographs cannot be redrawn. Put that stretch of the reference itself on the timeline, and say so in your reply: `<video id="s04-footage" class="clip" src="assets/reference.mp4" data-start="7.5" data-duration="4.75" data-media-start="7.5" muted>`. `data-media-start` is the shot's start in the reference. It is `muted` because the reference's sound is in the composition already. Text burned into that footage cannot be changed: say so when the person asked for other text.
+- **A still picture inside a drawn shot** (a logo, a product picture, a photo in a card): cut it out of the reference with ffmpeg and use the file, rather than a placeholder: `ffmpeg -ss 3.2 -i assets/reference.mp4 -frames:v 1 -vf crop=w:h:x:y assets/s03-logo.png` (sizes in the reference's own pixels).
+- **One look.** The first shot sets the film's colours and fonts as CSS variables on `#stage` (`--ref-bg`, `--ref-ink`, `--ref-accent`, `--ref-font`); later shots use them and add a variable only for something new. The colours in REFERENCE.md are read from the picture and are close, not exact: the frames decide. Name the font you chose (a Google Font or a system font of the same kind) in your reply, once.
+- **The reference wins over the house style.** In a remake the motion and the look follow the reference. MOTION.md and brand.css apply where the frames do not decide, or where the person asked for their own brand.
+- **Check your shot.** When the message gives a `curl` command that saves a picture of the composition, run it once, look at the picture next to the reference frame of the same time, and correct what is clearly off. One round. A remake is close, not pixel for pixel.
+- **Sound.** `#ref-sound` is the reference's whole soundtrack. Do not move, cut or remove it while building shots.
+- **What the person wants different** (other text, their product, their colours) is in the message and in REFERENCE.md. Apply it where the shot shows that thing, and keep the rest as the reference has it.
+
+After the remake, the person edits it like any composition. "Shot 3" means the clips whose ids start with `s03-`, or for a part of a long take, the time REFERENCE.md gives for it.
+
 ## Workflow
 
 1. Read `BRIEF.md` (goal, audience, tone) and the current `index.html`.

@@ -21,6 +21,22 @@ export const api = {
   agentReset: (id) => req('POST', `/api/projects/${id}/agent/reset`, {}),
   unqueue: (id, queueId) => req('DELETE', `/api/projects/${id}/agent/queue/${queueId}`),
   agentCancel: (id) => req('POST', `/api/projects/${id}/agent/cancel`, {}),
+  /** A remake: 'start' builds the next shot and goes on from there, 'stop' stops after what is built. */
+  remake: (id, action, extra) => req('POST', `/api/projects/${id}/remake`, { action, ...extra }),
+  /** A new project that remakes a video. The server studies the file before it answers. onProgress: 0..1 of the upload. */
+  createRemake: (file, { name = '', notes = '', rights = false } = {}, onProgress) => new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest();
+    x.open('POST', '/api/remake');
+    x.setRequestHeader('Content-Type', 'application/octet-stream');
+    x.setRequestHeader('X-Filename', encodeURIComponent(file.name));
+    x.setRequestHeader('X-Name', encodeURIComponent(name));
+    x.setRequestHeader('X-Notes', encodeURIComponent(notes));
+    if (rights) x.setRequestHeader('X-Rights', '1');
+    x.upload.onprogress = (e) => { if (e.lengthComputable) onProgress?.(e.loaded / e.total); };
+    x.onload = () => { try { const d = JSON.parse(x.responseText); if (x.status >= 400) reject(new Error(d.error || x.statusText)); else resolve(d); } catch (e) { reject(e); } };
+    x.onerror = () => reject(new Error('Upload failed'));
+    x.send(file);
+  }),
   job: (id) => req('GET', `/api/jobs/${id}`),
   assets: (id) => req('GET', `/api/projects/${id}/assets`),
   analyze: (id, force) => req('POST', `/api/projects/${id}/assets/analyze`, { force: !!force }),

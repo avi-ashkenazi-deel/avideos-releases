@@ -9,6 +9,9 @@
 // What it "does" is chosen by a word in the message: [edit] changes the title in index.html, [limit] is the usage limit,
 // [signin] is a missing sign-in, [reconnect] loses the connection twice and then answers, [slow] hangs in a command,
 // [leftovers] leaves what the sandbox on Linux can leave in the folder (0.118 to 0.120 after any run, others when stopped).
+// A message that starts "Remake: build shot N of M" adds that shot to index.html as one clip (id sNN-card), with the
+// start and length the message gives; a shot that "starts without a cut" lengthens the clip of the shot before instead. FAKE_CODEX_LIMIT_SHOT=N: the first time shot N is asked for it is the usage
+// limit instead. FAKE_CODEX_SLOW_SHOT=N or N,M: the first time, such a shot writes half a shot and then hangs until it is stopped.
 // FAKE_CODEX_DIR: where it keeps its conversations and writes what it was given (calls.jsonl).
 // FAKE_CODEX_VERSION: the version it reports (default 0.179.0).
 import fs from 'node:fs';
@@ -65,12 +68,35 @@ say({ type: 'thread.started', thread_id: id });
 say({ type: 'item.completed', item: { id: 'item_0', type: 'error', message: 'Model metadata for `mock-model` not found. Defaulting to fallback metadata; this can degrade performance and cause issues.', severity: 'warning' } });
 say({ type: 'turn.started' });
 
-if (/\[limit\]/.test(message)) {
+const shot = /^Remake: build shot (\d+) of (\d+)/.exec(message);
+const firstTime = (what) => { const f = path.join(store, `${what}-shot-${shot[1]}`); if (fs.existsSync(f)) return false; fs.writeFileSync(f, ''); return true; };
+const limitShot = shot && process.env.FAKE_CODEX_LIMIT_SHOT === shot[1] && firstTime('limit');
+const slowShot = shot && (process.env.FAKE_CODEX_SLOW_SHOT || '').split(',').includes(shot[1]) && firstTime('slow');
+// One clip for a shot, put in before the stage closes. A clip of this shot that is there already is replaced.
+const addShot = (dir, n, start, length, id = 'card') => {
+  const file = path.join(dir, 'index.html'); let html = fs.readFileSync(file, 'utf8');
+  const tag = `s${String(n).padStart(2, '0')}-`;
+  html = html.replace(new RegExp(`  <div id="${tag}[^"]*"[^\\n]*\\n`, 'g'), '');
+  const at = html.lastIndexOf('</div>\n</body>'); if (at < 0) return null;
+  fs.writeFileSync(file, `${html.slice(0, at)}  <div id="${tag}${id}" class="clip" data-start="${start}" data-duration="${length}" style="inset:0;background:#123">Shot ${n}</div>\n${html.slice(at)}`);
+  return `${tag}${id}`;
+};
+// A scene that goes on: the clip of the shot before ends where this shot ends.
+const lengthen = (dir, n, end) => {
+  const file = path.join(dir, 'index.html'); const html = fs.readFileSync(file, 'utf8'); let id = null;
+  const next = html.replace(new RegExp(`(<div id="(s${String(n).padStart(2, '0')}-[^"]*)"[^>]*data-start="([\\d.]+)" data-duration=")[\\d.]+"`), (m, head, cid, start) => { id = cid; return `${head}${Math.round((end - Number(start)) * 100) / 100}"`; });
+  if (id) fs.writeFileSync(file, next);
+  return id;
+};
+const shotTimes = () => { const m = /data-start ([\d.]+), length ([\d.]+)/.exec(message); return m ? [Number(m[1]), Number(m[2])] : [0, 1]; };
+
+if (/\[limit\]/.test(message) || limitShot) {
   const m = 'You’ve hit your usage limit. Upgrade to Pro (https://chatgpt.com/explore/pro), visit https://chatgpt.com/settings/usage to purchase more credits or try again later.';
   say({ type: 'error', message: m }); say({ type: 'turn.failed', error: { message: m } }); process.exit(1);
 }
 if (/\[reconnect\]/.test(message)) for (const n of [1, 2]) say({ type: 'error', message: `Reconnecting... ${n}/5 (stream disconnected before completion: error sending request for url (https://chatgpt.com/backend-api/codex/responses))` });
-if (/\[slow\]/.test(message)) {
+if (slowShot) addShot(dir, Number(shot[1]), ...shotTimes(), 'half');
+if (/\[slow\]/.test(message) || slowShot) {
   say({ type: 'item.started', item: { id: 'item_1', type: 'command_execution', command: "/bin/bash -lc 'sleep 60'", aggregated_output: '', exit_code: null, status: 'in_progress' } });
   setTimeout(() => {}, 60000); // until it is stopped
 } else {
@@ -78,6 +104,13 @@ if (/\[slow\]/.test(message)) {
   say({ type: 'item.started', item: { id: 'item_1', type: 'command_execution', command: "/bin/bash -lc 'cat index.html'", aggregated_output: '', exit_code: null, status: 'in_progress' } });
   say({ type: 'item.completed', item: { id: 'item_1', type: 'command_execution', command: "/bin/bash -lc 'cat index.html'", aggregated_output: html.slice(0, 2000), exit_code: 0, status: 'completed' } });
   let reply = `ok (${earlier.length} earlier message${earlier.length === 1 ? '' : 's'} in this conversation${opt.images.length ? `, ${opt.images.length} image${opt.images.length === 1 ? '' : 's'} attached` : ''})`;
+  if (shot) {
+    const goesOn = /It starts without a cut: .* so that they end at ([\d.]+),/.exec(message);
+    const made = goesOn ? lengthen(dir, Number(shot[1]) - 1, Number(goesOn[1])) : addShot(dir, Number(shot[1]), ...shotTimes());
+    say({ type: 'item.completed', item: { id: 'item_2', type: 'file_change', changes: [{ path: file, kind: 'update' }], status: made ? 'completed' : 'failed' } });
+    reply = !made ? 'index.html has no stage to add the shot to.' : goesOn ? `Shot ${shot[1]}: the card of the shot before goes on. Lengthened ${made}.` : `Shot ${shot[1]}: a plain card. Clip ${made}.`;
+  }
+  if (/^Remake: all \d+ shots are built/.test(message)) reply = 'nothing to correct\nDetails:\n- every shot is a plain card: the stand-in does not look at the frames';
   if (/\[edit\]/.test(message)) {
     const title = (/say "([^"]+)"/.exec(message) || [])[1] || 'Hello from ChatGPT';
     const next = html.replace(/(<h1\b[^>]*>)[^<]*/, `$1${title}`);

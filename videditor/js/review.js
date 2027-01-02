@@ -240,7 +240,7 @@ export async function renderReview(root, { projectId, versionId, navigate, topba
     upload.addEventListener('change', () => { if (upload.files[0]) doUpload(upload.files[0]); });
     async function doUpload(file) { const notes = prompt('Notes for this version (what changed?)', '') ?? ''; const prog = h('div.small.muted', 'Uploading 0%'); drop.replaceWith(prog); try { const v = await api.upload(project.id, file, notes, (p) => { prog.textContent = `Uploading ${Math.round(p * 100)}%`; }); toast(`${v.label} added`, 'ok'); navigate(`#/p/${project.id}?v=${v.id}`); } catch (e) { toast(e.message, 'err'); renderVersions(); } }
     const log = h('pre.log.hidden');
-    const renderBtn = project.dir ? btn(`Render v${project.versions.length + 1} from the composition`, { icon: 'render', cls: 'sm', onClick: async () => {
+    const renderBtn = project.dir ? btn(`Render v${project.nextVersion ?? project.versions.length + 1} from the composition`, { icon: 'render', cls: 'sm', onClick: async () => {
       renderBtn.disabled = true; log.classList.remove('hidden'); log.textContent = 'Starting render…\n';
       try {
         const { jobId } = await api.render(project.id, {});
@@ -277,6 +277,7 @@ export async function renderReview(root, { projectId, versionId, navigate, topba
 
   // ---------- top bar
   // The file and the version being watched are one control: click the name to rename it, the version to switch.
+  const refVersion = () => project.versions.find((v) => v.source === 'reference') || null; // a remake has one
   const drawTop = () => topbar({
     back: { title: 'All videos', onClick: () => navigate('#/') },
     left: [fileTitle(project.name, {
@@ -286,6 +287,8 @@ export async function renderReview(root, { projectId, versionId, navigate, topba
     center: modeToggle(project, 'review', navigate),
     right: [
       project.versions.length > 1 ? btn('Compare', { icon: 'compare', onClick: () => navigate(`#/p/${project.id}/compare?a=${project.versions[Math.max(0, project.versions.findIndex((v) => v.id === version.id) - 1)].id}&b=${version.id}`) }) : null,
+      // A remake: any version next to the video it remakes (v1 has it as the version before, so Compare does that already).
+      refVersion() && version.id !== refVersion().id && project.versions.findIndex((v) => v.id === version.id) > 1 ? btn('Reference', { icon: 'compare', title: 'Compare this version with the reference video', onClick: () => navigate(`#/p/${project.id}/compare?a=${refVersion().id}&b=${version.id}`) }) : null,
       version.mediaUrl ? downloadLink(project, version) : null,
       menuButton('Send', { icon: 'spark', cls: 'primary', title: 'Send the open notes to the agent, or copy them' }, [
         project.dir ? { label: 'Send to agent', hint: 'Hand all open notes to the Studio agent and watch it edit', icon: 'spark', primary: true, onClick: sendToAgent } : null,

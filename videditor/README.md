@@ -238,6 +238,38 @@ agent says so and repeats these steps.
 5. In Review: talk, draw, point. **Copy prompt** (or let the agent use MCP). The agent edits the
    composition and renders v2. Compare. Repeat.
 
+### Remake a video
+
+**New video → Remake a video** starts from a video that exists instead of a brief: the agent rebuilds
+it as a composition, so that it can be edited.
+
+1. Choose the video (up to 5 minutes), say what should be different if anything (your product, other
+   text, your colours), and tick the box that it is your video or that you have the right to remake it.
+2. ChopChop studies it on this computer: where the shots are, a few frames of each, their main colours,
+   the tempo of the sound. The result is `REFERENCE.md` in the project, with the frames in
+   `.analysis/reference/`. The video itself is `assets/reference.*`, and its sound is one clip on the
+   timeline (`#ref-sound`).
+3. The agent builds one shot per run, each in a conversation of its own, and the chat shows each step
+   with the frames of that shot. Text and graphics become HTML and CSS you can edit. What was filmed
+   (people, screen recordings, 3D) cannot be redrawn: that stretch of the reference is placed on the
+   timeline as footage, and the agent says which clips those are. Before it replies, the agent takes a
+   picture of its shot and compares it with the reference frame of the same moment.
+4. After the last shot the agent looks over the whole film once, and ChopChop renders v1.
+5. The reference is in Review as the first entry, **Reference**. **Compare** puts v1 next to it, and on
+   later versions the **Reference** button does the same.
+
+The bar above the message box says which shot is being built. **Stop** ends it after what is built;
+**Continue** goes on with the next shot. The same happens by itself when the agent reaches a usage
+limit or ChopChop is closed: what is built stays, and Continue picks up where it stopped. The clips of
+shot 3 have ids that start with `s03-`, so "make shot 3 slower" is enough for the agent afterwards.
+A take that runs longer than 8 seconds without a cut is listed as several shots, so that no step is
+large; it stays one clip, which each of those steps lengthens.
+
+A remake is as many agent runs as the video has shots (at most 60, then the shortest shots are joined).
+With Claude Code, two short test films took 20 to 60 seconds a shot, so count on half an hour or more
+for a two-minute video with 40 cuts, and on that much of your subscription. The frames are read by the
+agent you picked (Claude or ChatGPT); nothing else leaves the computer.
+
 ## Composition format (short)
 
 ```html
@@ -266,6 +298,7 @@ videditor/
 ├── lib/
 │   ├── composition.mjs project detection, HTML → clips parser, clip edits, brand, project templates
 │   ├── analyze.mjs     media analysis: probe, cuts, keyframes, contact sheet, tempo/beats, MEDIA.md
+│   ├── reference.mjs   remake: a reference video studied shot by shot, and what the agent is asked per shot
 │   ├── render.mjs      Chrome + ffmpeg frame-exact renderer
 │   ├── sfx.mjs         the built-in sound effects, made from sine waves and noise (no recordings)
 │   ├── agent.mjs       the agent runners (Claude Code; Codex for ChatGPT) and the agent system prompt

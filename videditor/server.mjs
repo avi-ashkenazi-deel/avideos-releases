@@ -24,6 +24,7 @@ import { revealFile } from './lib/reveal.mjs';
 import { ensureSfxKit, sfxCatalog, sfxNames, sfxRel } from './lib/sfx.mjs';
 import { runAgent, AGENTS, isAgent, pickAgent, systemPrompt, diagnose, connectors } from './lib/agent.mjs';
 import { trackBuild } from './lib/build.mjs';
+import { writeReference, loadReference, compositionFor, blankRemake, shotPrompt, finishPrompt, shotTag, clock, referenceProblem, REF_DIR } from './lib/reference.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 // A failed background job must never take the whole app down: log it and keep serving.
@@ -124,7 +125,7 @@ function projectView(p) {
   const versions = store.versions(p.id).map(versionView);
   const latest = versions[versions.length - 1] || null;
   const last = store.feedback({ projectId: p.id }).slice(-1)[0] || null;
-  return { ...p, versions, latest, stats: store.stats(p.id), lastActivity: last ? { at: last.createdAt, author: last.author, body: (last.body || last.transcript || '').slice(0, 80) } : null, project: p.dir ? detectProject(p.dir) : null, revealOnRender: p.revealOnRender !== false, autoRender: p.autoRender !== false, composition: p.dir ? entryOf(p) : null, variants: p.dir && fs.existsSync(p.dir) ? listVariants(p.dir).length : 0, chat: p.chat || [], lastChat: (p.chat || []).slice(-1)[0] || null, agentRunning: agents.has(p.id) };
+  return { ...p, versions, latest, stats: store.stats(p.id), lastActivity: last ? { at: last.createdAt, author: last.author, body: (last.body || last.transcript || '').slice(0, 80) } : null, project: p.dir ? detectProject(p.dir) : null, revealOnRender: p.revealOnRender !== false, autoRender: p.autoRender !== false, composition: p.dir ? entryOf(p) : null, variants: p.dir && fs.existsSync(p.dir) ? listVariants(p.dir).length : 0, chat: p.chat || [], lastChat: (p.chat || []).slice(-1)[0] || null, agentRunning: agents.has(p.id), nextVersion: store.nextNumber(p.id) };
 }
 
 function registerVersion(project, srcFile, { notes = '', source = 'upload', postedByAgent = false, originalName = null, move = false, label = null, ...extra } = {}) {
@@ -201,7 +202,7 @@ function autoRenderIfChanged(prj, before, versionsBefore, reason = '') {
   if (running && !running.done) stopRender(running, 'a newer edit came in');
   const defaults = { quality: 'looks', ...(p.renderDefaults || {}), audio: true, ...projectRenderConfig(p.dir), notes: `Auto-rendered after: ${String(reason).replace(/\s+/g, ' ').slice(0, 160) || 'agent edit'}`, label: null };
   const { job } = plan.length ? startBatch(p, plan) : startRender(p, defaults);
-  p.chat = p.chat || []; p.chat.push({ role: 'agent', system: true, text: plan.length ? `⏳ Auto-rendering ${plan.length} output${plan.length > 1 ? 's' : ''} from render.json…` : `⏳ Auto-rendering v${store.versions(p.id).length + 1}…`, at: new Date().toISOString(), renderJobId: job.id }); store.save();
+  p.chat = p.chat || []; p.chat.push({ role: 'agent', system: true, text: plan.length ? `⏳ Auto-rendering ${plan.length} output${plan.length > 1 ? 's' : ''} from render.json…` : `⏳ Auto-rendering v${store.nextNumber(p.id)}…`, at: new Date().toISOString(), renderJobId: job.id }); store.save();
   trackRender(p, job, 'auto');
   return job;
 }
@@ -228,7 +229,7 @@ async function duckCurves(prj, entry) {
 async function renderItem(prj, job, { quality = 'looks', fps, notes, scale = 1, label = null, format = DEFAULT_FORMAT, crf, maxBitrate, audio = true, alpha = false, entry = null, range = null, name = null, workers = 'auto' } = {}) {
   const fmts = availableFormats(ENCODERS); const fmt = fmts[format]?.available ? format : DEFAULT_FORMAT;
   const useEntry = entry && safePath(prj.dir, entry) && fs.existsSync(safePath(prj.dir, entry)) ? entry : entryOf(prj);
-  const n = store.versions(prj.id).length + 1;
+  const n = store.nextNumber(prj.id);
   const slug = (v) => String(v || '').replace(/[^\w-]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
   const tag = [name ? slug(name) : null, label ? slug(label) : null].filter(Boolean).join('-');
   const rel = `renders/v${n}${tag ? '-' + tag : ''}${fmt === 'png-seq' ? '-frames' : fmts[fmt].ext}`; const out = path.join(prj.dir, rel);
@@ -296,7 +297,9 @@ function listAssets(prj) {
 const analyzing = new Map(); // projectId -> job
 // One background worker does all media analysis, so the server keeps answering while clips are analysed.
 let analysisWorker = null; let analysisSeq = 0; const analysisWaits = new Map();
-function analyzeInWorker(entry, outDir, onLog) {
+const analyzeInWorker = (entry, outDir, onLog) => inWorker({ entry, outDir }, onLog);
+const studyInWorker = (reference, outDir, onLog) => inWorker({ reference, outDir }, onLog); // a video to remake (lib/reference.mjs)
+function inWorker(task, onLog) {
   if (!analysisWorker) {
     analysisWorker = new Worker(new URL('./lib/analyze-worker.mjs', import.meta.url));
     analysisWorker.on('message', ({ id, log, rec, error }) => { const w = analysisWaits.get(id); if (!w) return; if (log) return w.onLog?.(log); analysisWaits.delete(id); error ? w.reject(new Error(error)) : w.resolve(rec); });
@@ -305,7 +308,7 @@ function analyzeInWorker(entry, outDir, onLog) {
     analysisWorker.unref();
   }
   const id = ++analysisSeq;
-  return new Promise((resolve, reject) => { analysisWaits.set(id, { resolve, reject, onLog }); analysisWorker.postMessage({ id, entry, outDir }); });
+  return new Promise((resolve, reject) => { analysisWaits.set(id, { resolve, reject, onLog }); analysisWorker.postMessage({ id, ...task }); });
 }
 function startAnalyze(prj, { force = false } = {}) {
   if (analyzing.has(prj.id)) return analyzing.get(prj.id);
@@ -495,6 +498,36 @@ async function api(req, res, url) {
   if (p === '/api/detect' || p === '/api/projects/detect' || p === '/api/hyperframes/detect') return send(res, 200, detectProject(q.path ? cleanDir(q.path) : q.path));
   if (p === '/api/state' && req.method === 'GET') {
     return send(res, 200, { projects: store.projects().map(projectView), ffmpeg: FFMPEG, dataDir: DATA, home: HOME, port: PORT, version: appVersion(), packaged: PACKAGED });
+  }
+  if (p === '/api/remake' && req.method === 'POST') {
+    // A new project that remakes a video: the file is the body, with x-filename, x-name, x-notes and x-rights: 1.
+    if (!FFMPEG) return err(res, 501, 'Remaking a video needs ffmpeg on PATH');
+    const head = (k) => { try { return decodeURIComponent(req.headers[k] || ''); } catch { return ''; } };
+    const fileName = safeName(head('x-filename') || 'reference.mp4');
+    const src = path.join(DATA, `upload-${Date.now()}-${fileName}`); await readToFile(req, src);
+    const drop = () => { try { fs.unlinkSync(src); } catch {} };
+    // A remake copies how someone's video looks: the person says it is theirs to copy before anything is made.
+    if (req.headers['x-rights'] !== '1') { drop(); return err(res, 400, 'Confirm that this is your video, or that you have the right to use it.'); }
+    try { return send(res, 201, projectView(await createRemake({ src, fileName, name: head('x-name'), notes: head('x-notes') }))); }
+    catch (e) { drop(); return err(res, 400, e.message); }
+  }
+  if ((x = m(/^\/api\/projects\/([^/]+)\/remake$/)) && req.method === 'POST') {
+    // { action: 'start' } builds the next shot and goes on from there; { action: 'stop' } stops after what is built.
+    const prj = store.project(x[1]); if (!prj) return err(res, 404, 'Project not found');
+    const rm = prj.remake; if (!rm) return err(res, 400, 'This project does not remake a reference video');
+    const b = await readJson(req);
+    if (b.action === 'stop') {
+      if (rm.state === 'running') { rm.state = 'stopped'; rm.why = 'Stopped by you.'; store.save(); const hnd = agents.get(prj.id); if (hnd?.remake) { hnd.cancelled = true; try { hnd.kill?.('Stopped by you.'); } catch {} } }
+      return send(res, 200, { ok: true, remake: rm });
+    }
+    if (rm.state === 'done') return err(res, 400, 'This remake is built. Ask for changes in the chat.');
+    if (isAgent(b.agent) && b.agent !== prj.agent) { prj.agent = b.agent; prj.agentSessionId = null; }
+    const kind = agentOf(prj);
+    if (!hasAgent(kind)) return err(res, 501, `${AGENTS[kind].label} was not found on PATH (looked for "${AGENTS[kind].bin()}"). Install it with: ${AGENTS[kind].install}   then sign in: ${AGENTS[kind].signIn}`);
+    if (!loadReference(prj.dir)) return err(res, 400, 'The study of the reference video is missing from this project (.analysis/reference/shots.json)');
+    Object.assign(rm, { state: 'running', why: null }); store.save();
+    remakeNext(prj.id); // when the agent is busy with a message, the remake starts after it
+    return send(res, 202, { ok: true, remake: rm, running: agents.get(prj.id)?.jobId || null });
   }
   if (p === '/api/projects' && req.method === 'POST') {
     const b = await readJson(req);
@@ -724,7 +757,8 @@ async function api(req, res, url) {
   }
   if ((x = m(/^\/api\/projects\/([^/]+)\/chat$/)) && req.method === 'GET') {
     const prj = store.project(x[1]); if (!prj) return err(res, 404, 'Project not found');
-    return send(res, 200, { chat: prj.chat || [], running: agents.get(prj.id)?.jobId || null, queued: (agentQueues.get(prj.id) || []).length, sessionId: prj.agentSessionId || null, claude: findBin(CLAUDE_BIN), agent: agentOf(prj) });
+    // A remake that has a shot left counts as waiting work: Studio follows the run that starts next.
+    return send(res, 200, { chat: prj.chat || [], running: agents.get(prj.id)?.jobId || null, queued: (agentQueues.get(prj.id) || []).length + (prj.remake?.state === 'running' && !agents.has(prj.id) ? 1 : 0), sessionId: prj.agentSessionId || null, claude: findBin(CLAUDE_BIN), agent: agentOf(prj), remake: prj.remake || null });
   }
   if ((x = m(/^\/api\/projects\/([^/]+)\/agent$/)) && req.method === 'POST') {
     // The Studio chat: hands the message to the agent (Claude Code, or ChatGPT through Codex) running in the project folder.
@@ -787,7 +821,7 @@ async function api(req, res, url) {
   if ((x = m(/^\/api\/jobs\/([^/]+)\/events$/))) {
     const job = jobs.get(x[1]); if (!job) return err(res, 404, 'Job not found');
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive', 'Access-Control-Allow-Origin': '*' });
-    const write = (line) => { if (line === null) { res.write(`event: done\ndata: ${JSON.stringify({ ok: job.ok, versionId: job.versionId, result: job.result, cost: job.cost, folder: job.folder || null, batch: job.batch || null, renderJobId: job.renderJobId || null, stopped: job.stopped || null })}\n\n`); res.end(); } else res.write(`data: ${JSON.stringify(line)}\n\n`); };
+    const write = (line) => { if (line === null) { res.write(`event: done\ndata: ${JSON.stringify({ ok: job.ok, versionId: job.versionId, result: job.result, cost: job.cost, folder: job.folder || null, batch: job.batch || null, renderJobId: job.renderJobId || null, stopped: job.stopped || null, remake: job.remake || null })}\n\n`); res.end(); } else res.write(`data: ${JSON.stringify(line)}\n\n`); };
     for (const l of job.lines) write(l);
     if (job.done) return write(null);
     job.listeners.add(write); req.on('close', () => job.listeners.delete(write));
@@ -956,6 +990,8 @@ const server = http.createServer(async (req, res) => {
 
 seedDemo();
 for (const p of store.db.projects) if (p.dir && fs.existsSync(p.dir)) { watchAssets(p); if (FFMPEG) startAnalyze(p); }
+// A remake that was building when ChopChop was closed: its agent is gone. The shots it built are kept; Continue goes on.
+for (const p of store.db.projects) if (p.remake?.state === 'running') { p.remake.state = 'stopped'; p.remake.why = 'ChopChop was closed while it was building.'; }
 // ---- images in the chat. Saved under assets/chat/ (they show in Assets and can go into the video); the agent gets their paths.
 const CHAT_IMAGE_TYPES = { 'image/png': '.png', 'image/jpeg': '.jpg', 'image/webp': '.webp', 'image/gif': '.gif' };
 const CHAT_IMAGE_MAX = 20 * 1024 * 1024;
@@ -984,9 +1020,91 @@ const buildInfo = PACKAGED ? () => ({}) : trackBuild(ROOT);
 const STARTED = new Date().toISOString();
 // Claude Code opens the files itself; Codex is handed the pictures with the message (runCodex) and gets the paths to use them.
 const chatImagesNote = (images, kind = 'claude') => `Images attached to this message (${kind === 'codex' ? 'you can see them; they are also saved in the project folder' : 'saved in the project folder; open each one with the Read tool before you answer'}):\n${images.map((p) => `- ${p}`).join('\n')}\nThey may be a reference or feedback (for example a screenshot of what to change), or something to put in the video: the message says which. To put one in the video, use its path as the src.`;
+// ---- remake: a project that rebuilds a reference video (lib/reference.mjs). The agent builds one shot per run, each
+// run a conversation of its own, and after the last shot one more run looks over the whole film. How far it got is
+// kept on the project after every run, so that a stop, a usage limit or a restart loses nothing: it goes on with the
+// next shot. prj.remake = { reference, name, shots, done, state: ready | running | stopped | done, why, versionId, notes }.
+const runFfmpeg = (args) => new Promise((resolve) => { try { const c = spawn('ffmpeg', args, { stdio: 'ignore' }); c.on('error', () => resolve(false)); c.on('close', (code) => resolve(code === 0)); } catch { resolve(false); } });
+async function createRemake({ src, fileName, name = '', notes = '' }) {
+  const no = referenceProblem(probeMedia(src)); if (no) throw new Error(no);
+  const title = String(name || '').trim().slice(0, 120) || fileName.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim() || 'Remake';
+  notes = String(notes || '').trim().slice(0, 2000);
+  const dir = createProject(title, { base: PROJECTS, template: 'blank' });
+  const refRel = `assets/reference${(path.extname(fileName) || '.mp4').toLowerCase()}`; const refAbs = path.join(dir, refRel);
+  let prj = null;
+  try {
+    try { fs.renameSync(src, refAbs); } catch { fs.copyFileSync(src, refAbs); fs.unlinkSync(src); } // the upload becomes the project's file
+    const ref = await studyInWorker(refAbs, path.join(dir, REF_DIR), (t) => console.log(`[remake] ${title}: ${t}`));
+    // The reference's sound becomes a file of its own: one clip in the composition, easy to swap for another.
+    const soundRel = 'assets/reference-sound.m4a';
+    const sound = ref.hasAudio && (await runFfmpeg(['-y', '-v', 'error', '-i', refAbs, '-vn', '-c:a', 'aac', '-b:a', '192k', path.join(dir, soundRel)])) ? soundRel : null;
+    Object.assign(ref, { file: refRel, name: fileName, sound, notes });
+    writeReference(dir, ref);
+    fs.writeFileSync(path.join(dir, 'index.html'), blankRemake({ title, id: path.basename(dir), ...compositionFor(ref), sound }));
+    fs.writeFileSync(path.join(dir, 'BRIEF.md'), `# ${title}\n\nA remake of the video ${fileName}: the same film, rebuilt as a composition that can be edited. REFERENCE.md lists its shots.\n${notes ? `\nWhat should be different from the reference: ${notes}\n` : ''}`);
+    prj = store.addProject({ name: title, dir, assetsDir: null, tags: [], chat: [] });
+    // Review plays the reference in the browser, next to the renders. A file the browser cannot read (a .mov, ProRes,
+    // HEVC) is shown there as an H.264 copy; the project keeps the file as it came.
+    let show = refAbs; let showName = fileName;
+    if (!['.mp4', '.webm'].includes(path.extname(refAbs).toLowerCase()) || proxyReason(refAbs)) {
+      const copy = path.join(DATA, `reference-${Date.now()}.mp4`);
+      if (await runFfmpeg(['-y', '-v', 'error', '-i', refAbs, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', copy])) { show = copy; showName = fileName.replace(/\.[^.]+$/, '') + '.mp4'; }
+      else fs.rmSync(copy, { force: true });
+    }
+    const v = registerVersion(prj, show, { notes: 'The video this project remakes.', source: 'reference', originalName: showName, label: 'Reference', number: 0, move: show !== refAbs });
+    prj.remake = { reference: refRel, name: fileName, shots: ref.shots.length, done: 0, state: 'ready', why: null, versionId: v.id, notes, createdAt: new Date().toISOString() };
+    store.save();
+    watchAssets(prj); startAnalyze(prj);
+    return prj;
+  } catch (e) { if (prj) store.removeProject(prj.id); fs.rmSync(dir, { recursive: true, force: true }); throw e; }
+}
+// A run of the remake ended: count the step, or stop the remake with the reason.
+function remakeStepEnded(p, step, error) {
+  const rm = p.remake; if (!rm) return;
+  if (error) { if (rm.state === 'running') { rm.state = 'stopped'; rm.why = String(error).split('\n')[0].slice(0, 300); } }
+  else { rm.done = Math.max(rm.done, step); if (rm.done > rm.shots) { rm.state = 'done'; rm.why = null; } }
+  rm.updatedAt = new Date().toISOString();
+}
+// Start the next step of a running remake, when the agent is free. Step shots + 1 is the look over the whole film.
+// It is called when a run has ended, with nobody waiting for an answer: whatever goes wrong here stops the remake
+// with the reason, and never the server.
+function remakeNext(projectId) {
+  try { return remakeStep(projectId); }
+  catch (e) { console.error(`[remake] ${e?.stack || e}`); const rm = store.project(projectId)?.remake; if (rm?.state === 'running') { rm.state = 'stopped'; rm.why = `ChopChop could not start the next shot: ${e.message}`; store.save(); } return false; }
+}
+function remakeStep(projectId) {
+  const prj = store.project(projectId); const rm = prj?.remake;
+  if (!rm || rm.state !== 'running' || agents.has(projectId) || (agentQueues.get(projectId) || []).length) return false;
+  const halt = (why) => { rm.state = 'stopped'; rm.why = why; store.save(); return false; };
+  const ref = prj.dir ? loadReference(prj.dir) : null; if (!ref) return halt('The study of the reference video is missing from this project.');
+  const kind = agentOf(prj); if (!hasAgent(kind)) return halt(`${AGENTS[kind].label} was not found on this computer.`);
+  const total = ref.shots.length; rm.shots = total; const step = rm.done + 1;
+  if (step > total + 1) { rm.state = 'done'; store.save(); return false; }
+  // The clips of the remake so far. A shot is on screen when one of them covers most of its time: a scene that goes on
+  // without a cut is one clip over several shots.
+  const clips = (parseProject(prj.dir, entryOf(prj))?.clips || []).filter((c) => /^s\d\d-/.test(c.id || ''));
+  const own = (n) => clips.some((c) => c.id.startsWith(shotTag(n)));
+  const onScreen = (s) => clips.some((c) => Math.min(s.end, c.start + (c.duration ?? ref.duration)) - Math.max(s.start, c.start) > (s.end - s.start) / 2);
+  const frameUrl = loadPlaywright() ? `http://127.0.0.1:${PORT}/api/projects/${prj.id}/frame` : null; // the agent checks its shot against the reference
+  const there = (files) => files.filter((f) => f && fs.existsSync(path.join(prj.dir, f)));
+  let message, shown, pics;
+  if (step <= total) {
+    const s = ref.shots[step - 1]; pics = there(s.frames.map((f) => f.file));
+    message = shotPrompt(ref, step, { notes: rm.notes, kind, again: own(step), frameUrl });
+    shown = `🎬 Remake: shot ${step} of ${total} (${clock(s.start)} to ${clock(s.end)})`;
+  } else {
+    pics = there([ref.sheet?.file]);
+    message = finishPrompt(ref, { notes: rm.notes, kind, missing: ref.shots.filter((s) => !onScreen(s)).map((s) => s.n), frameUrl });
+    shown = `🎬 Remake: all ${total} shots are built. Checking the whole film`;
+  }
+  prj.chat = prj.chat || []; prj.chat.push({ role: 'user', text: shown, at: new Date().toISOString(), author: 'ChopChop', remake: step, ...(pics.length ? { images: pics } : {}) }); store.save();
+  // Claude Code opens the frames itself; Codex is handed them with the message.
+  startAgentRun(prj, { message, shown, fresh: true, kind, images: kind === 'codex' ? pics : [], remake: step });
+  return true;
+}
 // ---- agent runs. One at a time per project; messages sent meanwhile wait in agentQueues and start in order.
 const agentQueues = new Map(); // projectId -> [{ queueId, message, shown, fresh, kind }]
-function startAgentRun(prj, { message, shown, fresh = false, kind = 'claude', noteIds = [], images = [] }) {
+function startAgentRun(prj, { message, shown, fresh = false, kind = 'claude', noteIds = [], images = [], remake = 0 }) {
     const b = { fresh };
     const job = newJob('agent');
     const entry = { role: 'agent', text: '', tools: [], at: new Date().toISOString() };
@@ -998,7 +1116,7 @@ function startAgentRun(prj, { message, shown, fresh = false, kind = 'claude', no
     const system = systemPrompt({ dir: prj.dir, composition: parseProject(prj.dir, activeEntry), files: listFiles(prj.dir).filter((f) => !KIT_FILES.has(f.path)) /* the agent's instructions already list the sound effects */, assetsDir: prj.assetsDir || null, entry: activeEntry, variants: listVariants(prj.dir).map((v) => v.entry), connected: kind === 'codex' ? null : connectors() });
     // Codex keeps the instructions a conversation started with, so a later message says what may be different by now.
     const resumeNote = `(From ChopChop: since your last turn the person may have changed the composition by hand, and files may have been added or removed. The active composition file is ${activeEntry}: read it again before you change it.)`;
-    const handle = { jobId: job.id, kill: null };
+    const handle = { jobId: job.id, kill: null, remake }; // remake: the step of a remake this run builds (0: an ordinary message)
     agents.set(prj.id, handle);
     const onEvent = (ev) => {
       if (ev.type === 'text') { entry.tools.push({ note: ev.text }); entry.text = ev.text; }
@@ -1025,6 +1143,7 @@ function startAgentRun(prj, { message, shown, fresh = false, kind = 'claude', no
         p.chat.push(entry);
         // Keep the session only when the run succeeded, so a broken session never blocks the chat.
         p.agentSessionId = out.error ? null : (out.sessionId || p.agentSessionId || null);
+        if (remake) remakeStepEnded(p, remake, out.error ? (handle.cancelled ? 'Stopped by you.' : out.error) : null);
         store.save();
       }
       if (out.error) console.error(`[agent] ${prj.name}: ${out.error}`);
@@ -1032,11 +1151,13 @@ function startAgentRun(prj, { message, shown, fresh = false, kind = 'claude', no
       else for (const id of noteIds) store.updateFeedback(id, { handledAt: new Date().toISOString() });
       for (const v of listVariants(prj.dir)) snapshot(prj.dir, v.entry, (message.startsWith('Apply the review feedback') ? 'review notes' : message.replace(/^🎙 /, '')).slice(0, 40), 'agent');
       agents.delete(prj.id);
-      const rj = out.error ? null : autoRenderIfChanged(prj, hashBefore, versionsBefore, shown);
+      // A remake renders once, when its last step is done, and not after every shot.
+      const rj = out.error ? null : remake ? (p?.remake?.state === 'done' ? autoRenderIfChanged(prj, null, versionsBefore, 'the remake') : null) : autoRenderIfChanged(prj, hashBefore, versionsBefore, shown);
+      const rm = remake && p?.remake ? { ...p.remake } : null;
       job.push({ type: 'done', result: out.result, cost: out.cost, sessionId: out.sessionId, renderJobId: rj?.id || null });
-      job.finish(!out.error, { result: out.result, cost: out.cost, renderJobId: rj?.id || null });
-      setImmediate(() => runNextQueued(prj.id));
-    })().catch((e) => { agents.delete(prj.id); job.push({ type: 'error', message: e.message }); job.finish(false); setImmediate(() => runNextQueued(prj.id)); });
+      job.finish(!out.error, { result: out.result, cost: out.cost, renderJobId: rj?.id || null, remake: rm });
+      setImmediate(() => { runNextQueued(prj.id); remakeNext(prj.id); });
+    })().catch((e) => { agents.delete(prj.id); const p = store.project(prj.id); if (remake && p) { remakeStepEnded(p, remake, e.message); store.save(); } job.push({ type: 'error', message: e.message }); job.finish(false); setImmediate(() => { runNextQueued(prj.id); remakeNext(prj.id); }); });
     return job;
 }
 function runNextQueued(projectId) {

@@ -314,6 +314,11 @@ label.field > span { display: block; font-size: 12px; color: var(--fg-1); margin
 .msg.sys + .msg.sys { margin-top: -10px; }
 .msg.sys .sysline a { color: var(--fg-1); }
 .chat .compose { padding: 6px 10px 10px; }
+.remakebar { margin: 2px 10px 2px; padding: 8px 10px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--bg-2); display: grid; gap: 6px; font-size: 12.5px; flex: none; }
+.remakebar .rline, .remakebar .ractions { display: flex; align-items: center; gap: 8px; }
+.remakebar .rtext { flex: 1; min-width: 0; }
+.remakebar .rwhy { color: var(--fg-2); font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+.remakebar a.btn { text-decoration: none; }
 .compose .box { border: 1px solid var(--line-2); background: var(--bg-2); border-radius: 12px; padding: 8px 8px 6px; display: grid; gap: 4px; transition: border-color .15s, box-shadow .15s; }
 .compose .box:focus-within { border-color: var(--fg-2); box-shadow: 0 0 0 3px rgba(255,255,255,.04); }
 .compose .box textarea { border: 0; background: transparent; outline: none; resize: none; min-height: 24px; max-height: 220px; padding: 4px 4px; font-size: 13px; line-height: 1.45; width: 100%; font-family: var(--sans); }

@@ -82,7 +82,7 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
       if (d.stopped) { toast(`Render stopped: ${d.stopped}`); return; }
       if (d.ok && d.folder) { toast('PNG sequence ready', 'ok'); if (!quiet) modal('PNG sequence ready', h('div', h('p', 'The frames are in:'), h('pre.log', d.folder))); }
       else if (d.ok) {
-        const n = d.batch ? d.batch.length : 1; const name = n > 1 ? `${n} files` : `v${project.versions.length}`;
+        const n = d.batch ? d.batch.length : 1; const name = n > 1 ? `${n} files` : project.versions.find((v) => v.id === d.versionId)?.label || `v${project.versions.length}`;
         const review = () => navigate(d.versionId ? `#/p/${project.id}?v=${d.versionId}` : `#/p/${project.id}`);
         // Warnings (footage that failed to load renders black) must not hide behind a green "ready".
         const warns = [...new Set(renderLog.split('\n').filter((l) => l.startsWith('⚠')).map((l) => l.replace(/^⚠\s*/, '')))];
@@ -996,7 +996,33 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
     addImages(imgs);
   });
   const compose = h('div.compose', h('div.box', ctx, tray, ta, h('div.row', agentSel, attachBtn, newChatBtn, h('span.spacer'), h('span.hint', 'Enter ↵'), stopBtn, sendBtn)), fileIn);
-  const chat = h('div.chat', msgs, compose);
+  // A project that remakes a reference video: how far the agent is, and Stop, Continue or Start.
+  const remakeBar = h('div.remakebar.hidden');
+  function renderRemake() {
+    const rm = project.remake; const seenKey = `videditor.remakeSeen.${project.id}`;
+    if (!rm || (rm.state === 'done' && localStorage.getItem(seenKey))) { remakeBar.classList.add('hidden'); return; }
+    const total = rm.shots; const left = total - rm.done;
+    const act = async (action) => {
+      try { const r = await api.remake(project.id, action, action === 'start' ? { agent: agentSel.value || agentKind() } : {}); project.remake = r.remake; renderRemake(); if (action === 'start' && !agentJob) followNextQueued(); }
+      catch (e) { toast(e.message, 'err', { ms: 8000 }); }
+    };
+    let text; let action = null;
+    if (rm.state === 'running') { text = left > 0 ? `Remake: building shot ${rm.done + 1} of ${total}` : 'Remake: checking the whole film'; action = btn('Stop', { cls: 'sm', title: 'Stop after what is built. Continue picks up at this shot.', onClick: () => act('stop') }); }
+    else if (rm.state === 'stopped') { text = left > 0 ? `Remake paused: ${rm.done} of ${total} shots built` : `Remake paused: all ${total} shots built, the last check is left`; action = btn('Continue', { cls: 'sm primary', onClick: () => act('start') }); }
+    else if (rm.state === 'ready') { text = `Remake of ${rm.name}: ${total} shot${total === 1 ? '' : 's'} to build`; action = btn('Start', { cls: 'sm primary', onClick: () => act('start') }); }
+    else {
+      const ref = (project.versions || []).find((v) => v.id === rm.versionId); const latest = (project.versions || []).slice(-1)[0];
+      text = 'Remake built';
+      action = h('span.ractions', ref && latest && latest.id !== ref.id ? h('a.btn.sm', { href: `#/p/${project.id}/compare?a=${ref.id}&b=${latest.id}` }, 'Compare with the reference') : h('span.muted', 'Rendering…'), btn('', { icon: 'close', cls: 'ghost icon sm', title: 'Hide', onClick: () => { localStorage.setItem(seenKey, '1'); renderRemake(); } }));
+    }
+    remakeBar.classList.remove('hidden');
+    remakeBar.replaceChildren(...[
+      h('div.rline', h('span.rtext', text), action),
+      rm.state === 'done' ? null : h('div.progress', h('i', { style: { width: `${Math.round((Math.min(rm.done, total + 1) / (total + 1)) * 100)}%` } })),
+      rm.state === 'stopped' && rm.why ? h('div.rwhy', rm.why) : null,
+    ].filter(Boolean));
+  }
+  const chat = h('div.chat', msgs, remakeBar, compose);
   // Drop images anywhere on the chat panel.
   const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
   let dragDepth = 0;
@@ -1059,6 +1085,7 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
     const atBottom = msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 80;
     msgs.replaceChildren(...(list.length ? list.map(msgEl) : [h('div.empty-chat', h('div.ehead', svg('sparkle'), h('b', 'Make a video with the agent')), h('p', 'Describe what you want. The agent writes the composition on this computer; watch it in the preview, adjust on the timeline, talk and draw on the frame to change it.'), h('div.sugs', ['Make a 10-second product teaser: dark background, bold title, three feature lines, call to action at the end.', 'Change the title to "Hello world" and make it enter at 1s.', 'Add a warm gradient background and a logo sting at the start.'].map((s) => h('button.sug', { on: { click: () => { ta.value = s; grow(); ta.focus(); } } }, s))))]));
     if (atBottom || list.some((m) => m.live)) msgs.scrollTop = msgs.scrollHeight;
+    renderRemake();
   }
   async function runDiagnostics() {
     const kind = agentSel.value || agentKind(); const name = caps.agents?.[kind]?.label || 'Claude Code';
@@ -1093,13 +1120,24 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
   let currentLive = null;
   // Refresh the chat from the server, keeping the in-progress reply on screen.
   async function syncChat() {
-    try { const st = await api.chat(project.id); project.chat = st.chat || []; renderChat(currentLive && agentJob ? [...project.chat, currentLive] : project.chat); return st; } catch { return null; }
+    try { const st = await api.chat(project.id); project.chat = st.chat || []; if (st.remake) project.remake = st.remake; renderChat(currentLive && agentJob ? [...project.chat, currentLive] : project.chat); return st; } catch { return null; }
   }
   // After a run ends, the server starts the next queued message by itself: follow it.
   async function followNextQueued() {
     for (let i = 0; i < 6 && !gone; i++) {
       const st = await api.chat(project.id).catch((e) => { lost(e); return null; }); if (!st || gone) return;
-      if (st.running) { const live = { role: 'agent', text: '', tools: [], at: new Date().toISOString(), live: true, status: 'starting the next request' }; project.chat = st.chat || []; renderChat([...project.chat, live]); setBusy(true); followJob(st.running, live); return; }
+      // Runs that began and ended while this page was busy with the one before (a run can be short): nothing will
+      // report them, so show where things are now, and follow the render that the last one may have started.
+      const said = (list) => (list || []).filter((m) => !m.system).length; // render notes come and go by themselves
+      const missed = !st.running && !st.queued && (said(st.chat) !== said(project.chat) || (st.remake && (st.remake.state !== project.remake?.state || st.remake.done !== project.remake?.done)));
+      if (st.remake) project.remake = st.remake;
+      if (missed) {
+        if (!(await refreshProject())) return; renderChat(project.chat || []); reloadComp();
+        api.renderStatus(project.id).then((r) => { if (r.running && !gone) followRender(r.running, { quiet: true }); }).catch(() => {});
+        if (st.remake?.state === 'done') toast('Remake built', 'ok');
+        return;
+      }
+      if (st.running) { const live = { role: 'agent', text: '', tools: [], at: new Date().toISOString(), live: true, status: st.remake?.state === 'running' ? 'building the next shot' : 'starting the next request' }; project.chat = st.chat || []; renderChat([...project.chat, live]); setBusy(true); followJob(st.running, live); return; }
       if (!st.queued) return;
       await new Promise((r) => setTimeout(r, 300));
     }
@@ -1122,7 +1160,10 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
         const d = JSON.parse(e.data); live.live = false; if (!live.text && d.result) live.text = d.result;
         if (!(await refreshProject())) return; loadNotes(); if (!Array.isArray(project.chat)) project.chat = []; renderChat(project.chat.length ? project.chat : [...project.chat, live]);
         await renderVariants(); if (gone) return; await reloadComp(); if (gone) return;
-        if (d.renderJobId) followRender(d.renderJobId, { quiet: true }); toast(d.ok ? 'Agent finished' : 'Agent stopped with an error', d.ok ? 'ok' : 'err');
+        if (d.renderJobId) followRender(d.renderJobId, { quiet: true });
+        // A remake is many runs: say something when it is built or when it stops, not after every shot.
+        if (d.remake) { if (d.remake.state === 'done') toast('Remake built', 'ok'); else if (d.remake.state === 'stopped') toast(`Remake paused. ${d.remake.why || ''}`.trim(), d.remake.why === 'Stopped by you.' ? '' : 'err', { ms: 6000 }); }
+        else toast(d.ok ? 'Agent finished' : 'Agent stopped with an error', d.ok ? 'ok' : 'err');
         currentLive = null; followNextQueued();
       });
       es.onerror = () => { endStream(es); agentJob = null; setBusy(false); live.live = false; redraw(); };
@@ -1185,7 +1226,7 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
     preset.addEventListener('change', syncSize); syncSize();
     const adv = h('details', { open: !!(saved.crf || saved.maxBitrate || saved.fps || saved.alpha) }, h('summary', { style: { cursor: 'pointer', color: 'var(--fg-1)', fontSize: '12.5px' } }, 'Advanced'),
       h('div.inspector', { style: { border: 0, padding: '8px 0 0' } }, crfRow, h('div.irow', h('span', 'Max bitrate'), h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center' } }, maxBitrate, h('span.small.muted', 'Mbps'))), h('div.irow', h('span', 'Frame rate'), h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center' } }, fpsIn, h('span.small.muted', 'fps'))), h('div.irow', h('span', 'Alpha'), alphaRow)));
-    const ok = await modal(`Render v${project.versions.length + 1}`, h('div', h('label.field', h('span', 'What'), what, planNote), h('label.field', h('span', 'Format'), format, note), h('div', { style: { display: 'flex', gap: '12px' } }, h('label.field', { style: { flex: 1 } }, h('span', 'Size'), preset), h('label.field', { style: { flex: '0 0 auto' } }, h('span', 'Sound'), h('label', { style: { display: 'flex', gap: '6px', alignItems: 'center', height: '30px', cursor: 'pointer' } }, audioCb, audioLabel)), h('label.field', { style: { flex: 1 } }, h('span', 'Quality'), quality)), soundNote, sizeNote, adv, h('label.field', { style: { marginTop: '10px' } }, h('span', 'Version notes'), notes)), { actions: [{ label: 'Render all sizes', cls: 'ghost', value: 'all' }, { label: 'Render', cls: 'primary', icon: 'render', value: true }] });
+    const ok = await modal(`Render v${project.nextVersion ?? project.versions.length + 1}`, h('div', h('label.field', h('span', 'What'), what, planNote), h('label.field', h('span', 'Format'), format, note), h('div', { style: { display: 'flex', gap: '12px' } }, h('label.field', { style: { flex: 1 } }, h('span', 'Size'), preset), h('label.field', { style: { flex: '0 0 auto' } }, h('span', 'Sound'), h('label', { style: { display: 'flex', gap: '6px', alignItems: 'center', height: '30px', cursor: 'pointer' } }, audioCb, audioLabel)), h('label.field', { style: { flex: 1 } }, h('span', 'Quality'), quality)), soundNote, sizeNote, adv, h('label.field', { style: { marginTop: '10px' } }, h('span', 'Version notes'), notes)), { actions: [{ label: 'Render all sizes', cls: 'ghost', value: 'all' }, { label: 'Render', cls: 'primary', icon: 'render', value: true }] });
     if (!ok) return;
     const opts = { format: format.value, quality: quality.value, crf: crf.value ? Number(crf.value) : undefined, maxBitrate: maxBitrate.value ? Number(maxBitrate.value) : undefined, fps: fpsIn.value ? Number(fpsIn.value) : undefined, audio: audioCb.checked, alpha: alphaCb.checked && !!fmts[format.value]?.alpha, notes: notes.value.trim() };
     if (what.value === 'range') opts.range = { start: IO.in ?? 0, end: IO.out ?? dur };
@@ -1237,6 +1278,7 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
   api.renderStatus(project.id).then((r) => { if (r.running) followRender(r.running, { quiet: true }); }).catch(() => {});
   const chatState = await api.chat(project.id).catch(() => null);
   if (gone) return;
+  if (chatState?.remake) project.remake = chatState.remake; // it may have moved on since the project was read
   if (Array.isArray(chatState?.chat)) { project.chat = chatState.chat; renderChat(project.chat); }
   if (chatState?.running) {
     agentJob = chatState.running; setBusy(true);
@@ -1247,5 +1289,6 @@ export async function renderStudio(root, { projectId, prompt, navigate, topbar }
     const finish = async () => { endStream(es); agentJob = null; setBusy(false); if (!(await refreshProject())) return; loadNotes(); renderChat(project.chat || []); reloadComp(); followNextQueued(); };
     es.addEventListener('done', finish); es.onerror = finish;
   }
+  else if (chatState?.queued) followNextQueued(); // between two runs (the next shot of a remake, a queued message)
   if (prompt && !chatState?.running) { ta.value = prompt; history.replaceState(null, '', `#/studio/${project.id}`); setTimeout(send, 400); }
 }
