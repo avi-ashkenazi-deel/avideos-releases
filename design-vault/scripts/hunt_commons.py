@@ -18,7 +18,7 @@ from datetime import date
 from pathlib import Path
 
 API = "https://commons.wikimedia.org/w/api.php"
-UA = "avideos-design-vault/0.1 (personal design reference collector)"
+UA = "design-reference-collector/1.0"
 # Wikimedia only serves a fixed set of thumbnail widths now.
 THUMB_WIDTH = 960
 

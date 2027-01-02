@@ -1,0 +1,922 @@
+{
+  "collection": "tv-interfaces",
+  "batch": "2027-01-02-teletext-art",
+  "source": "archives",
+  "items": [
+    {
+      "id": 1,
+      "file": "001-regressive-self-reference-in-teletext.png",
+      "title": "Regressive self-reference in teletext",
+      "year": 1979,
+      "tags": [
+        "teletext",
+        "pixel-art",
+        "norwegian"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=1747",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/regressivereference.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Arild Boman",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 2,
+      "file": "002-teletext-figure.png",
+      "title": "Teletext figure",
+      "year": 1979,
+      "tags": [
+        "teletext",
+        "pixel-art",
+        "norwegian"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=1742",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/teletextfigure.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Arild Boman",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 3,
+      "file": "003-fill-it-up.png",
+      "title": "Fill it up!",
+      "year": 1979,
+      "tags": [
+        "teletext",
+        "pixel-art",
+        "norwegian"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=1736",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/fillitup.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Arild Boman",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 4,
+      "file": "004-unmask.png",
+      "title": "Unmask",
+      "year": 2022,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=1642",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/KleinTonno-Unmask.gif",
+      "license": "unknown (personal reference)",
+      "artist": "KleinTonno",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 5,
+      "file": "005-defrosting-cable.png",
+      "title": "Defrosting cable",
+      "year": 2022,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=1635",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/Gleb_Divov-Defrosting_cable.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Gleb Divov",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 6,
+      "file": "006-another-webb-another-space.png",
+      "title": "Another Webb, Another Space",
+      "year": 2022,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=1633",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/Gleb_Divov-Another_Webb_Another_Space.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Gleb Divov",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 7,
+      "file": "007-kaunas-2022.png",
+      "title": "Kaunas 2022",
+      "year": 2022,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=1631",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/Gleb_Divov-Kaunas_2022.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Gleb Divov",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 8,
+      "file": "008-wissen.png",
+      "title": "WISSEN",
+      "year": 2022,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=1625",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/numo-WISSEN.gif",
+      "license": "unknown (personal reference)",
+      "artist": "numo",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 9,
+      "file": "009-prost-servus.png",
+      "title": "Prost Servus",
+      "year": 2022,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=1615",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/Nissla_Prost_Servus.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Nissla",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 10,
+      "file": "010-tears-in-the-rain.png",
+      "title": "Tears in the rain",
+      "year": 2022,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=1597",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/tius-Tears_in_the_rain.gif",
+      "license": "unknown (personal reference)",
+      "artist": "tius",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 11,
+      "file": "011-jr-8monroe-3.png",
+      "title": "8Monroe 3",
+      "year": 2022,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=1582",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/Bloom-Jr.-8Monroe-3.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Bloom Jr.",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 12,
+      "file": "012-challenger-1986.png",
+      "title": "Challenger 1986",
+      "year": 2022,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=1575",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/Christoph_Faulhaber-Challenger_1986.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Christoph Faulhaber",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 13,
+      "file": "013-game-of-war.png",
+      "title": "Game of war",
+      "year": 2022,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=1568",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/sp4ce_Game_of_war.gif",
+      "license": "unknown (personal reference)",
+      "artist": "sp4ce",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 14,
+      "file": "014-gun-rights.png",
+      "title": "Gun rights",
+      "year": 2022,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=1565",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/sp4ce_Gun_rights.gif",
+      "license": "unknown (personal reference)",
+      "artist": "sp4ce",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 15,
+      "file": "015-war-heroes.png",
+      "title": "War Heroes",
+      "year": 2022,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=1558",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/Max_Haarich-War_Heroes.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Max Haarich",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 16,
+      "file": "016-technology-and-heartbreak.png",
+      "title": "Technology and Heartbreak",
+      "year": 2022,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=1553",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/Claudie_Linke-Technology_and_Heartbreak.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Claudie Linke",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 17,
+      "file": "017-kafkaesque-nights.png",
+      "title": "Kafkaesque Nights",
+      "year": 2022,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=1551",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/Claudie_Linke-Kafkaesque_Nights.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Claudie Linke",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 18,
+      "file": "018-economics-i.png",
+      "title": "Economics I",
+      "year": 2022,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=1549",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/Claudie_Linke-Economics_I.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Claudie Linke",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 19,
+      "file": "019-gratitude.png",
+      "title": "Gratitude",
+      "year": 2022,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=1544",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/Quasimondo-Gratitude.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Quasimondo",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 20,
+      "file": "020-water-part2.png",
+      "title": "Water-Part2",
+      "year": 2022,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=1538",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/Uwe_Dresemann_aka_Buzzlightning-Water-Part2.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Buzzlightning",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 21,
+      "file": "021-anonymous-part2.png",
+      "title": "Anonymous-Part2",
+      "year": 2022,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=1536",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/Uwe_Dresemann_aka_Buzzlightning-Anonymous-Part2.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Buzzlightning",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 22,
+      "file": "022-lucky-you.png",
+      "title": "Lucky you",
+      "year": 2022,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=1524",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/Jarkko_Rasanen_Lucky_you.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Jarkko Räsänen",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 23,
+      "file": "023-good-anus-5.png",
+      "title": "Good Anus 5",
+      "year": 2019,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=1247",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/Ubermorgen-Good_Anus-Breitbard_Red-5.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Ubermorgen",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 24,
+      "file": "024-inattention-6.png",
+      "title": "Inattention 6",
+      "year": 2019,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=1233",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/Raquel_Meyers_Inattention-6.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Raquel Meyers",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 25,
+      "file": "025-inattention-4.png",
+      "title": "Inattention 4",
+      "year": 2019,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=1231",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/Raquel_Meyers_Inattention-4.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Raquel Meyers",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 26,
+      "file": "026-inattention-2.png",
+      "title": "Inattention 2",
+      "year": 2019,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=1229",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/Raquel_Meyers_Inattention-2.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Raquel Meyers",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 27,
+      "file": "027-oooroskop-6.png",
+      "title": "OOOROSKOP 6",
+      "year": 2019,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=1225",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/Niccolo_Moronato_OOOROSKOP-6.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Niccolo Moronato",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 28,
+      "file": "028-oooroskop-4.png",
+      "title": "OOOROSKOP 4",
+      "year": 2019,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=1223",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/Niccolo_Moronato_OOOROSKOP-4.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Niccolo Moronato",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 29,
+      "file": "029-find-your-inner-dancer-3.png",
+      "title": "Find Your Inner Dancer 3",
+      "year": 2019,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=1208",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/Nadine_Arbeiter_Find_Your_Inner_Dancer_3.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Nadine Arbeiter",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 30,
+      "file": "030-find-your-inner-dancer-1.png",
+      "title": "Find Your Inner Dancer 1",
+      "year": 2019,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=1206",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/Nadine_Arbeiter_Find_Your_Inner_Dancer_1.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Nadine Arbeiter",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 31,
+      "file": "031-come-to-crypto-valley-1.png",
+      "title": "Come To Crypto Valley 1",
+      "year": 2019,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=1199",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/Matthias_Moos_Come_To_Crytpo_Valley-1.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Matthias Moos",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 32,
+      "file": "032-back-to-rehab.png",
+      "title": "Back To Rehab",
+      "year": 2019,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=1192",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/Kathrin_Günter_6-Back_To_Rehab.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Kathrin Günter",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 33,
+      "file": "033-party-monster.png",
+      "title": "Party Monster",
+      "year": 2019,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=1190",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/Kathrin_Günter_3-Party_Monster.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Kathrin Günter",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 34,
+      "file": "034-broken-lives.png",
+      "title": "Broken Lives",
+      "year": 2019,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=1188",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/Kathrin_Günter_1-Broken_Lives.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Kathrin Günter",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 35,
+      "file": "035-the-contract-4.png",
+      "title": "The Contract 4",
+      "year": 2019,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=1181",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/Juha_van_Ingen-The_Contract-4.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Juha van Ingen",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 36,
+      "file": "036-marienk-fer.png",
+      "title": "Marienkäfer",
+      "year": 2019,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=1166",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/Jarkko_Räsänen-1-Marienkäfer.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Jarkko Räsänen",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 37,
+      "file": "037-sapiens.png",
+      "title": "Sapiens",
+      "year": 2019,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=1164",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/Jarkko_Räsänen-4-Sapiens.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Jarkko Räsänen",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 38,
+      "file": "038-tv-shutdown.png",
+      "title": "TV Shutdown",
+      "year": 2019,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=1152",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/Dan_Farrimond-TV_Shutdown.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Dan Farrimond",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 39,
+      "file": "039-shockrates.png",
+      "title": "Shockrates",
+      "year": 2019,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=1150",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/Dan_Farrimond-Shockrates.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Dan Farrimond",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 40,
+      "file": "040-buttersea-power-plus.png",
+      "title": "Buttersea Power Plus",
+      "year": 2019,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=1148",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/Dan_Farrimond-Buttersea_Power_Plus.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Dan Farrimond",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 41,
+      "file": "041-teletext-field-1-5.png",
+      "title": "TeleText Field (1-5)",
+      "year": 2015,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=1080",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/lippmann_31.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Holger Lippmann",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 42,
+      "file": "042-teletext-art-festival.jpg",
+      "title": "Teletext Art Festival",
+      "year": 2015,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=1022",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/teletext-art-festival.gif",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 43,
+      "file": "043-optele-movement-in-stripes-homage-to-bridget-ril.png",
+      "title": "OpTele – movement in stripes; homage to Bridget Riley",
+      "year": 2015,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=892",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/ikeshiro_op_3.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Ryo Ikeshiro",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 44,
+      "file": "044-infinite-telenets-la-yayoi-kusama-the-most-expen.png",
+      "title": "Infinite TeleNets – à la Yayoi Kusama, the most expensive living female artist",
+      "year": 2015,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=888",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/ikeshiro_infinite_4.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Ryo Ikeshiro",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 45,
+      "file": "045-signal.png",
+      "title": "Signal",
+      "year": 2015,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=886",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/oglesby_signal_4.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Rich Oglesby",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 46,
+      "file": "046-rand.png",
+      "title": "rand",
+      "year": 2015,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=880",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/kohlberger_rand_3.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Rainer Kohlberger",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 47,
+      "file": "047-escape.png",
+      "title": "Escape",
+      "year": 2015,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=876",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/lehtonen_escape_4.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Paula Lehtonen",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 48,
+      "file": "048-escape.png",
+      "title": "Escape",
+      "year": 2015,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=874",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/lehtonen_escape_2.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Paula Lehtonen",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 49,
+      "file": "049-skull-3.png",
+      "title": "Skull 3",
+      "year": 2015,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=872",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/capacity_skull_5.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Max Capacity",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 50,
+      "file": "050-jimmy-2.png",
+      "title": "Jimmy 2",
+      "year": 2015,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=870",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/capacity_jimmy_3.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Max Capacity",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 51,
+      "file": "051-boar-2.png",
+      "title": "Boar 2",
+      "year": 2015,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=868",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/capacity_boar_1.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Max Capacity",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 52,
+      "file": "052-nothing-separates-them.png",
+      "title": "Nothing separates them",
+      "year": 2015,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=858",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/lavman_nothingsep_5.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Maria Lavman Vetö",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 53,
+      "file": "053-strange-meeting.png",
+      "title": "Strange Meeting",
+      "year": 2015,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=852",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/madashell_strangeparty_4.gif",
+      "license": "unknown (personal reference)",
+      "artist": "MadAsHell",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 54,
+      "file": "054-strange-meeting.png",
+      "title": "Strange Meeting",
+      "year": 2015,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=850",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/madashell_strangeparty_2.gif",
+      "license": "unknown (personal reference)",
+      "artist": "MadAsHell",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 55,
+      "file": "055-darktxt.png",
+      "title": "Darktxt",
+      "year": 2015,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=848",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/ferrari_darktxt_5.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Karin Ferrari",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 56,
+      "file": "056-darktxt.png",
+      "title": "Darktxt",
+      "year": 2015,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=846",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/ferrari_darktxt_3.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Karin Ferrari",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    },
+    {
+      "id": 57,
+      "file": "057-darktxt.png",
+      "title": "Darktxt",
+      "year": 2015,
+      "tags": [
+        "teletext",
+        "pixel-art"
+      ],
+      "page_url": "https://www.teletextart.com/?attachment_id=844",
+      "source_url": "https://www.teletextart.com/wp/wp-content/uploads/ferrari_darktxt_1.gif",
+      "license": "unknown (personal reference)",
+      "artist": "Karin Ferrari",
+      "query": "www.teletextart.com",
+      "status": "pending"
+    }
+  ]
+}

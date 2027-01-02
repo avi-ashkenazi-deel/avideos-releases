@@ -1,0 +1,3067 @@
+{
+  "collection": "currency",
+  "batch": "2027-01-02-world-banknotes",
+  "source": "archives",
+  "items": [
+    {
+      "id": 1,
+      "file": "001-switzerland-50-francs.jpg",
+      "title": "Switzerland 50 francs",
+      "year": 2021,
+      "tags": [
+        "banknote",
+        "swiss",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=48961",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/01/Switzerland_SNB_50_francs_2021.00.00_B357c_P77_21_G_3776635_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Switzerland",
+      "status": "pending"
+    },
+    {
+      "id": 2,
+      "file": "002-switzerland-50-francs-back.jpg",
+      "title": "Switzerland 50 francs (back)",
+      "year": 2021,
+      "tags": [
+        "banknote",
+        "swiss",
+        "back"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=48962",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/01/Switzerland_SNB_50_francs_2021.00.00_B357c_P77_21_G_3776635_r.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Switzerland",
+      "status": "pending"
+    },
+    {
+      "id": 3,
+      "file": "003-switzerland-20-francs.jpg",
+      "title": "Switzerland 20 francs",
+      "year": 2021,
+      "tags": [
+        "banknote",
+        "swiss",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=45441",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2024/11/Switzerland_SNB_20_francs_2021.00.00_B356c_P76_21_Q_1000041_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Switzerland",
+      "status": "pending"
+    },
+    {
+      "id": 4,
+      "file": "004-switzerland-20-francs-back.jpg",
+      "title": "Switzerland 20 francs (back)",
+      "year": 2021,
+      "tags": [
+        "banknote",
+        "swiss",
+        "back"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=45442",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2024/11/Switzerland_SNB_20_francs_2021.00.00_B356c_P76_21_Q_1000041_r.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Switzerland",
+      "status": "pending"
+    },
+    {
+      "id": 5,
+      "file": "005-switzerland-100-francs.jpg",
+      "title": "Switzerland 100 francs",
+      "year": 2018,
+      "tags": [
+        "banknote",
+        "swiss",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=43868",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2024/05/Switzerland_SNB_100_francs_2018.00.00_B358c_PNL_20_S_0674005_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Switzerland",
+      "status": "pending"
+    },
+    {
+      "id": 6,
+      "file": "006-switzerland-100-francs-back.jpg",
+      "title": "Switzerland 100 francs (back)",
+      "year": 2018,
+      "tags": [
+        "banknote",
+        "swiss",
+        "back"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=43869",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2024/05/Switzerland_SNB_100_francs_2018.00.00_B358c_PNL_20_S_0674005_r.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Switzerland",
+      "status": "pending"
+    },
+    {
+      "id": 7,
+      "file": "007-switzerland-1000-francs.jpg",
+      "title": "Switzerland 1000 francs",
+      "year": 1996,
+      "tags": [
+        "banknote",
+        "swiss",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=33095",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2021/04/Switzerland_SNB_1000_francs_1996.00.00_B354a_P74a_96_F_5529187_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Switzerland",
+      "status": "pending"
+    },
+    {
+      "id": 8,
+      "file": "008-switzerland-10-francs.jpg",
+      "title": "Switzerland 10 francs",
+      "year": 2017,
+      "tags": [
+        "banknote",
+        "swiss",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=32866",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2021/04/Switzerland_SNB_10_francs_2017.00.00_B355b_P75_17_C_1088688_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Switzerland",
+      "status": "pending"
+    },
+    {
+      "id": 9,
+      "file": "009-norway-500-kroner.jpg",
+      "title": "Norway 500 kroner",
+      "year": 2025,
+      "tags": [
+        "banknote",
+        "norwegian",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=51586",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/10/Norway_NOR_500_kroner_2025.00.00_B689b_P56_3504033983_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Norway",
+      "status": "pending"
+    },
+    {
+      "id": 10,
+      "file": "010-norway-500-kroner-back.jpg",
+      "title": "Norway 500 kroner (back)",
+      "year": 2025,
+      "tags": [
+        "banknote",
+        "norwegian",
+        "back"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=51587",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/10/Norway_NOR_500_kroner_2025.00.00_B689b_P56_3504033983_r.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Norway",
+      "status": "pending"
+    },
+    {
+      "id": 11,
+      "file": "011-sweden-1000-kronor.jpg",
+      "title": "Sweden 1000 kronor",
+      "year": 2005,
+      "tags": [
+        "banknote",
+        "swedish",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=19696",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2019/12/Sweden_RIK_1000_kronor_2005.00.00_P67_527362900_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Sweden",
+      "status": "pending"
+    },
+    {
+      "id": 12,
+      "file": "012-denmark-50-kroner.jpg",
+      "title": "Denmark 50 kroner",
+      "year": 2024,
+      "tags": [
+        "banknote",
+        "danish",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=50219",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/05/Denmark_DN_50_kroner_2024.00.00_B940a_PNL_B5_0071278_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Denmark",
+      "status": "pending"
+    },
+    {
+      "id": 13,
+      "file": "013-denmark-50-kroner-back.jpg",
+      "title": "Denmark 50 kroner (back)",
+      "year": 2024,
+      "tags": [
+        "banknote",
+        "danish",
+        "back"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=50220",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/05/Denmark_DN_50_kroner_2024.00.00_B940a_PNL_B5_0071278_r.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Denmark",
+      "status": "pending"
+    },
+    {
+      "id": 14,
+      "file": "014-denmark-200-kroner.jpg",
+      "title": "Denmark 200 kroner",
+      "year": 2021,
+      "tags": [
+        "banknote",
+        "danish",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=42969",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2024/01/Denmark_DN_200_kroner_2021.00.00_B942a_PNL_G2_0452684_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Denmark",
+      "status": "pending"
+    },
+    {
+      "id": 15,
+      "file": "015-denmark-200-kroner-back.jpg",
+      "title": "Denmark 200 kroner (back)",
+      "year": 2021,
+      "tags": [
+        "banknote",
+        "danish",
+        "back"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=42970",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2024/01/Denmark_DN_200_kroner_2021.00.00_B942a_PNL_G2_0452684_r.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Denmark",
+      "status": "pending"
+    },
+    {
+      "id": 16,
+      "file": "016-denmark-1000-kroner.jpg",
+      "title": "Denmark 1000 kroner",
+      "year": 2013,
+      "tags": [
+        "banknote",
+        "danish",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=38510",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2022/12/Denmark_DN_1000_kroner_2013.00.00_B939c_P69_A7_560826_B_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Denmark",
+      "status": "pending"
+    },
+    {
+      "id": 17,
+      "file": "017-iceland-5000-kronur.jpg",
+      "title": "Iceland 5000 kronur",
+      "year": 2019,
+      "tags": [
+        "banknote",
+        "iceland",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=48540",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2025/11/Iceland_SI_5000_kronur_2019.07.01_B816e_P60_F_26507552_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Iceland",
+      "status": "pending"
+    },
+    {
+      "id": 18,
+      "file": "018-iceland-5000-kronur-back.jpg",
+      "title": "Iceland 5000 kronur (back)",
+      "year": 2019,
+      "tags": [
+        "banknote",
+        "iceland",
+        "back"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=48541",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2025/11/Iceland_SI_5000_kronur_2019.07.01_B816e_P60_F_26507552_r.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Iceland",
+      "status": "pending"
+    },
+    {
+      "id": 19,
+      "file": "019-iceland-500-kronur.jpg",
+      "title": "Iceland 500 kronur",
+      "year": 2019,
+      "tags": [
+        "banknote",
+        "iceland",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=48536",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2025/11/Iceland_SI_500_kronur_2019.07.01_B814d_P58_D_44508644_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Iceland",
+      "status": "pending"
+    },
+    {
+      "id": 20,
+      "file": "020-iceland-500-kronur-back.jpg",
+      "title": "Iceland 500 kronur (back)",
+      "year": 2019,
+      "tags": [
+        "banknote",
+        "iceland",
+        "back"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=48537",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2025/11/Iceland_SI_500_kronur_2019.07.01_B814d_P58_D_44508644_r.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Iceland",
+      "status": "pending"
+    },
+    {
+      "id": 21,
+      "file": "021-iceland-10000-kronur-back.jpg",
+      "title": "Iceland 10000 kronur (back)",
+      "year": 2019,
+      "tags": [
+        "banknote",
+        "iceland",
+        "back"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=44324",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2024/06/Iceland_SI_10000_kronur_2019.07.01_B817b_P61_H_12021002_r.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Iceland",
+      "status": "pending"
+    },
+    {
+      "id": 22,
+      "file": "022-iceland-1000-kronur.jpg",
+      "title": "Iceland 1000 kronur",
+      "year": 2001,
+      "tags": [
+        "banknote",
+        "iceland",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=40127",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2023/06/Iceland_SI_1000_kronur_2001.05.22_B811n_P59A_E_20370046_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Iceland",
+      "status": "pending"
+    },
+    {
+      "id": 23,
+      "file": "023-iceland-1000-kronur-back.jpg",
+      "title": "Iceland 1000 kronur (back)",
+      "year": 2001,
+      "tags": [
+        "banknote",
+        "iceland",
+        "back"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=40128",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2023/06/Iceland_SI_1000_kronur_2001.05.22_B811n_P59A_E_20370046_r.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Iceland",
+      "status": "pending"
+    },
+    {
+      "id": 24,
+      "file": "024-netherlands-50-gulden.jpg",
+      "title": "Netherlands 50 gulden",
+      "year": 1992,
+      "tags": [
+        "banknote",
+        "dutch",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=19399",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2019/12/Netherlands_DNB_50_gulden_1992.01.04_P96a_4264853904_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Netherlands",
+      "status": "pending"
+    },
+    {
+      "id": 25,
+      "file": "025-european-monetary-union-10-euros.jpg",
+      "title": "European Monetary Union 10 euros",
+      "year": 2014,
+      "tags": [
+        "banknote",
+        "european-monetary-union",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=32006",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2021/01/European_Monetary_Union_ECB_10_euros_2014.00.00_B109w3_P21_WA_0082192222_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "European",
+      "status": "pending"
+    },
+    {
+      "id": 26,
+      "file": "026-european-monetary-union-100-euros.jpg",
+      "title": "European Monetary Union 100 euros",
+      "year": 2019,
+      "tags": [
+        "banknote",
+        "european-monetary-union",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=31401",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2020/11/European_Monetary_Union_ECB_100_euros_2019.00.00_B112e4_PNL_EA_9138196207_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "European",
+      "status": "pending"
+    },
+    {
+      "id": 27,
+      "file": "027-european-monetary-union-200-euros.jpg",
+      "title": "European Monetary Union 200 euros",
+      "year": 2019,
+      "tags": [
+        "banknote",
+        "european-monetary-union",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=33158",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2021/05/European_Monetary_Union_ECB_200_euros_2019.00.00_B113n4_PNL_NZ_7110766666_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "European",
+      "status": "pending"
+    },
+    {
+      "id": 28,
+      "file": "028-united-kingdom-50-pounds.jpg",
+      "title": "United Kingdom 50 pounds",
+      "year": 2022,
+      "tags": [
+        "banknote",
+        "british",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=38478",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2022/12/United_Kingdom_BOE_50_pounds_2022.12.20_B210as_PNLs_digital_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "United Kingdom",
+      "status": "pending"
+    },
+    {
+      "id": 29,
+      "file": "029-scotland-20-pounds.jpg",
+      "title": "Scotland 20 pounds",
+      "year": 2021,
+      "tags": [
+        "banknote",
+        "british",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=33921",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2021/07/Scotland_RBS_20_pounds_2021.01.29_B497c_PNL_ED_870319_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Scotland",
+      "status": "pending"
+    },
+    {
+      "id": 30,
+      "file": "030-scotland-50-pounds.jpg",
+      "title": "Scotland 50 pounds",
+      "year": 2020,
+      "tags": [
+        "banknote",
+        "british",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=33596",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2021/06/Scotland_RBS_50_pounds_2020.05.27_B494a_PNL_FS_001899_digital_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Scotland",
+      "status": "pending"
+    },
+    {
+      "id": 31,
+      "file": "031-canada-100-dollars.jpg",
+      "title": "Canada 100 dollars",
+      "year": 2011,
+      "tags": [
+        "banknote",
+        "canadian",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=25088",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2016/08/Canada_BOC_100_dollars_2011.00.00_B375c_P110_GJA_7754705_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Canada",
+      "status": "pending"
+    },
+    {
+      "id": 32,
+      "file": "032-canada-5-dollars.jpg",
+      "title": "Canada 5 dollars",
+      "year": 2013,
+      "tags": [
+        "banknote",
+        "canadian",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=25091",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2016/04/Canada_BOC_5_dollars_2013.00.00_B371c_P106_HCR_8711100_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Canada",
+      "status": "pending"
+    },
+    {
+      "id": 33,
+      "file": "033-australia-50-dollars.jpg",
+      "title": "Australia 50 dollars",
+      "year": 2023,
+      "tags": [
+        "banknote",
+        "australia",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=45412",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2024/11/Australia_RBA_50_dollars_2023.00.00_B233f_PNL_CC_231776822_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Australia",
+      "status": "pending"
+    },
+    {
+      "id": 34,
+      "file": "034-australia-20-dollars.jpg",
+      "title": "Australia 20 dollars",
+      "year": 2020,
+      "tags": [
+        "banknote",
+        "australia",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=41488",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2023/10/Australia_RBA_20_dollars_2020.00.00_B232c_PNL_BA_200790400_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Australia",
+      "status": "pending"
+    },
+    {
+      "id": 35,
+      "file": "035-australia-5-dollars.jpg",
+      "title": "Australia 5 dollars",
+      "year": 2020,
+      "tags": [
+        "banknote",
+        "australia",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=34719",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2021/11/Australia_RBA_5_dollars_2020.00.00_B230d_P62_EH_200100889_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Australia",
+      "status": "pending"
+    },
+    {
+      "id": 36,
+      "file": "036-new-zealand-5-dollars.jpg",
+      "title": "New Zealand 5 dollars",
+      "year": 2018,
+      "tags": [
+        "banknote",
+        "new-zealand",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=48856",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2025/12/New_Zealand_RBNZ_5_dollars_2018.00.00_B137b_P191_AA_18465043_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "New Zealand",
+      "status": "pending"
+    },
+    {
+      "id": 37,
+      "file": "037-new-zealand-100-dollars.jpg",
+      "title": "New Zealand 100 dollars",
+      "year": 2018,
+      "tags": [
+        "banknote",
+        "new-zealand",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=41759",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2023/11/New_Zealand_RBNZ_100_dollars_2018.00.00_B141b_P195_AB_18823915_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "New Zealand",
+      "status": "pending"
+    },
+    {
+      "id": 38,
+      "file": "038-japan-1000-yen.jpg",
+      "title": "Japan 1000 yen",
+      "year": 2024,
+      "tags": [
+        "banknote",
+        "japanese",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=44510",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2024/07/Japan_BOJ_1000_yen_2024.07.03_B368a_PNL_AA_502051_NR_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Japan",
+      "status": "pending"
+    },
+    {
+      "id": 39,
+      "file": "039-japan-5000-yen.jpg",
+      "title": "Japan 5000 yen",
+      "year": 2024,
+      "tags": [
+        "banknote",
+        "japanese",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=44506",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2024/07/Japan_BOJ_5000_yen_2024.07.03_B369a_PNL_AA_017300_WK_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Japan",
+      "status": "pending"
+    },
+    {
+      "id": 40,
+      "file": "040-japan-10000-yen.jpg",
+      "title": "Japan 10000 yen",
+      "year": 2024,
+      "tags": [
+        "banknote",
+        "japanese",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=44502",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2024/07/Japan_BOJ_10000_yen_2024.07.03_B370a_PNL_AA_601173_WS_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Japan",
+      "status": "pending"
+    },
+    {
+      "id": 41,
+      "file": "041-china-20-yuan.jpg",
+      "title": "China 20 yuan",
+      "year": 2025,
+      "tags": [
+        "banknote",
+        "china",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=45711",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2024/12/China_PBC_20_yuan_2025.00.00_B4128a_PNL_J_000000001_digital_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "China",
+      "status": "pending"
+    },
+    {
+      "id": 42,
+      "file": "042-hong-kong-10-dollars.jpg",
+      "title": "Hong Kong 10 dollars",
+      "year": 2024,
+      "tags": [
+        "banknote",
+        "hong-kong",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=46626",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2025/04/Hong_Kong_GOV_10_dollars_2024.01.01_B820f_P401_HH_113601_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Hong Kong",
+      "status": "pending"
+    },
+    {
+      "id": 43,
+      "file": "043-hong-kong-20-dollars.jpg",
+      "title": "Hong Kong 20 dollars",
+      "year": 2023,
+      "tags": [
+        "banknote",
+        "hong-kong",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=42945",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2024/01/Hong_Kong_BOC_20_dollars_2023.01.01_B921c_PNL_GX_837613_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Hong Kong",
+      "status": "pending"
+    },
+    {
+      "id": 44,
+      "file": "044-macau-100-patacas.jpg",
+      "title": "Macau 100 patacas",
+      "year": 2020,
+      "tags": [
+        "banknote",
+        "macau",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=42305",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2023/12/Macau_BNU_100_patacas_2020.05.18_B094as_PNLs_AA_123456_digital_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Macau",
+      "status": "pending"
+    },
+    {
+      "id": 45,
+      "file": "045-macau-1000-patacas.jpg",
+      "title": "Macau 1000 patacas",
+      "year": 2020,
+      "tags": [
+        "banknote",
+        "macau",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=42297",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2023/12/Macau_BNU_1000_patacas_2020.05.18_B096as_PNLs_AA_123456_digital_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Macau",
+      "status": "pending"
+    },
+    {
+      "id": 46,
+      "file": "046-taiwan-500-yuan.jpg",
+      "title": "Taiwan 500 yuan",
+      "year": 2009,
+      "tags": [
+        "banknote",
+        "taiwan",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=30024",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2020/07/Taiwan_BOT_500_yuan_2009.01.19_PNL_LB_788000_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Taiwan",
+      "status": "pending"
+    },
+    {
+      "id": 47,
+      "file": "047-singapore-10-dollars.jpg",
+      "title": "Singapore 10 dollars",
+      "year": 2025,
+      "tags": [
+        "banknote",
+        "singapore",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=46047",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2025/01/Singapore_MAS_10_dollars_2025.01.00_B210q_P48_9BX_814690_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Singapore",
+      "status": "pending"
+    },
+    {
+      "id": 48,
+      "file": "048-brunei-100-dollars.jpg",
+      "title": "Brunei 100 dollars",
+      "year": 2024,
+      "tags": [
+        "banknote",
+        "brunei",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=49682",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/03/Brunei_AMBD_100_dollars_2024.00.00_B310a_PNL_E-4_971318_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Brunei",
+      "status": "pending"
+    },
+    {
+      "id": 49,
+      "file": "049-brunei-10-dollars.jpg",
+      "title": "Brunei 10 dollars",
+      "year": 2024,
+      "tags": [
+        "banknote",
+        "brunei",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=49678",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/03/Brunei_AMBD_10_dollars_2024.00.00_B308as_PNLs_A-1_000000_digital_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Brunei",
+      "status": "pending"
+    },
+    {
+      "id": 50,
+      "file": "050-brunei-5-dollars.jpg",
+      "title": "Brunei 5 dollars",
+      "year": 2024,
+      "tags": [
+        "banknote",
+        "brunei",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=49674",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/03/Brunei_AMBD_5_dollars_2024.00.00_B307a_PNL_E-2_826538_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Brunei",
+      "status": "pending"
+    },
+    {
+      "id": 51,
+      "file": "051-indonesia-1000-rupiah.jpg",
+      "title": "Indonesia 1000 rupiah",
+      "year": 2026,
+      "tags": [
+        "banknote",
+        "indonesia",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=51984",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/12/Indonesia_BI_1000_rupiah_2026.00.00_B617e_PNL_CEA_574501_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Indonesia",
+      "status": "pending"
+    },
+    {
+      "id": 52,
+      "file": "052-indonesia-100000-rupiah.jpg",
+      "title": "Indonesia 100000 rupiah",
+      "year": 2026,
+      "tags": [
+        "banknote",
+        "indonesia",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=50950",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/08/Indonesia_BI_100000_rupiah_2026.00.00_B623e_PNL_MML_309601_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Indonesia",
+      "status": "pending"
+    },
+    {
+      "id": 53,
+      "file": "053-philippines-500-piso.jpg",
+      "title": "Philippines 500 piso",
+      "year": 2026,
+      "tags": [
+        "banknote",
+        "philippines",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=51870",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/11/Philippines_BSP_500_piso_2026.00.00_B1103c_PNL_AL_3881189_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Philippines",
+      "status": "pending"
+    },
+    {
+      "id": 54,
+      "file": "054-thailand-100-baht.jpg",
+      "title": "Thailand 100 baht",
+      "year": 2026,
+      "tags": [
+        "banknote",
+        "thailand",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=51766",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/11/Thailand_GOV_100_baht_2026.12.21_B207as_PNLs_9Q_0000000_digital_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Thailand",
+      "status": "pending"
+    },
+    {
+      "id": 55,
+      "file": "055-thailand-500-baht.jpg",
+      "title": "Thailand 500 baht",
+      "year": 2018,
+      "tags": [
+        "banknote",
+        "thailand",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=30489",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2020/09/Thailand_GOV_500_baht_2018.07.28_B196b_P138_5B_0640910_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Thailand",
+      "status": "pending"
+    },
+    {
+      "id": 56,
+      "file": "056-cambodia-200000-riels.jpg",
+      "title": "Cambodia 200000 riels",
+      "year": 2024,
+      "tags": [
+        "banknote",
+        "cambodia",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=45246",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2024/10/Cambodia_NBC_200000_riels_2024.00.00_B438as_PNLs_ក១_00000000_1_1_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Cambodia",
+      "status": "pending"
+    },
+    {
+      "id": 57,
+      "file": "057-india-20-rupees.jpg",
+      "title": "India 20 rupees",
+      "year": 2026,
+      "tags": [
+        "banknote",
+        "india",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=51580",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/10/India_RBI_20_rupees_2026.00.00_B299h_PNL_58H_554001_R_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "India",
+      "status": "pending"
+    },
+    {
+      "id": 58,
+      "file": "058-india-100-rupees.jpg",
+      "title": "India 100 rupees",
+      "year": 2026,
+      "tags": [
+        "banknote",
+        "india",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=50662",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/07/India_RBI_100_rupees_2026.00.00_B301i_P112_6KU_654438_R_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "India",
+      "status": "pending"
+    },
+    {
+      "id": 59,
+      "file": "059-india-50-rupees.jpg",
+      "title": "India 50 rupees",
+      "year": 2026,
+      "tags": [
+        "banknote",
+        "india",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=50351",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/05/India_RBI_50_rupees_2026.00.00_B300j_P111_1EG_422740_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "India",
+      "status": "pending"
+    },
+    {
+      "id": 60,
+      "file": "060-bhutan-500-ngultrum.jpg",
+      "title": "Bhutan 500 ngultrum",
+      "year": 2025,
+      "tags": [
+        "banknote",
+        "bhutan",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=48780",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2025/12/Bhutan_RMA_500_ngultrum_2025.00.00_B226as_PNLs_A_00000000_digital_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Bhutan",
+      "status": "pending"
+    },
+    {
+      "id": 61,
+      "file": "061-bhutan-100-ngultrum.jpg",
+      "title": "Bhutan 100 ngultrum",
+      "year": 2025,
+      "tags": [
+        "banknote",
+        "bhutan",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=48776",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2025/12/Bhutan_RMA_100_ngultrum_2025.00.00_B225as_PNLs_A_00000000_digital_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Bhutan",
+      "status": "pending"
+    },
+    {
+      "id": 62,
+      "file": "062-bhutan-1000-ngultrum.jpg",
+      "title": "Bhutan 1000 ngultrum",
+      "year": 2025,
+      "tags": [
+        "banknote",
+        "bhutan",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=48784",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2025/12/Bhutan_RMA_1000_ngultrum_2025.00.00_B227as_PNLs_A_00000000_digital_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Bhutan",
+      "status": "pending"
+    },
+    {
+      "id": 63,
+      "file": "063-nepal-1000-rupees.jpg",
+      "title": "Nepal 1000 rupees",
+      "year": 2025,
+      "tags": [
+        "banknote",
+        "nepal",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=51346",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/09/Nepal_NRB_1000_rupees_2025.00.00_B294as_PNLs_000000_digital_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Nepal",
+      "status": "pending"
+    },
+    {
+      "id": 64,
+      "file": "064-nepal-50-rupees.jpg",
+      "title": "Nepal 50 rupees",
+      "year": 2025,
+      "tags": [
+        "banknote",
+        "nepal",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=51341",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/09/Nepal_NRB_50_rupees_2025.00.00_B290cs_P79s_012345_678900_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Nepal",
+      "status": "pending"
+    },
+    {
+      "id": 65,
+      "file": "065-sri-lanka-20-rupees.jpg",
+      "title": "Sri Lanka 20 rupees",
+      "year": 2024,
+      "tags": [
+        "banknote",
+        "sri-lanka",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=49801",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/04/Sri_Lanka_CBSL_20_rupees_2024.11.18_B123i_P123_W-839_759052_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Sri Lanka",
+      "status": "pending"
+    },
+    {
+      "id": 66,
+      "file": "066-sri-lanka-5000-rupees.jpg",
+      "title": "Sri Lanka 5000 rupees",
+      "year": 2024,
+      "tags": [
+        "banknote",
+        "sri-lanka",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=49709",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/03/Sri_Lanka_CBSL_5000_rupees_2024.11.18_B128j_P128_R-394_502653_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Sri Lanka",
+      "status": "pending"
+    },
+    {
+      "id": 67,
+      "file": "067-maldives-5-rufiyaa.jpg",
+      "title": "Maldives 5 rufiyaa",
+      "year": 2025,
+      "tags": [
+        "banknote",
+        "maldives",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=51518",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/10/Maldives_MMA_5_rufiyaa_2025.07.31_B223as_PNLs_G_000000_digital_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Maldives",
+      "status": "pending"
+    },
+    {
+      "id": 68,
+      "file": "068-maldives-10-rufiyaa.jpg",
+      "title": "Maldives 10 rufiyaa",
+      "year": 2025,
+      "tags": [
+        "banknote",
+        "maldives",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=49983",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/04/Maldives_MMA_10_rufiyaa_2025.07.31_B224a_PNL_G_276320_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Maldives",
+      "status": "pending"
+    },
+    {
+      "id": 69,
+      "file": "069-maldives-20-rufiyaa.jpg",
+      "title": "Maldives 20 rufiyaa",
+      "year": 2025,
+      "tags": [
+        "banknote",
+        "maldives",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=49445",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/02/Maldives_MMA_20_rufiyaa_2025.07.31_B225a_PNL_E_828747_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Maldives",
+      "status": "pending"
+    },
+    {
+      "id": 70,
+      "file": "070-kazakhstan-500-tenge.jpg",
+      "title": "Kazakhstan 500 tenge",
+      "year": 2025,
+      "tags": [
+        "banknote",
+        "kazakhstan",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=41868",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2023/11/Kazakhstan_NBK_500_tenge_2025.00.00_B155as_PNLs_БА_1234567_digital_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Kazakhstan",
+      "status": "pending"
+    },
+    {
+      "id": 71,
+      "file": "071-kazakhstan-1000-tenge.jpg",
+      "title": "Kazakhstan 1000 tenge",
+      "year": 2025,
+      "tags": [
+        "banknote",
+        "kazakhstan",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=46823",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2025/05/Kazakhstan_NBK_1000_tenge_2025.00.00_B161a_PNL_АА_0000001_digital_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Kazakhstan",
+      "status": "pending"
+    },
+    {
+      "id": 72,
+      "file": "072-kazakhstan-2000-tenge.jpg",
+      "title": "Kazakhstan 2000 tenge",
+      "year": 2024,
+      "tags": [
+        "banknote",
+        "kazakhstan",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=41859",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2023/11/Kazakhstan_NBK_2000_tenge_2024.00.00_B157as_PNLs_БА_1234567_digital_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Kazakhstan",
+      "status": "pending"
+    },
+    {
+      "id": 73,
+      "file": "073-kyrgyzstan-20-com.jpg",
+      "title": "Kyrgyzstan 20 com",
+      "year": 2026,
+      "tags": [
+        "banknote",
+        "kyrgyzstan",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=51571",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/10/Kyrgyzstan_KB_20_com_2026.00.00_B242as_PNLs_AB_1234567_digital_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Kyrgyzstan",
+      "status": "pending"
+    },
+    {
+      "id": 74,
+      "file": "074-kyrgyzstan-50-com.jpg",
+      "title": "Kyrgyzstan 50 com",
+      "year": 2026,
+      "tags": [
+        "banknote",
+        "kyrgyzstan",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=51575",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/10/Kyrgyzstan_KB_50_com_2026.00.00_B243as_PNLs_AB_1234567_digital_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Kyrgyzstan",
+      "status": "pending"
+    },
+    {
+      "id": 75,
+      "file": "075-uzbekistan-50000-som.jpg",
+      "title": "Uzbekistan 50000 som",
+      "year": 2021,
+      "tags": [
+        "banknote",
+        "uzbekistan",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=35072",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2021/12/Uzbekistan_CBU_50000_som_2021.00.00_B221as_PNLs_AA_0000000_digital_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Uzbekistan",
+      "status": "pending"
+    },
+    {
+      "id": 76,
+      "file": "076-georgia-100-lari.jpg",
+      "title": "Georgia 100 lari",
+      "year": 2024,
+      "tags": [
+        "banknote",
+        "georgia",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=44951",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2024/09/Georgia_NBG_100_lari_2024.00.00_B258c_P80_AA_90407676_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Georgia",
+      "status": "pending"
+    },
+    {
+      "id": 77,
+      "file": "077-georgia-50-lari.jpg",
+      "title": "Georgia 50 lari",
+      "year": 2025,
+      "tags": [
+        "banknote",
+        "georgia",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=44111",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2024/05/Georgia_NBG_50_lari_2025.00.00_B259as_PNLs_000000_digital_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Georgia",
+      "status": "pending"
+    },
+    {
+      "id": 78,
+      "file": "078-azerbaijan-1-manat.jpg",
+      "title": "Azerbaijan 1 manat",
+      "year": 2024,
+      "tags": [
+        "banknote",
+        "azerbaijan",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=50224",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/05/Azerbaijan_CBA_1_manat_2024.00.00_B408c_PNL_D_01925908_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Azerbaijan",
+      "status": "pending"
+    },
+    {
+      "id": 79,
+      "file": "079-ukraine-2000-hryven.jpg",
+      "title": "Ukraine 2000 hryven",
+      "year": 2026,
+      "tags": [
+        "banknote",
+        "ukraine",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=50697",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/07/Ukraine_NBU_2000_hryven_2026.00.00_B872as_PNLs_ПА_0000000_digital_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Ukraine",
+      "status": "pending"
+    },
+    {
+      "id": 80,
+      "file": "080-ukraine-100-hryven.jpg",
+      "title": "Ukraine 100 hryven",
+      "year": 2026,
+      "tags": [
+        "banknote",
+        "ukraine",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=50506",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/06/Ukraine_NBU_100_hryven_2026.00.00_B868a_PNL_МД_0496884_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Ukraine",
+      "status": "pending"
+    },
+    {
+      "id": 81,
+      "file": "081-ukraine-200-hryven.jpg",
+      "title": "Ukraine 200 hryven",
+      "year": 2026,
+      "tags": [
+        "banknote",
+        "ukraine",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=49757",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/04/Ukraine_NBU_200_hryven_2026.00.00_B869a_PNL_МЄ_5932597_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Ukraine",
+      "status": "pending"
+    },
+    {
+      "id": 82,
+      "file": "082-belarus-200-rubles.jpg",
+      "title": "Belarus 200 rubles",
+      "year": 2026,
+      "tags": [
+        "banknote",
+        "belarus",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=50499",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/06/Belarus_NBRB_200_rubles_2026.00.00_B149a_PNLa_EА_7361798_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Belarus",
+      "status": "pending"
+    },
+    {
+      "id": 83,
+      "file": "083-belarus-80-rubles.jpg",
+      "title": "Belarus 80 rubles",
+      "year": 2025,
+      "tags": [
+        "banknote",
+        "belarus",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=46833",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2025/05/Belarus_NBRB_80_rubles_2025.00.00_B149a_PNL_РБ_00001_digital_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Belarus",
+      "status": "pending"
+    },
+    {
+      "id": 84,
+      "file": "084-belarus-100-rubles.jpg",
+      "title": "Belarus 100 rubles",
+      "year": 2022,
+      "tags": [
+        "banknote",
+        "belarus",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=36912",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2022/07/Belarus_NBRB_100_rubles_2022.00.00_B148as_PNLs_HA_0000000_digital_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Belarus",
+      "status": "pending"
+    },
+    {
+      "id": 85,
+      "file": "085-moldova-20-lei.jpg",
+      "title": "Moldova 20 lei",
+      "year": 2015,
+      "tags": [
+        "banknote",
+        "moldova",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=26142",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2018/06/Moldova_BNM_20_lei_2015.00.00_B119a_P23_D.0187_205386_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Moldova",
+      "status": "pending"
+    },
+    {
+      "id": 86,
+      "file": "086-romania-10-lei.jpg",
+      "title": "Romania 10 lei",
+      "year": 2026,
+      "tags": [
+        "banknote",
+        "romania",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=50644",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/06/Romania_BNR_10_lei_2026.00.00_B288f_P119_261F_5009441_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Romania",
+      "status": "pending"
+    },
+    {
+      "id": 87,
+      "file": "087-romania-200-lei.jpg",
+      "title": "Romania 200 lei",
+      "year": 2026,
+      "tags": [
+        "banknote",
+        "romania",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=50611",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/06/Romania_BNR_200_lei_2026.02.01_B291i_P122_265F_9252808_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Romania",
+      "status": "pending"
+    },
+    {
+      "id": 88,
+      "file": "088-bulgaria-5-levs.jpg",
+      "title": "Bulgaria 5 levs",
+      "year": 2020,
+      "tags": [
+        "banknote",
+        "bulgaria",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=30215",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2020/08/Bulgaria_BNB_5_levs_2020.00.00_B235a_PNL_ГA_00000001_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Bulgaria",
+      "status": "pending"
+    },
+    {
+      "id": 89,
+      "file": "089-bulgaria-20-levs.jpg",
+      "title": "Bulgaria 20 levs",
+      "year": 2020,
+      "tags": [
+        "banknote",
+        "bulgaria",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=29008",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2020/02/Bulgaria_BNB_20_levs_2020.00.00_B237a_PNL_ГA_00000001_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Bulgaria",
+      "status": "pending"
+    },
+    {
+      "id": 90,
+      "file": "090-hungary-10000-forint.jpg",
+      "title": "Hungary 10000 forint",
+      "year": 2026,
+      "tags": [
+        "banknote",
+        "hungary",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=51168",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/09/Hungary_MNB_10000_forint_2026.00.00_B591js_P206s_KU_0000073_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Hungary",
+      "status": "pending"
+    },
+    {
+      "id": 91,
+      "file": "091-poland-200-zlotych.jpg",
+      "title": "Poland 200 zlotych",
+      "year": 2026,
+      "tags": [
+        "banknote",
+        "polish",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=50979",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/08/Poland_NBP_200_zlotych_2026.04.26_B863cs_P189s_GS_0000000_ditigal_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Poland",
+      "status": "pending"
+    },
+    {
+      "id": 92,
+      "file": "092-poland-20-zlotych.jpg",
+      "title": "Poland 20 zlotych",
+      "year": 2025,
+      "tags": [
+        "banknote",
+        "polish",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=47860",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2025/09/Poland_NBP_20_zlotych_2025.03.19_B860cs_P184s_CE_0000000_digital_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Poland",
+      "status": "pending"
+    },
+    {
+      "id": 93,
+      "file": "093-czech-republic-5000-korun.jpg",
+      "title": "Czech Republic 5000 korun",
+      "year": 2026,
+      "tags": [
+        "banknote",
+        "czech",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=51510",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/10/Czech_Republic_CNB_5000_korun_2026.00.00_B134a_PNL_01W_001413_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Czech",
+      "status": "pending"
+    },
+    {
+      "id": 94,
+      "file": "094-czech-republic-1000-korun.jpg",
+      "title": "Czech Republic 1000 korun",
+      "year": 2008,
+      "tags": [
+        "banknote",
+        "czech",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=38820",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2023/01/Czech_Republic_CNB_1000_korun_2008.00.00_B130a_PNL_R03_000009_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Czech",
+      "status": "pending"
+    },
+    {
+      "id": 95,
+      "file": "095-albania-2000-leke.jpg",
+      "title": "Albania 2000 leke",
+      "year": 2020,
+      "tags": [
+        "banknote",
+        "albania",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=35462",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2022/01/Albania_BES_2000_leke_2020.00.00_B325a_PNL_KA_8119688_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Albania",
+      "status": "pending"
+    },
+    {
+      "id": 96,
+      "file": "096-albania-500-leke.jpg",
+      "title": "Albania 500 leke",
+      "year": 2020,
+      "tags": [
+        "banknote",
+        "albania",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=35458",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2022/01/Albania_BES_500_leke_2020.00.00_B323a_PNL_DB_8502888_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Albania",
+      "status": "pending"
+    },
+    {
+      "id": 97,
+      "file": "097-albania-10000-leke.jpg",
+      "title": "Albania 10000 leke",
+      "year": 2019,
+      "tags": [
+        "banknote",
+        "albania",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=33535",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2021/06/Albania_BES_10000_leke_2019.00.00_B327as_PNLs_AA_0000000_digital_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Albania",
+      "status": "pending"
+    },
+    {
+      "id": 98,
+      "file": "098-israel-50-new-shekels.jpg",
+      "title": "Israel 50 new shekels",
+      "year": 2022,
+      "tags": [
+        "banknote",
+        "israel",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=38921",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2023/01/Israel_BOI_50_new_shekels_2022.00.00_B443c_P66_digital_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Israel",
+      "status": "pending"
+    },
+    {
+      "id": 99,
+      "file": "099-israel-20-new-shekels.jpg",
+      "title": "Israel 20 new shekels",
+      "year": 2021,
+      "tags": [
+        "banknote",
+        "israel",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=36345",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2022/05/Israel_BOI_20_new_shekels_2021.00.00_B442b_P65_3480527314_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Israel",
+      "status": "pending"
+    },
+    {
+      "id": 100,
+      "file": "100-israel-100-new-shekels.jpg",
+      "title": "Israel 100 new shekels",
+      "year": 2020,
+      "tags": [
+        "banknote",
+        "israel",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=32015",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2021/01/Israel_BOI_100_new_shekels_2020.00.00_B444b_P67_digital_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Israel",
+      "status": "pending"
+    },
+    {
+      "id": 101,
+      "file": "101-egypt-20-pounds.jpg",
+      "title": "Egypt 20 pounds",
+      "year": 2023,
+      "tags": [
+        "banknote",
+        "egypt",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=40322",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2023/06/Egypt_CBE_20_pounds_2023.06.20_B344a_PNL_10P_6949466_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Egypt",
+      "status": "pending"
+    },
+    {
+      "id": 102,
+      "file": "102-egypt-10-pounds.jpg",
+      "title": "Egypt 10 pounds",
+      "year": 2022,
+      "tags": [
+        "banknote",
+        "egypt",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=36924",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2022/07/Egypt_CBE_10_pounds_2022.07.05_B343a_PNL_5H_1122324_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Egypt",
+      "status": "pending"
+    },
+    {
+      "id": 103,
+      "file": "103-morocco-100-dirhams.jpg",
+      "title": "Morocco 100 dirhams",
+      "year": 2025,
+      "tags": [
+        "banknote",
+        "morocco",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=48877",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2025/12/Morocco_BAM_100_dirhams_2025.00.00_B524as_PNLs_00_000000_digital_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Morocco",
+      "status": "pending"
+    },
+    {
+      "id": 104,
+      "file": "104-morocco-50-dirhams.jpg",
+      "title": "Morocco 50 dirhams",
+      "year": 2023,
+      "tags": [
+        "banknote",
+        "morocco",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=44730",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2024/08/Morocco_BAM_50_dirhams_2023.00.00_B521as_PNLs_00_000000_digital_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Morocco",
+      "status": "pending"
+    },
+    {
+      "id": 105,
+      "file": "105-morocco-20-dirhams.jpg",
+      "title": "Morocco 20 dirhams",
+      "year": 2023,
+      "tags": [
+        "banknote",
+        "morocco",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=44857",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2024/08/Morocco_BAM_20_dirhams_2023.00.00_B520as_PNLs_00_000000_digital_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Morocco",
+      "status": "pending"
+    },
+    {
+      "id": 106,
+      "file": "106-algeria-1000-dinars.jpg",
+      "title": "Algeria 1000 dinars",
+      "year": 2018,
+      "tags": [
+        "banknote",
+        "algeria",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=19903",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2019/03/Algeria_BOA_1000_dinars_2018.12.01_B411a_PNL_0005272053_08_0004_25153_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Algeria",
+      "status": "pending"
+    },
+    {
+      "id": 107,
+      "file": "107-algeria-100-dinars.jpg",
+      "title": "Algeria 100 dinars",
+      "year": 1992,
+      "tags": [
+        "banknote",
+        "algeria",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=41029",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2023/08/Algeria_BOA_100_dinars_1992.05.21_B401b_P137_0075249715_03_051_02734_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Algeria",
+      "status": "pending"
+    },
+    {
+      "id": 108,
+      "file": "108-ghana-100-cedis.jpg",
+      "title": "Ghana 100 cedis",
+      "year": 2026,
+      "tags": [
+        "banknote",
+        "ghana",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=51718",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/11/Ghana_BOG_100_cedis_2026.07.17_B168as_PNLs_AA_0000000_digital_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Ghana",
+      "status": "pending"
+    },
+    {
+      "id": 109,
+      "file": "109-ghana-20-cedis.jpg",
+      "title": "Ghana 20 cedis",
+      "year": 2026,
+      "tags": [
+        "banknote",
+        "ghana",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=51714",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/11/Ghana_BOG_20_cedis_2026.07.17_B166as_PNLs_AA_0000000_digital_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Ghana",
+      "status": "pending"
+    },
+    {
+      "id": 110,
+      "file": "110-ghana-10-cedis.jpg",
+      "title": "Ghana 10 cedis",
+      "year": 2026,
+      "tags": [
+        "banknote",
+        "ghana",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=51712",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/11/Ghana_BOG_10_cedis_2026.07.17_B165as_PNLs_AA_0000000_digital_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Ghana",
+      "status": "pending"
+    },
+    {
+      "id": 111,
+      "file": "111-kenya-500-shillings.jpg",
+      "title": "Kenya 500 shillings",
+      "year": 2024,
+      "tags": [
+        "banknote",
+        "kenya",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=46997",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2025/06/Kenya_CBK_500_shillings_2024.00.00_B147b_PNL_DA_0396212_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Kenya",
+      "status": "pending"
+    },
+    {
+      "id": 112,
+      "file": "112-kenya-50-shillings.jpg",
+      "title": "Kenya 50 shillings",
+      "year": 2024,
+      "tags": [
+        "banknote",
+        "kenya",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=46085",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2025/02/Kenya_CBK_50_shillings_2024.00.00_B144b_PNL_DA_0511809_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Kenya",
+      "status": "pending"
+    },
+    {
+      "id": 113,
+      "file": "113-kenya-100-shillings.jpg",
+      "title": "Kenya 100 shillings",
+      "year": 2024,
+      "tags": [
+        "banknote",
+        "kenya",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=45929",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2025/01/Kenya_CBK_100_shillings_2024.00.00_B145b_PNL_DA_0505293_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Kenya",
+      "status": "pending"
+    },
+    {
+      "id": 114,
+      "file": "114-uganda-2000-shillings.jpg",
+      "title": "Uganda 2000 shillings",
+      "year": 2025,
+      "tags": [
+        "banknote",
+        "uganda",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=50516",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/06/Uganda_BOU_2000_shillings_2025.00.00_B155i_P50-FK_5341501_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Uganda",
+      "status": "pending"
+    },
+    {
+      "id": 115,
+      "file": "115-uganda-1000-shillings.jpg",
+      "title": "Uganda 1000 shillings",
+      "year": 2025,
+      "tags": [
+        "banknote",
+        "uganda",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=50512",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/06/Uganda_BOU_1000_shillings_2025.00.00_B154i_P49_HA_0153900_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Uganda",
+      "status": "pending"
+    },
+    {
+      "id": 116,
+      "file": "116-rwanda-5000-francs.jpg",
+      "title": "Rwanda 5000 francs",
+      "year": 2024,
+      "tags": [
+        "banknote",
+        "rwanda",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=44934",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2024/09/Rwanda_BNR_5000_francs_2024.06.28_B144as_PNLs_AA_0000000_digital_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Rwanda",
+      "status": "pending"
+    },
+    {
+      "id": 117,
+      "file": "117-rwanda-2000-francs.jpg",
+      "title": "Rwanda 2000 francs",
+      "year": 2024,
+      "tags": [
+        "banknote",
+        "rwanda",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=44930",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2024/09/Rwanda_BNR_2000_francs_2024.06.28_B143as_PNLs_AA_0000000_digital_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Rwanda",
+      "status": "pending"
+    },
+    {
+      "id": 118,
+      "file": "118-namibia-20-dollars.jpg",
+      "title": "Namibia 20 dollars",
+      "year": 2026,
+      "tags": [
+        "banknote",
+        "namibia",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=51152",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/09/Namibia_BON_20_dollars_2026.00.00_B221b_PNL_DD_09812483_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Namibia",
+      "status": "pending"
+    },
+    {
+      "id": 119,
+      "file": "119-namibia-200-dollars.jpg",
+      "title": "Namibia 200 dollars",
+      "year": 2026,
+      "tags": [
+        "banknote",
+        "namibia",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=50755",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/07/Namibia_BON_200_dollars_2026.00.00_B224b_PNL_NN_21598224_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Namibia",
+      "status": "pending"
+    },
+    {
+      "id": 120,
+      "file": "120-south-africa-200-digital-rand.jpg",
+      "title": "South Africa 200 digital rand",
+      "year": 2023,
+      "tags": [
+        "banknote",
+        "south-africa",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=40413",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2023/07/South_Africa_SARB_200_digital_rand_2023.05.04_B781a_PNL_AB_64862336_E_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "South Africa",
+      "status": "pending"
+    },
+    {
+      "id": 121,
+      "file": "121-south-africa-50-digital-rand.jpg",
+      "title": "South Africa 50 digital rand",
+      "year": 2023,
+      "tags": [
+        "banknote",
+        "south-africa",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=40409",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2023/07/South_Africa_SARB_50_digital_rand_2023.05.04_B779a_PNL_AB_79980500_C_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "South Africa",
+      "status": "pending"
+    },
+    {
+      "id": 122,
+      "file": "122-botswana-10-pula.jpg",
+      "title": "Botswana 10 pula",
+      "year": 2022,
+      "tags": [
+        "banknote",
+        "botswana",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=44138",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2024/05/Botswana_BOB_10_pula_2022.00.00_B130c_PNL_AG_8505444_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Botswana",
+      "status": "pending"
+    },
+    {
+      "id": 123,
+      "file": "123-seychelles-500-rupees.jpg",
+      "title": "Seychelles 500 rupees",
+      "year": 2025,
+      "tags": [
+        "banknote",
+        "seychelles",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=48836",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2025/12/Seychelles_CBS_500_rupees_2025.00.00_B423a_PNL_CA_369462_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Seychelles",
+      "status": "pending"
+    },
+    {
+      "id": 124,
+      "file": "124-cape-verde-2000-escudos.jpg",
+      "title": "Cape Verde 2000 escudos",
+      "year": 2024,
+      "tags": [
+        "banknote",
+        "cape-verde",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=46753",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2025/05/Cape_Verde_BCV_2000_escudos_2024.08.27_B225a_PNL_GX_655047_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Cape Verde",
+      "status": "pending"
+    },
+    {
+      "id": 125,
+      "file": "125-cape-verde-1000-escudos.jpg",
+      "title": "Cape Verde 1000 escudos",
+      "year": 2024,
+      "tags": [
+        "banknote",
+        "cape-verde",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=46749",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2025/05/Cape_Verde_BCV_1000_escudos_2024.07.10_B224a_PNL_FN_259763_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Cape Verde",
+      "status": "pending"
+    },
+    {
+      "id": 126,
+      "file": "126-cape-verde-200-escudos.jpg",
+      "title": "Cape Verde 200 escudos",
+      "year": 2019,
+      "tags": [
+        "banknote",
+        "cape-verde",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=31894",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2021/01/Cape_Verde_BCV_200_escudos_2019.09.06_B222a_PNL_AH_000000_digital_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Cape Verde",
+      "status": "pending"
+    },
+    {
+      "id": 127,
+      "file": "127-comoros-5000-francs.jpg",
+      "title": "Comoros 5000 francs",
+      "year": 2025,
+      "tags": [
+        "banknote",
+        "comoros",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=48986",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/01/Comoros_BCC_5000_francs_2025.00.00_B311as_PNLs_digital_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Comoros",
+      "status": "pending"
+    },
+    {
+      "id": 128,
+      "file": "128-comoros-1000-francs.jpg",
+      "title": "Comoros 1000 francs",
+      "year": 2005,
+      "tags": [
+        "banknote",
+        "comoros",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=30409",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2020/09/Comoros_BCC_1000_francs_2005.00.00_B307c_P16_S_3477973_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Comoros",
+      "status": "pending"
+    },
+    {
+      "id": 129,
+      "file": "129-madagascar-100000-ariary.jpg",
+      "title": "Madagascar 100000 ariary",
+      "year": 2026,
+      "tags": [
+        "banknote",
+        "madagascar",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=52006",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/12/Madagascar_BFM_100000_ariary_2026.00.00_B340a_PNL_A_03344517_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Madagascar",
+      "status": "pending"
+    },
+    {
+      "id": 130,
+      "file": "130-madagascar-20000-ariary.jpg",
+      "title": "Madagascar 20000 ariary",
+      "year": 2025,
+      "tags": [
+        "banknote",
+        "madagascar",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=50241",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2025/07/Madagascar_BFM_20000_ariary_2025.00.00_B339c_P104_F_52787871_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Madagascar",
+      "status": "pending"
+    },
+    {
+      "id": 131,
+      "file": "131-madagascar-500-ariary.jpg",
+      "title": "Madagascar 500 ariary",
+      "year": 2017,
+      "tags": [
+        "banknote",
+        "madagascar",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=21728",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2017/09/Madagascar_BFM_500_ariary_2017.09.18_B334a_P99_E_50861092_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Madagascar",
+      "status": "pending"
+    },
+    {
+      "id": 132,
+      "file": "132-brazil-100-reais.jpg",
+      "title": "Brazil 100 reais",
+      "year": 2010,
+      "tags": [
+        "banknote",
+        "brazil",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=23678",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2019/02/Brazil_BCB_100_reais_2010.00.00_B879e_P257_IG_044356066_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Brazil",
+      "status": "pending"
+    },
+    {
+      "id": 133,
+      "file": "133-brazil-20-reais.jpg",
+      "title": "Brazil 20 reais",
+      "year": 2010,
+      "tags": [
+        "banknote",
+        "brazil",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=23675",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2019/02/Brazil_BCB_20_reais_2010.00.00_B877d_P255_GE_124804943_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Brazil",
+      "status": "pending"
+    },
+    {
+      "id": 134,
+      "file": "134-brazil-2-reais.jpg",
+      "title": "Brazil 2 reais",
+      "year": 2010,
+      "tags": [
+        "banknote",
+        "brazil",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=23669",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2019/06/Brazil_BCB_2_reais_2010.00.00_B874f_P252_FB_036655446_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Brazil",
+      "status": "pending"
+    },
+    {
+      "id": 135,
+      "file": "135-argentina-2000-pesos.jpg",
+      "title": "Argentina 2000 pesos",
+      "year": 2023,
+      "tags": [
+        "banknote",
+        "argentina",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=38994",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2023/02/Argentina_BCRA_2000_pesos_2023.02.02_B427a_PNL_2972578_J_digital_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Argentina",
+      "status": "pending"
+    },
+    {
+      "id": 136,
+      "file": "136-chile-10000-pesos.jpg",
+      "title": "Chile 10000 pesos",
+      "year": 2025,
+      "tags": [
+        "banknote",
+        "chile",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=51393",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/10/Chile_BCC_10000_pesos_2025.00.00_B299k_P164_EH_50308748_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Chile",
+      "status": "pending"
+    },
+    {
+      "id": 137,
+      "file": "137-chile-1000-pesos.jpg",
+      "title": "Chile 1000 pesos",
+      "year": 2025,
+      "tags": [
+        "banknote",
+        "chile",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=48014",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2025/10/Chile_BCC_1000_pesos_2025.00.00_B296m_P161_CC_50803093_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Chile",
+      "status": "pending"
+    },
+    {
+      "id": 138,
+      "file": "138-peru-200-soles.jpg",
+      "title": "Peru 200 soles",
+      "year": 2024,
+      "tags": [
+        "banknote",
+        "peru",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=49457",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/02/Peru_BCRP_200_soles_2024.10.03_B541b_PNL_AC_0002000_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Peru",
+      "status": "pending"
+    },
+    {
+      "id": 139,
+      "file": "139-peru-20-soles.jpg",
+      "title": "Peru 20 soles",
+      "year": 2022,
+      "tags": [
+        "banknote",
+        "peru",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=48908",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2025/12/Peru_BCRP_20_soles_2022.12.15_B538b_PNL_AX_1911501_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Peru",
+      "status": "pending"
+    },
+    {
+      "id": 140,
+      "file": "140-peru-10-soles.jpg",
+      "title": "Peru 10 soles",
+      "year": 2022,
+      "tags": [
+        "banknote",
+        "peru",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=46245",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2025/02/Peru_BCRP_10_soles_2022.12.15_B537b_PNL_AQ_2964059_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Peru",
+      "status": "pending"
+    },
+    {
+      "id": 141,
+      "file": "141-colombia-100000-pesos.jpg",
+      "title": "Colombia 100000 pesos",
+      "year": 2025,
+      "tags": [
+        "banknote",
+        "colombia",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=51863",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/11/Colombia_BDR_100000_pesos_2025.02.25_B998i_P463_BC_44787037_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Colombia",
+      "status": "pending"
+    },
+    {
+      "id": 142,
+      "file": "142-colombia-50000-pesos.jpg",
+      "title": "Colombia 50000 pesos",
+      "year": 2025,
+      "tags": [
+        "banknote",
+        "colombia",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=51859",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/11/Colombia_BDR_50000_pesos_2025.06.27_B997k_P462_DC_00780848_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Colombia",
+      "status": "pending"
+    },
+    {
+      "id": 143,
+      "file": "143-colombia-20000-pesos.jpg",
+      "title": "Colombia 20000 pesos",
+      "year": 2024,
+      "tags": [
+        "banknote",
+        "colombia",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=51855",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/11/Colombia_BDR_20000_pesos_2024.07.23_B996k_P461_BJ_09347900_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Colombia",
+      "status": "pending"
+    },
+    {
+      "id": 144,
+      "file": "144-mexico-1000-pesos.jpg",
+      "title": "Mexico 1000 pesos",
+      "year": 2025,
+      "tags": [
+        "banknote",
+        "mexican",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=47775",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2025/09/Mexico_BDM_1000_pesos_2025.03.12_B727a_PNL_CQ_0806655_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Mexico",
+      "status": "pending"
+    },
+    {
+      "id": 145,
+      "file": "145-costa-rica-2000-colones.jpg",
+      "title": "Costa Rica 2000 colones",
+      "year": 2022,
+      "tags": [
+        "banknote",
+        "costa-rica",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=46032",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2025/01/Costa_Rica_BCCR_2000_colones_2022.09.07_B565b_PNL_B_055984519_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Costa Rica",
+      "status": "pending"
+    },
+    {
+      "id": 146,
+      "file": "146-costa-rica-1000-colones.jpg",
+      "title": "Costa Rica 1000 colones",
+      "year": 2019,
+      "tags": [
+        "banknote",
+        "costa-rica",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=31388",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2020/11/Costa_Rica_BCCR_1000_colones_2019.09.14_B564as_PNLs_C_000000000_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Costa Rica",
+      "status": "pending"
+    },
+    {
+      "id": 147,
+      "file": "147-guatemala-100-quetzales.jpg",
+      "title": "Guatemala 100 quetzales",
+      "year": 2025,
+      "tags": [
+        "banknote",
+        "guatemala",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=50306",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/05/Guatemala_BDG_100_quetzales_2025.10.08_B613a_PNL_G_00010000_A_digital_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Guatemala",
+      "status": "pending"
+    },
+    {
+      "id": 148,
+      "file": "148-nicaragua-200-cordobas.jpg",
+      "title": "Nicaragua 200 cordobas",
+      "year": 2023,
+      "tags": [
+        "banknote",
+        "nicaragua",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=51998",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/12/Nicaragua_BCN_200_cordobas_2023.08.17_B510c_P213_AA_64492119_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Nicaragua",
+      "status": "pending"
+    },
+    {
+      "id": 149,
+      "file": "149-nicaragua-20-cordobas.jpg",
+      "title": "Nicaragua 20 cordobas",
+      "year": 2022,
+      "tags": [
+        "banknote",
+        "nicaragua",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=45016",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2024/09/Nicaragua_BCN_20_cordobas_2022.01.26_B507c_P210_AA_67521057_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Nicaragua",
+      "status": "pending"
+    },
+    {
+      "id": 150,
+      "file": "150-nicaragua-10-cordobas.jpg",
+      "title": "Nicaragua 10 cordobas",
+      "year": 2022,
+      "tags": [
+        "banknote",
+        "nicaragua",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=43764",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2024/04/Nicaragua_BCN_10_cordobas_2022.01.26_B506c_P209_AA_86466468_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Nicaragua",
+      "status": "pending"
+    },
+    {
+      "id": 151,
+      "file": "151-uruguay-200-pesos-uruguayos.jpg",
+      "title": "Uruguay 200 pesos uruguayos",
+      "year": 2025,
+      "tags": [
+        "banknote",
+        "uruguay",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=50857",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/08/Uruguay_BCU_200_pesos_uruguayos_2025.00.00_B555c_P96_H_08649613_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Uruguay",
+      "status": "pending"
+    },
+    {
+      "id": 152,
+      "file": "152-uruguay-2000-pesos-uruguayos.jpg",
+      "title": "Uruguay 2000 pesos uruguayos",
+      "year": 2021,
+      "tags": [
+        "banknote",
+        "uruguay",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=48276",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2025/11/Uruguay_BCU_2000_pesos_uruguayos_2021.00.00_B558c_P99_D_00694193_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Uruguay",
+      "status": "pending"
+    },
+    {
+      "id": 153,
+      "file": "153-uruguay-50-pesos-uruguayos.jpg",
+      "title": "Uruguay 50 pesos uruguayos",
+      "year": 2021,
+      "tags": [
+        "banknote",
+        "uruguay",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=30551",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2020/10/Uruguay_BCU_50_pesos_uruguayos_2021.00.00_B561a_PNL_B_00000000_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Uruguay",
+      "status": "pending"
+    },
+    {
+      "id": 154,
+      "file": "154-bermuda-2-dollars.jpg",
+      "title": "Bermuda 2 dollars",
+      "year": 2024,
+      "tags": [
+        "banknote",
+        "bermuda",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=45595",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2024/11/Bermuda_BMA_2_dollars_2024.01.01_B237a_PNL_A-1_057314_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Bermuda",
+      "status": "pending"
+    },
+    {
+      "id": 155,
+      "file": "155-bermuda-5-dollars.jpg",
+      "title": "Bermuda 5 dollars",
+      "year": 2024,
+      "tags": [
+        "banknote",
+        "bermuda",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=45590",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2024/11/Bermuda_BMA_5_dollars_2024.01.01_B238a_PNL_A-1_051428_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Bermuda",
+      "status": "pending"
+    },
+    {
+      "id": 156,
+      "file": "156-bermuda-10-dollars.jpg",
+      "title": "Bermuda 10 dollars",
+      "year": 2009,
+      "tags": [
+        "banknote",
+        "bermuda",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=23313",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2009/03/Bermuda_BMA_10_dollars_2009.01.01_B232a_P59a_000288_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Bermuda",
+      "status": "pending"
+    },
+    {
+      "id": 157,
+      "file": "157-bahamas-100-dollars.jpg",
+      "title": "Bahamas 100 dollars",
+      "year": 2021,
+      "tags": [
+        "banknote",
+        "bahamas",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=34433",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2021/10/Bahamas_CBB_100_dollars_2021.00.00_B355as_PNLs_AA_0000000_digital_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Bahamas",
+      "status": "pending"
+    },
+    {
+      "id": 158,
+      "file": "158-aruba-100-florin.jpg",
+      "title": "Aruba 100 florin",
+      "year": 2019,
+      "tags": [
+        "banknote",
+        "aruba",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=29223",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2020/04/Aruba_CBA_100_florin_2019.01.01_B124a_PNL_A_0566803_f-1.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Aruba",
+      "status": "pending"
+    },
+    {
+      "id": 159,
+      "file": "159-aruba-25-florin.jpg",
+      "title": "Aruba 25 florin",
+      "year": 2012,
+      "tags": [
+        "banknote",
+        "aruba",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=22666",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2014/10/Aruba_CBA_25_florin_2012.12.01_B117c_P17_0470544993_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Aruba",
+      "status": "pending"
+    },
+    {
+      "id": 160,
+      "file": "160-aruba-10-florin.jpg",
+      "title": "Aruba 10 florin",
+      "year": 2012,
+      "tags": [
+        "banknote",
+        "aruba",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=22663",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2014/10/Aruba_CBA_10_florin_2012.12.01_B116c_P16_0281611116_f-1.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Aruba",
+      "status": "pending"
+    },
+    {
+      "id": 161,
+      "file": "161-east-caribbean-states-50-dollars.jpg",
+      "title": "East Caribbean States 50 dollars",
+      "year": 2024,
+      "tags": [
+        "banknote",
+        "east-caribbean-states",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=43028",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2024/02/East_Caribbean_States_ECCB_50_dollars_2024.02.05_B246as_PNLs_SX_000000_digital_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Caribbean",
+      "status": "pending"
+    },
+    {
+      "id": 162,
+      "file": "162-east-caribbean-states-2-dollars.jpg",
+      "title": "East Caribbean States 2 dollars",
+      "year": 2023,
+      "tags": [
+        "banknote",
+        "east-caribbean-states",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=42259",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2023/12/East_Caribbean_States_ECCB_2_dollars_2023.12.06_B245as_PNLs_AA_000000_digital_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Caribbean",
+      "status": "pending"
+    },
+    {
+      "id": 163,
+      "file": "163-trinidad-tobago-50-dollars.jpg",
+      "title": "Trinidad Tobago 50 dollars",
+      "year": 2019,
+      "tags": [
+        "banknote",
+        "trinidad-tobago",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=28981",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2020/02/Trinidad_Tobago_CBTT_50_dollars_2019.00.00_B240as_PNLs_AA_000000_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Trinidad",
+      "status": "pending"
+    },
+    {
+      "id": 164,
+      "file": "164-trinidad-tobago-1-dollar.jpg",
+      "title": "Trinidad Tobago 1 dollar",
+      "year": 2019,
+      "tags": [
+        "banknote",
+        "trinidad-tobago",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=28977",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2020/02/Trinidad_Tobago_CBTT_1_dollar_2019.00.00_B236as_PNLs_AA_000000_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Trinidad",
+      "status": "pending"
+    },
+    {
+      "id": 165,
+      "file": "165-trinidad-tobago-20-dollars.jpg",
+      "title": "Trinidad Tobago 20 dollars",
+      "year": 2020,
+      "tags": [
+        "banknote",
+        "trinidad-tobago",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=31376",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2020/11/Trinidad_Tobago_CBTT_20_dollars_2020.00.00_B239a_PNL_AA_779495_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Trinidad",
+      "status": "pending"
+    },
+    {
+      "id": 166,
+      "file": "166-jamaica-1000-dollars.jpg",
+      "title": "Jamaica 1000 dollars",
+      "year": 2022,
+      "tags": [
+        "banknote",
+        "jamaica",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=40561",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2023/07/Jamaica_BOJ_1000_dollars_2022.06.01_B254a_PNL_AA_708403_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Jamaica",
+      "status": "pending"
+    },
+    {
+      "id": 167,
+      "file": "167-fiji-100-dollars.jpg",
+      "title": "Fiji 100 dollars",
+      "year": 2026,
+      "tags": [
+        "banknote",
+        "fiji",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=48744",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2025/12/Fiji_RBF_100_dollars_2026.01.02_B538as_PNLs_AB_000000_digtial_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Fiji",
+      "status": "pending"
+    },
+    {
+      "id": 168,
+      "file": "168-fiji-50-dollars.jpg",
+      "title": "Fiji 50 dollars",
+      "year": 2026,
+      "tags": [
+        "banknote",
+        "fiji",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=48740",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2025/12/Fiji_RBF_50_dollars_2026.01.02_B537as_PNLs_AJ_000000_digtial_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Fiji",
+      "status": "pending"
+    },
+    {
+      "id": 169,
+      "file": "169-fiji-20-dollars.jpg",
+      "title": "Fiji 20 dollars",
+      "year": 2026,
+      "tags": [
+        "banknote",
+        "fiji",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=48734",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2025/12/Fiji_RBF_20_dollars_2026.01.02_B536a_PNL_AA_021088_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Fiji",
+      "status": "pending"
+    },
+    {
+      "id": 170,
+      "file": "170-samoa-100-tala.jpg",
+      "title": "Samoa 100 tala",
+      "year": 2025,
+      "tags": [
+        "banknote",
+        "samoa",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=48717",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2025/12/Samoa_CBS_100_tala_2025.12.08_B131a_PNL_EE_0000017_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Samoa",
+      "status": "pending"
+    },
+    {
+      "id": 171,
+      "file": "171-samoa-50-tala.jpg",
+      "title": "Samoa 50 tala",
+      "year": 2025,
+      "tags": [
+        "banknote",
+        "samoa",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=48713",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2025/12/Samoa_CBS_50_tala_2025.12.08_B130a_PNL_DD_0000017_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Samoa",
+      "status": "pending"
+    },
+    {
+      "id": 172,
+      "file": "172-samoa-5-tala.jpg",
+      "title": "Samoa 5 tala",
+      "year": 2024,
+      "tags": [
+        "banknote",
+        "samoa",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=45276",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2024/10/Samoa_CBS_5_tala_2024.10.21_B126a_PNL_AA_0600060_digital_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Samoa",
+      "status": "pending"
+    },
+    {
+      "id": 173,
+      "file": "173-papua-new-guinea-10-kina.jpg",
+      "title": "Papua New Guinea 10 kina",
+      "year": 2025,
+      "tags": [
+        "banknote",
+        "papua-new-guinea",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=49856",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/04/Papua_New_Guinea_BPNG_10_kina_2025.00.00_B156c_PNL_BH_25_246388_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Papua",
+      "status": "pending"
+    },
+    {
+      "id": 174,
+      "file": "174-papua-new-guinea-20-kina.jpg",
+      "title": "Papua New Guinea 20 kina",
+      "year": 2024,
+      "tags": [
+        "banknote",
+        "papua-new-guinea",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=47974",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2025/09/Papua_New_Guinea_BPNG_20_kina_2024.00.00_B157b_PNL_AA_24_000017_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Papua",
+      "status": "pending"
+    },
+    {
+      "id": 175,
+      "file": "175-solomon-islands-50-dollars.jpg",
+      "title": "Solomon Islands 50 dollars",
+      "year": 2026,
+      "tags": [
+        "banknote",
+        "solomon-islands",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=50689",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/06/Solomon_Islands_CBSI_50_dollars_2026.00.00_B230a_PNL_A-17_005945_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Solomon",
+      "status": "pending"
+    },
+    {
+      "id": 176,
+      "file": "176-solomon-islands-10-dollars.jpg",
+      "title": "Solomon Islands 10 dollars",
+      "year": 2023,
+      "tags": [
+        "banknote",
+        "solomon-islands",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=41701",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2023/10/Solomon_Islands_CBSI_10_dollars_2023.00.00_B227a_PNL_SI-23_067639_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Solomon",
+      "status": "pending"
+    },
+    {
+      "id": 177,
+      "file": "177-vanuatu-200-vatu.jpg",
+      "title": "Vanuatu 200 vatu",
+      "year": 2020,
+      "tags": [
+        "banknote",
+        "vanuatu",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=37657",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2022/09/Vanuatu_RBV_200_vatu_2020.00.00_B216a_PNL_AA_20532047_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Vanuatu",
+      "status": "pending"
+    },
+    {
+      "id": 178,
+      "file": "178-abkhazia-200-apsars.jpg",
+      "title": "Abkhazia 200 apsars",
+      "year": 2026,
+      "tags": [
+        "banknote",
+        "abkhazia",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=50489",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2026/06/Abkhazia_NBA_200_apsars_2026.00.00_B106a_PNL_AA_123456789_digital_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Abkhazia",
+      "status": "pending"
+    },
+    {
+      "id": 179,
+      "file": "179-abkhazia-50-apsars.jpg",
+      "title": "Abkhazia 50 apsars",
+      "year": 2025,
+      "tags": [
+        "banknote",
+        "abkhazia",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=46818",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2025/05/Abkhazia_NBA_50_apsars_2025.00.00_B105a_PNL_AA_123456789_digital_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Abkhazia",
+      "status": "pending"
+    },
+    {
+      "id": 180,
+      "file": "180-abkhazia-100-apsars.jpg",
+      "title": "Abkhazia 100 apsars",
+      "year": 2024,
+      "tags": [
+        "banknote",
+        "abkhazia",
+        "front"
+      ],
+      "page_url": "https://banknotenews.com/?attachment_id=44370",
+      "source_url": "https://banknotenews.com/wp-content/uploads/2024/06/Abkhazia_NBA_100_apsars_2024.00.00_B104a_PNL_AA_123456789_digital_f.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "Abkhazia",
+      "status": "pending"
+    }
+  ]
+}

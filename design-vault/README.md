@@ -81,6 +81,13 @@ The loop is: **brief → hunt → review → approve/reject → filed in folders
    direct URL, license, artist, and the query that found it).
    - `scripts/hunt_commons.py` hunts Wikimedia Commons (license-safe, great for
      currency, passports, vintage posters, historical logos).
+   - `scripts/hunt_archives.py` fills a whole folder from specialist archives that
+     carry years and designers: 100 Beste Plakate, Logobook, Posteritati, the V&A,
+     BanknoteNews, Kodi's TV skins, and open WordPress picture libraries. It gathers
+     candidates, lays them out on numbered sheets for a first cull, and stages the
+     picks. Its `articles` source uses the vault's picture search to find, say, the
+     dashboard shot in each long car article. It goes slowly, and sites that turn
+     crawlers away are left alone.
    - `scripts/hunt_url.py` hunts a URL you spotted: a public Pinterest board
      (via Pinterest's widget endpoint, up to 50 pins, no login), an Are.na
      channel (set `ARENA_TOKEN` from dev.are.na), or any web page (scrapes
@@ -120,6 +127,7 @@ design-vault/
 │   └── inspiration/
 └── scripts/
     ├── hunt_commons.py       # search + download from Wikimedia Commons
+    ├── hunt_archives.py      # fill a folder from specialist archives, with years
     ├── hunt_url.py           # pull in a Pinterest board / Are.na channel / any page
     ├── hunt_screenshot.py    # capture live rendered UI as sliced screenshots
     ├── storyboard.py         # video → key frames with timecodes
@@ -173,6 +181,12 @@ collection, sorted by year, with decade filter chips.
 # Hunt: 12 candidates for the currency collection
 python3 design-vault/scripts/hunt_commons.py \
   --collection currency --query "Swiss franc banknote" --count 12
+
+# Fill a folder from specialist archives: gather, look at the sheets, stage the numbers you like
+# (the plan format and every source are described at the top of the script)
+python3 design-vault/scripts/hunt_archives.py gather plan.json /tmp/work
+python3 design-vault/scripts/hunt_archives.py sheets /tmp/work
+python3 design-vault/scripts/hunt_archives.py stage /tmp/work 1-20,24,31
 
 # Saw a great collection online? Pull it in (Pinterest board / Are.na channel / any page)
 python3 design-vault/scripts/hunt_url.py \

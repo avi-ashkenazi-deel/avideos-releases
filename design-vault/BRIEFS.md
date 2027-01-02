@@ -7,17 +7,21 @@ Format: `- [ ] <collection>: <what to look for> (<rough count>)`
 
 ## Open
 
-- [ ] logos: modernist single-mark logos, 1960s–1980s corporate identity — Commons is weak here,
-      needs a targeted hunt (specific marks by name: Chase, NBC, Bell, Braun, Lufthansa…)
 - [ ] interface-design: dense data-table / dashboard patterns done well (10)
 - [ ] inspiration: security-print patterns — guilloché, microtext, latent images (10)
-- [ ] tv-interfaces: streaming-app home screens, EPG grids, smart-TV nav (screenshot hunt, per session)
-- [ ] watch-faces: classic dial layouts — chronographs, field watches, digital LCD (more variety)
+- [ ] tv-interfaces: streaming-service home screens and smart-TV menus (Apple TV, Netflix, Samsung), which need live screenshots
+- [ ] watch-faces: early LED and LCD watches, still thin
 - [ ] car-dashboards: pre-digital instrument clusters + modern screen clusters side by side
 - [ ] album-covers: iconic sleeve design — Blue Note, Hipgnosis, Factory Records era (license-tricky, curate carefully)
 
 ## Done
 
+- [x] posters: 100 Beste Plakate 2001 to 2025, Swiss first, plus V&A classics (2027-01-02)
+- [x] logos: modernist marks by designer, from Logobook (2027-01-02)
+- [x] film-covers: Polish, Czech, Cuban, German and Japanese poster masters, from Posteritati (2027-01-02)
+- [x] currency: current notes of the world, Swiss and Nordic series front and back, from BanknoteNews (2027-01-02)
+- [x] watch-faces: dial classics by model, from Monochrome and Fratello (2027-01-02)
+- [x] tv-interfaces: Kodi skins and teletext art (2027-01-02)
 - [x] logos: logotypes + historic trademarks — first pass, quality mixed (2026-08-09)
 - [x] posters: Swiss International Typographic Style — Müller-Brockmann, Kunsthalle Basel (2026-08-09)
 - [x] currency: engraved banknotes with strong design (pilot batch, 2026-08-09)

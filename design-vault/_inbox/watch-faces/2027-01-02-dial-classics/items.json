@@ -1,0 +1,2421 @@
+{
+  "collection": "watch-faces",
+  "batch": "2027-01-02-dial-classics",
+  "source": "archives",
+  "items": [
+    {
+      "id": 1,
+      "file": "001-impressions-about-the-white-dial-omega-speedmast.jpg",
+      "title": "Impressions About The White Dial Omega Speedmaster Moonwatch",
+      "year": 2024,
+      "tags": [
+        "watch-dial",
+        "omega",
+        "chronograph"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=245273",
+      "source_url": "https://monochrome-watches.com/app/uploads/2024/05/Omega-Speedmaster-Moonwatch-Professional-Co-Axial-Master-Chronometer-Canopus-Gold-Silver-dial-310.60.42.50.02.001-review-133.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 2,
+      "file": "002-the-new-omega-speedmaster-38mm-milano-cortina-20.jpg",
+      "title": "The New Omega Speedmaster 38mm Milano Cortina 2026",
+      "year": 2026,
+      "tags": [
+        "watch-dial",
+        "omega",
+        "chronograph"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=290026",
+      "source_url": "https://monochrome-watches.com/app/uploads/2025/10/Omega-Speedmaster-Milano-Cortina-2026-38mm-Automatic-olympic-winter-games-white-dial-review-12.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 3,
+      "file": "003-tbt-breitling-navitimer-806.jpg",
+      "title": "#TBT Breitling Navitimer 806",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "breitling",
+        "chronograph"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=24982",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/PA240022.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 4,
+      "file": "004-breitling-navitimer-b09-chronograph-41-blue-dial.jpg",
+      "title": "Breitling Navitimer B09 Chronograph 41 Blue Dial Steel Soldier RGB",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "breitling",
+        "chronograph"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=388987",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2026/10/Breitling-Navitimer-B09-Chronograph-41_Blue-Dial_Steel_Soldier_RGB-e1792675187568.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 5,
+      "file": "005-rolex-daytona-rolesium-126502-with-white-enamel.jpg",
+      "title": "Rolex daytona rolesium 126502 with white enamel dial vintage grey bezel open back introducing price",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "rolex",
+        "chronograph"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=305759",
+      "source_url": "https://monochrome-watches.com/app/uploads/2026/04/rolex-daytona-rolesium-126502-with-white-enamel-dial-vintage-grey-bezel-open-back-introducing-price-6.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 6,
+      "file": "006-rolex-6202-turn-o-graph-pre-submariner-white-hon.jpg",
+      "title": "Rolex 6202 Turn o Graph Pre Submariner White honeycomb dial",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "rolex",
+        "dive-watch"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=67043",
+      "source_url": "https://monochrome-watches.com/app/uploads/2017/08/Rolex-6202-Turn-o-Graph-Pre-Submariner-White-honeycomb-dial-1.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 7,
+      "file": "007-rolex-submariner-6200-explorer-dial.jpg",
+      "title": "Rolex Submariner 6200 Explorer Dial",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "rolex",
+        "dive-watch"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=143163",
+      "source_url": "https://monochrome-watches.com/app/uploads/2020/08/Rolex-Submariner-6200-Explorer-Dial-2.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 8,
+      "file": "008-rolex-submariner-14060m-4-lines-chronometer-cosc.jpg",
+      "title": "Rolex Submariner 14060M 4 lines chronometer COSC",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "rolex",
+        "dive-watch"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=143238",
+      "source_url": "https://monochrome-watches.com/app/uploads/2020/08/Rolex-Submariner-14060M-4-lines-chronometer-COSC.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 9,
+      "file": "009-rolex-submariner-serti-dial.jpg",
+      "title": "Rolex Submariner Serti dial",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "rolex",
+        "dive-watch"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=8290",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/submariner-16613-serti-dial.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 10,
+      "file": "010-rolex-submariner-vintage-khanjar-bulang.jpg",
+      "title": "Rolex Submariner vintage Khanjar Bulang",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "rolex",
+        "dive-watch"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=242309",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2023/12/Rolex-Submariner-vintage-Khanjar-Bulang.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 11,
+      "file": "011-rolex-predictions-2023-rolex-watches-wonders-202.jpg",
+      "title": "Rolex Predictions 2023 Rolex Watches Wonders 2023 Rolex Novelties 2023 Rolex new models 2023 Rolex Explorer 36 White Polar Dial 124270",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "rolex",
+        "field-watch"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=210981",
+      "source_url": "https://monochrome-watches.com/app/uploads/2023/02/Rolex-Predictions-2023-Rolex-Watches-Wonders-2023-Rolex-Novelties-2023-Rolex-new-models-2023-Rolex-Explorer-36-White-Polar-Dial-124270-4.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 12,
+      "file": "012-rolex-predictions-2025-rolex-watches-and-wonders.jpg",
+      "title": "Rolex Predictions 2025 Rolex Watches and Wonders 2025 Rolex Novelties 2025 Rolex new models 2025 Rolex explorer 40 polar white dial",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "rolex",
+        "field-watch"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=266946",
+      "source_url": "https://monochrome-watches.com/app/uploads/2025/02/Rolex-Predictions-2025-Rolex-Watches-and-Wonders-2025-Rolex-Novelties-2025-Rolex-new-models-2025-Rolex-explorer-40-polar-white-dial-3.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 13,
+      "file": "013-rolex-explorer-ii-1655-dial.jpg",
+      "title": "Rolex Explorer II 1655 dial",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "rolex",
+        "field-watch"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=5337",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2013/09/Explorer1655dial.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 14,
+      "file": "014-rolex-explorer-6350.jpg",
+      "title": "Rolex Explorer 6350",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "rolex",
+        "field-watch"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=260022",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2023/05/Rolex_Explorer_6350.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 15,
+      "file": "015-patek-philippe-nautilus-annual-calendar-5726-wit.jpg",
+      "title": "Patek Philippe Nautilus Annual Calendar 5726 with Gradient Blue Dial",
+      "year": 2019,
+      "tags": [
+        "watch-dial",
+        "patek-philippe",
+        "integrated"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=114635",
+      "source_url": "https://monochrome-watches.com/app/uploads/2019/05/Patek-Philippe-Nautilus-Annual-Calendar-5726-Gradient-Blue-Dial-review-9.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 16,
+      "file": "016-patek-philippe-nautilus-5740-tiffany-blue.jpg",
+      "title": "Patek Philippe Nautilus 5740, Tiffany blue",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "patek-philippe",
+        "integrated"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=204894",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2022/01/Unique-Patek-Philippe-Nautilus-Perpetual-Calendar-5740-Tiffany-Blue-Dial-Spotted-Bernard-Arnault-LVMH-2.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 17,
+      "file": "017-patek-philippe-calatrava-alarm-reference-5322g-0.jpg",
+      "title": "Patek Philippe Calatrava Alarm Reference 5322G 010 green",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "patek-philippe",
+        "dress-watch"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=305897",
+      "source_url": "https://monochrome-watches.com/app/uploads/2026/04/Patek-Philippe-Calatrava-Alarm-Reference-5322G-010-green-2.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 18,
+      "file": "018-the-patek-philippe-calatrava-alarm-5322g-technic.jpg",
+      "title": "The Patek Philippe Calatrava Alarm 5322G, Technically Impressive, Genuinely Usable",
+      "year": 2026,
+      "tags": [
+        "watch-dial",
+        "patek-philippe",
+        "dress-watch"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=308600",
+      "source_url": "https://monochrome-watches.com/app/uploads/2026/05/Patek-Philippe-Calatrava-Alarm-5322G-Review-10.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 19,
+      "file": "019-patek-calatrava-vs-daniel-roth-cover.jpg",
+      "title": "Patek Calatrava vs Daniel Roth cover",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "patek-philippe",
+        "dress-watch"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=356966",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2025/10/Patek-Calatrava-vs-Daniel-Roth-cover.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 20,
+      "file": "020-audemars-piguet-royal-oak-selwinding-chronograph.jpg",
+      "title": "Audemars Piguet Royal Oak Selwinding Chronograph 41mm Frosted White Gold Smoked Light Blue Dial 26240BC",
+      "year": 2023,
+      "tags": [
+        "watch-dial",
+        "audemars-piguet",
+        "integrated"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=209247",
+      "source_url": "https://monochrome-watches.com/app/uploads/2023/02/Audemars-Piguet-Royal-Oak-Selwinding-Chronograph-41mm-Frosted-White-Gold-Smoked-Light-Blue-Dial-26240BC-2.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 21,
+      "file": "021-the-exquisite-audemars-piguet-royal-oak-qp-ultra.jpg",
+      "title": "The Exquisite Audemars Piguet Royal Oak QP Ultra-Thin With Smoky Blue Dial",
+      "year": 2023,
+      "tags": [
+        "watch-dial",
+        "audemars-piguet",
+        "integrated"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=210476",
+      "source_url": "https://monochrome-watches.com/app/uploads/2023/02/Audemars-Piguet-Royal-Oak-Perpetual-Calendar-Selfwinding-Ultra-Thin-Smoky-Blue-Dial-26586TI-7b.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 22,
+      "file": "022-audemars-piguet-royal-oak-14802-dial.jpg",
+      "title": "Audemars Piguet Royal Oak 14802 dial",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "audemars-piguet",
+        "integrated"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=214706",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2022/04/audemars-piguet-royal-oak-ref-14802-dial-closeup.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 23,
+      "file": "023-pre-sihh-2014-introducing-the-jaeger-lecoultre-g.jpg",
+      "title": "Pre SIHH 2014: Introducing the Jaeger-LeCoultre Grande Reverso Ultra Thin 1931 Pink Gold Case and Chocolate-toned Dial",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "jaeger-lecoultre",
+        "art-deco"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=14127",
+      "source_url": "https://monochrome-watches.com/app/uploads/2014/01/Jaeger-LeCoultre-Reverso-Ultra-chocolate-02.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 24,
+      "file": "024-in-depth-history-jaeger-lecoultre-reverso-watch.jpg",
+      "title": "In depth history Jaeger LeCoultre Reverso watch burgundy dial 1933",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "jaeger-lecoultre",
+        "art-deco"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=268973",
+      "source_url": "https://monochrome-watches.com/app/uploads/2025/03/in-depth-history-Jaeger-LeCoultre-Reverso-watch-burgundy-dial-1933.jpeg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 25,
+      "file": "025-hands-on-jaeger-lecoultre-reverso-tribute-small.jpg",
+      "title": "Hands-On: Jaeger-LeCoultre Reverso Tribute Small Seconds in Red",
+      "year": 2019,
+      "tags": [
+        "watch-dial",
+        "jaeger-lecoultre",
+        "art-deco"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=98790",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2019/07/JLCReversoRedDial.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 26,
+      "file": "026-jaeger-lecoultre-reverso-tribute-minute-repeater.jpg",
+      "title": "Jaeger LeCoultre Reverso Tribute Minute Repeater reverse dial",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "jaeger-lecoultre",
+        "art-deco"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=336453",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2025/04/Jaeger-LeCoultre-Reverso-Tribute-Minute-Repeater-reverse-dial-2.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 27,
+      "file": "027-cartier-tank-a-guichets-cpcp-2005-mrwatchley.jpg",
+      "title": "Cartier Tank a guichets CPCP 2005 MrWatchley",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "cartier",
+        "art-deco"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=269785",
+      "source_url": "https://monochrome-watches.com/app/uploads/2025/03/Cartier-Tank-a-guichets-CPCP-2005-MrWatchley.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 28,
+      "file": "028-introducing-the-cartier-tank-am-ricaine-european.jpg",
+      "title": "Introducing: The Cartier Tank Américaine European Limited Edition",
+      "year": 2025,
+      "tags": [
+        "watch-dial",
+        "cartier",
+        "art-deco"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=345531",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2025/07/Cartier-Tank-Americaine-European-LE-1.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 29,
+      "file": "029-cartier-drops-new-very-cool-smoky-green-santos-a.jpg",
+      "title": "Cartier Drops New, Very Cool Smoky Green Santos Automatic Watches",
+      "year": 2023,
+      "tags": [
+        "watch-dial",
+        "cartier",
+        "square"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=212226",
+      "source_url": "https://monochrome-watches.com/app/uploads/2023/03/New-Santos-De-Cartier-Smoky-Green-Dial-2023-2.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 30,
+      "file": "030-w-1923cartiersantosslatedialinsteelgold-7-1x1-0f.jpg",
+      "title": "W 1923CartierSantosSlateDialinSteelGold 7 1x1 0fe45443 6b67 4ee5 9128 82ed7354e237",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "cartier",
+        "square"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=332127",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2025/03/W-1923CartierSantosSlateDialinSteelGold_7_1x1_0fe45443-6b67-4ee5-9128-82ed7354e237.jpeg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 31,
+      "file": "031-tag-heuer-monaco-1979-1989-limited-edition-50th.jpg",
+      "title": "TAG Heuer Monaco 1979 1989 Limited Edition 50th anniversary Red Dial CAW211W.FC6467",
+      "year": 2019,
+      "tags": [
+        "watch-dial",
+        "heuer",
+        "chronograph"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=116874",
+      "source_url": "https://monochrome-watches.com/app/uploads/2019/06/TAG-Heuer-Monaco-1979-1989-Limited-Edition-50th-anniversary-Red-Dial-CAW211W.FC6467-1.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 32,
+      "file": "032-tag-heuer-monaco-purple-dial-limited-edition-han.jpg",
+      "title": "TAG Heuer Monaco Purple Dial Limited Edition hands on opinion",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "heuer",
+        "chronograph"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=195353",
+      "source_url": "https://monochrome-watches.com/app/uploads/2022/07/TAG-Heuer-Monaco-Purple-Dial-Limited-Edition-hands-on-opinion-7.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 33,
+      "file": "033-tag-heuer-introduces-the-monaco-gulf-special-edi.jpg",
+      "title": "TAG Heuer Introduces The Monaco Gulf Special Edition With The In-House Calibre Heuer 02",
+      "year": 2022,
+      "tags": [
+        "watch-dial",
+        "heuer",
+        "chronograph"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=212280",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2022/04/High-Quality-JPG-MONACO-GULF-EDITION-CBL2115.FC6494-7-RESIZE.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 34,
+      "file": "034-tag-heuer-turns-up-the-heat-with-three-new-skele.jpg",
+      "title": "TAG Heuer Turns Up The Heat With Three New Skeleton-Dial Monaco Watches",
+      "year": 2023,
+      "tags": [
+        "watch-dial",
+        "heuer",
+        "chronograph"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=260652",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2023/05/TAG-Heuer-Skeleton-Dial-Monaco-2023-12-3.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 35,
+      "file": "035-the-golden-age-of-the-tag-heuer-carrera-chronogr.jpg",
+      "title": "The Golden Age Of The TAG Heuer Carrera Chronograph 42",
+      "year": 2022,
+      "tags": [
+        "watch-dial",
+        "heuer",
+        "chronograph"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=203820",
+      "source_url": "https://monochrome-watches.com/app/uploads/2022/11/TAG-Heuer-Carrera-Chronograph-42-Yellow-Gold-Black-Dial-JPS-CBN2044-FC8113-6.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 36,
+      "file": "036-the-new-tag-heuer-carrera-chronograph-glassbox-w.jpg",
+      "title": "The New TAG Heuer Carrera Chronograph Glassbox with Panda Dial (incl. Video)",
+      "year": 2024,
+      "tags": [
+        "watch-dial",
+        "heuer",
+        "chronograph"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=241180",
+      "source_url": "https://monochrome-watches.com/app/uploads/2024/04/XTAG-Heuer-carrera-Chronograph-Glassbox-Panda-Dial-on-bracelet-7.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 37,
+      "file": "037-tbt-heuer-carrera-2447s.jpg",
+      "title": "#TBT Heuer Carrera 2447S",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "heuer",
+        "chronograph"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=24147",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/P1010024.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 38,
+      "file": "038-heuer-carrera-phillips-heuer-parade.jpg",
+      "title": "Heuer Carrera, Phillips Heuer Parade",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "heuer",
+        "chronograph"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=24145",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/P1010021.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 39,
+      "file": "039-chronograph-gphg-2014.jpg",
+      "title": "Chronograph, GPHG 2014",
+      "year": 2014,
+      "tags": [
+        "watch-dial",
+        "junghans",
+        "bauhaus"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=22423",
+      "source_url": "https://monochrome-watches.com/app/uploads/2014/11/De-Bethune-DB29-Maxi-Chrono-Tourbillon-wristshot.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 40,
+      "file": "040-max-bill-mega-solar-059-2021-04-beauty-cmyk.jpg",
+      "title": "Max bill MEGA Solar 059 2021 04 Beauty CMYK",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "junghans",
+        "bauhaus"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=123785",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2020/05/max-bill-MEGA-Solar-059_2021_04_Beauty_CMYK.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 41,
+      "file": "041-the-new-nomos-orion-neomatik-and-tangente-neomat.jpg",
+      "title": "The New Nomos Orion Neomatik and Tangente Neomatik Doré Editions",
+      "year": 2024,
+      "tags": [
+        "watch-dial",
+        "nomos",
+        "bauhaus"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=257925",
+      "source_url": "https://monochrome-watches.com/app/uploads/2024/10/Nomos-Orion-neomatik-dore-Nomos-Tangente-neomatik-dore-hands-on-12.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 42,
+      "file": "042-2025-nomos-tangente-gold-neomatik.jpg",
+      "title": "2025 Nomos Tangente Gold Neomatik",
+      "year": 2025,
+      "tags": [
+        "watch-dial",
+        "nomos",
+        "bauhaus"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=291426",
+      "source_url": "https://monochrome-watches.com/app/uploads/2025/11/2025-Nomos-Tangente-Gold-Neomatik-review-5.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 43,
+      "file": "043-introducing-the-nomos-neomatik-first-edition-inc.jpg",
+      "title": "Introducing the Nomos Neomatik First Edition, including champagne dials & DUW 3001 Calibre (specs & price)",
+      "year": 2015,
+      "tags": [
+        "watch-dial",
+        "nomos",
+        "bauhaus"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=33786",
+      "source_url": "https://monochrome-watches.com/app/uploads/2015/10/nomos-Neomatik-Collection-2015-Champagne-Dial-bis.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 44,
+      "file": "044-the-nomos-tangente-neomatik-41-update-midnight-b.jpg",
+      "title": "The Nomos Tangente neomatik 41 Update Midnight Blue",
+      "year": 2021,
+      "tags": [
+        "watch-dial",
+        "nomos",
+        "bauhaus"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=159410",
+      "source_url": "https://monochrome-watches.com/app/uploads/2021/04/2021-Nomos-Tangente-neomatik-41-Update-Midnight-Blue-3.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 45,
+      "file": "045-the-sleek-nomos-club-sport-neomatik-42-date-in-s.jpg",
+      "title": "The Sleek NOMOS Club Sport Neomatik 42 Date, In Steel And Blue",
+      "year": 2021,
+      "tags": [
+        "watch-dial",
+        "nomos",
+        "bauhaus"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=173948",
+      "source_url": "https://monochrome-watches.com/app/uploads/2021/10/NOMOS-Club-Sport-Neomatik-42-Date-Blue-Dial-.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 46,
+      "file": "046-nomos-orion-de-stijl-52mondayz-7076.jpg",
+      "title": "Nomos orion de stijl 52mondayz 7076",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "nomos",
+        "bauhaus"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=64550",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2018/01/nomos-orion-de-stijl-52mondayz-7076.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 47,
+      "file": "047-a-lange-sohne-1815-tourbillon-platinum-black-ena.jpg",
+      "title": "A Lange Sohne 1815 Tourbillon Platinum Black Enamel Dial video",
+      "year": 2026,
+      "tags": [
+        "watch-dial",
+        "enamel",
+        "craft"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=308407",
+      "source_url": "https://monochrome-watches.com/app/uploads/2026/05/A-Lange-Sohne-1815-Tourbillon-Platinum-Black-Enamel-Dial-video-review-14.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 48,
+      "file": "048-the-return-of-the-full-platinum-bracelet-on-a-li.jpg",
+      "title": "The Return of the Full-Platinum Bracelet on a Limited A. Lange & Söhne Datograph Perpetual",
+      "year": 2026,
+      "tags": [
+        "watch-dial",
+        "a-lange-sohne",
+        "german"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=321868",
+      "source_url": "https://monochrome-watches.com/app/uploads/2026/10/A-Lange-Sohne-Datograph-Perpetual-Black-Diamond-Dial-Platinum-Bracelet-Limited-2026-410.136E-11.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 49,
+      "file": "049-2026-a-lange-sohne-odysseus-platinum-silver-dial.jpg",
+      "title": "2026 A Lange Sohne Odysseus Platinum Silver Dial Rubber Strap 363.025F Limited – Review – 8",
+      "year": 2026,
+      "tags": [
+        "watch-dial",
+        "a-lange-sohne",
+        "german"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=325604",
+      "source_url": "https://monochrome-watches.com/app/uploads/2026/12/2026-A-Lange-Sohne-Odysseus-Platinum-Silver-Dial-Rubber-Strap-363.025F-Limited-Review-8.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 50,
+      "file": "050-a-lange-sohne-lange-1a-yellow-gold-guilloche-112.jpg",
+      "title": "A lange sohne lange 1A yellow gold guilloche 112.021 dial detail",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "a-lange-sohne",
+        "german"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=198745",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2021/11/a-lange-sohne-lange-1A-yellow-gold-guilloche-112.021-dial-detail.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 51,
+      "file": "051-introducing-the-a-lange-s-hne-datograph-handwerk.jpg",
+      "title": "Introducing: The A. Lange & Söhne Datograph Handwerkskunst",
+      "year": 2024,
+      "tags": [
+        "watch-dial",
+        "a-lange-sohne",
+        "german"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=312664",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2024/08/A.-Lange-Sohne-Datograph-Handwerkskunst-Dial-View.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 52,
+      "file": "052-casio-g-shock-gmc-b2100ad-full-metal-analog-casi.jpg",
+      "title": "Casio G SHOCK GMC B2100AD Full Metal Analog Casioak chronograph dial",
+      "year": 2024,
+      "tags": [
+        "watch-dial",
+        "casio",
+        "digital"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=258294",
+      "source_url": "https://monochrome-watches.com/app/uploads/2024/10/Casio-G-SHOCK-GMC-B2100AD-Full-Metal-Analog-Casioak-chronograph-dial-review-14.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 53,
+      "file": "053-casio-g-shock-dw-5000c.jpg",
+      "title": "Casio G-Shock DW-5000C",
+      "year": 1983,
+      "tags": [
+        "watch-dial",
+        "casio",
+        "digital"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=298517",
+      "source_url": "https://monochrome-watches.com/app/uploads/2026/02/casio-g-shock-1983-DW-5000C.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 54,
+      "file": "054-casio-g-shock-third-eye.jpg",
+      "title": "Casio g shock third eye",
+      "year": 2021,
+      "tags": [
+        "watch-dial",
+        "casio",
+        "digital"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=157081",
+      "source_url": "https://monochrome-watches.com/app/uploads/2021/03/casio-g-shock-third-eye.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 55,
+      "file": "055-g-shock-dw-6900-30th-cover.jpg",
+      "title": "G Shock DW 6900 30th cover",
+      "year": 2025,
+      "tags": [
+        "watch-dial",
+        "casio",
+        "digital"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=332190",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2025/03/G-Shock-DW-6900-30th-cover.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 56,
+      "file": "056-sunday-morning-showdown-seiko-rotocall-re-editio.jpg",
+      "title": "Sunday Morning Showdown: Seiko Rotocall Re-Editions Vs. Casio G-Shock Square In Steel",
+      "year": 2026,
+      "tags": [
+        "watch-dial",
+        "casio",
+        "digital"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=365138",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2026/02/Casio-G-Shock-Steel-Square.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 57,
+      "file": "057-swatch-x-blancpain-blancpain-bioceramic-scuba-fi.jpg",
+      "title": "Swatch x Blancpain Blancpain Bioceramic Scuba Fifty Fathoms opinion",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "swatch",
+        "swiss-style"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=233307",
+      "source_url": "https://monochrome-watches.com/app/uploads/2023/12/Swatch-x-Blancpain-Blancpain-Bioceramic-Scuba-Fifty-Fathoms-opinion-review-16.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 58,
+      "file": "058-vintage-1950s-gubelin-ipso-matic-image-by-thisis.jpg",
+      "title": "Vintage 1950s Gubelin Ipso Matic image by thisiswatchable.com",
+      "year": 2024,
+      "tags": [
+        "watch-dial",
+        "swatch",
+        "swiss-style"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=257106",
+      "source_url": "https://monochrome-watches.com/app/uploads/2024/10/Vintage-1950s-Gubelin-Ipso-Matic-image-by-thisiswatchable.com_.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 59,
+      "file": "059-1981-prototypes-swatch.jpg",
+      "title": "1981 prototypes Swatch",
+      "year": 1981,
+      "tags": [
+        "watch-dial",
+        "swatch",
+        "swiss-style"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=298524",
+      "source_url": "https://monochrome-watches.com/app/uploads/2026/02/1981-prototypes-Swatch.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 60,
+      "file": "060-why-i-bought-the-blancpain-swatch-scuba-fifty-fa.jpg",
+      "title": "Why I Bought The Blancpain × Swatch Scuba Fifty Fathoms Green Abyss",
+      "year": 2026,
+      "tags": [
+        "watch-dial",
+        "swatch",
+        "swiss-style"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=396058",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2026/12/Blancpain-x-Swatch-Fifty-Fathoms-Green-Abyss-13.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 61,
+      "file": "061-horological-warfare-mondaine.jpg",
+      "title": "Horological Warfare Mondaine",
+      "year": 2014,
+      "tags": [
+        "watch-dial",
+        "mondaine",
+        "railway"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=23463",
+      "source_url": "https://monochrome-watches.com/app/uploads/2014/12/Horological_Warfare_Mondaine_1.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 62,
+      "file": "062-mondaine-classic-automatic-day-date.jpg",
+      "title": "Mondaine Classic Automatic Day Date",
+      "year": 2016,
+      "tags": [
+        "watch-dial",
+        "mondaine",
+        "railway"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=35405",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2016/07/Mondaine-Classic-Automatic-Day-Date-666x1024.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 63,
+      "file": "063-mondaine-classic-pocket-watch.jpg",
+      "title": "Mondaine Classic Pocket Watch",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "mondaine",
+        "railway"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=230346",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2022/09/Mondaine-Classic-Pocket-Watch.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 64,
+      "file": "064-stowa-flieger-vintage-36-md-ml-braun.jpg",
+      "title": "STOWA Flieger Vintage 36 mD mL braun",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "braun",
+        "modernist"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=258754",
+      "source_url": "https://monochrome-watches.com/app/uploads/2024/10/STOWA_Flieger_Vintage_36_mD_mL_braun.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 65,
+      "file": "065-braunalarmclock.jpg",
+      "title": "BraunAlarmClock",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "braun",
+        "modernist"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=151180",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2020/12/BraunAlarmClock-e1685506384421.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 66,
+      "file": "066-the-ressence-type-7-black-and-type-7-cactus-now.jpg",
+      "title": "The Ressence Type 7 Black and Type 7 Cactus, now with Optional Rubber Straps",
+      "year": 2026,
+      "tags": [
+        "watch-dial",
+        "ressence",
+        "experimental"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=309074",
+      "source_url": "https://monochrome-watches.com/app/uploads/2026/05/Ressence-Type-7-Black-and-Type-7-Cactus-With-Rubber-Straps-20.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 67,
+      "file": "067-the-new-ressence-art-watch-type-9-x-jules-wittoc.jpg",
+      "title": "The New Ressence Art Watch Type 9 x Jules Wittock",
+      "year": 2026,
+      "tags": [
+        "watch-dial",
+        "ressence",
+        "experimental"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=318714",
+      "source_url": "https://monochrome-watches.com/app/uploads/2026/09/Ressence-Art-Watch-Type-9-x-Jules-Wittock-9.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 68,
+      "file": "068-introducing-the-mesmerizing-black-dlc-ressence-t.jpg",
+      "title": "Introducing: The Mesmerizing Black DLC Ressence Type 9 Ikeda",
+      "year": 2026,
+      "tags": [
+        "watch-dial",
+        "ressence",
+        "experimental"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=366917",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2026/03/Ressence-Type-9-IKE-2026-e1772206146843.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 69,
+      "file": "069-get-lost-in-ressence-s-new-type-9-art-watch-by-b.jpg",
+      "title": "Get Lost In Ressence’s New Type 9 Art Watch By Belgian Artist Jules Wittock",
+      "year": 2026,
+      "tags": [
+        "watch-dial",
+        "ressence",
+        "experimental"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=385316",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2026/09/Ressence-Art-Watch-2026-Type-9-Jules-Wittock-2026.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 70,
+      "file": "070-the-final-edition-of-the-urwerk-ur-10-spacemeter.jpg",
+      "title": "The Final Edition of the Urwerk UR-10 SpaceMeter Blue",
+      "year": 2026,
+      "tags": [
+        "watch-dial",
+        "urwerk",
+        "experimental"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=308295",
+      "source_url": "https://monochrome-watches.com/app/uploads/2026/05/Urwerk-UR-10-Spacemeter-Blue-Final-Edition-6.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 71,
+      "file": "071-carved-in-titanium-the-fully-engraved-urwerk-ur.jpg",
+      "title": "Carved in Titanium, the Fully-Engraved Urwerk UR-1001 Amadeus",
+      "year": 2026,
+      "tags": [
+        "watch-dial",
+        "urwerk",
+        "experimental"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=316531",
+      "source_url": "https://monochrome-watches.com/app/uploads/2026/08/Urwerk-UR-1001-Amadeus-Hand-Engraved-Titanium-7.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 72,
+      "file": "072-introducing-the-urwerk-ur-100v-lightspeed-cerami.jpg",
+      "title": "Introducing: The Urwerk UR-100V Lightspeed Ceramic",
+      "year": 2026,
+      "tags": [
+        "watch-dial",
+        "urwerk",
+        "experimental"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=365027",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2026/02/Urwerk-UR-100V-Lightspeed-Ceramic-3.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 73,
+      "file": "073-christopher-ward-c1-bel-canto-classic-guilloche.jpg",
+      "title": "Christopher Ward C1 Bel Canto Classic Guilloche Dial Accessible Chiming Watch",
+      "year": 2024,
+      "tags": [
+        "watch-dial",
+        "ming",
+        "minimal"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=259397",
+      "source_url": "https://monochrome-watches.com/app/uploads/2024/10/Christopher-Ward-C1-Bel-Canto-Classic-Guilloche-Dial-Accessible-Chiming-Watch-10.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 74,
+      "file": "074-the-ming-29-06-peep-show-and-its-ever-changing-f.jpg",
+      "title": "The Ming 29.06 Peep Show and its Ever-Changing Face",
+      "year": 2026,
+      "tags": [
+        "watch-dial",
+        "ming",
+        "minimal"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=308147",
+      "source_url": "https://monochrome-watches.com/app/uploads/2026/05/MING-29.06-Peep-Show-polarized-sapphire-dial-9.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 75,
+      "file": "075-the-ming-37-06-royal-selangor-with-hammered-pewt.jpg",
+      "title": "The Ming 37.06 Royal Selangor, with Hammered Pewter Dial",
+      "year": 2026,
+      "tags": [
+        "watch-dial",
+        "ming",
+        "minimal"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=314753",
+      "source_url": "https://monochrome-watches.com/app/uploads/2026/07/MING-3706-Royal-Selangor-hammered-pewter-dial-8.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 76,
+      "file": "076-fears-brunswick-40-flamingo-pink-dial-on-a-stain.jpg",
+      "title": "Fears Brunswick 40 Flamingo Pink dial on a Stainless Steel bracelet on wrist",
+      "year": 2022,
+      "tags": [
+        "watch-dial",
+        "ming",
+        "minimal"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=235715",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2022/10/Fears-Brunswick-40-Flamingo-Pink-dial-on-a-Stainless-Steel-bracelet-on-wrist-scaled.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 77,
+      "file": "077-the-ice-blue-grand-seiko-44gs-hi-beat-slgh013-li.jpg",
+      "title": "The Ice Blue Grand Seiko 44GS Hi-Beat SLGH013 (Live Pics & Price)",
+      "year": 2022,
+      "tags": [
+        "watch-dial",
+        "grand-seiko",
+        "texture"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=198443",
+      "source_url": "https://monochrome-watches.com/app/uploads/2022/09/Grand-Seiko-44GS-Hi-Beat-Calibre-9SA5-Ice-Blue-Dial-SLGH013-review-10.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 78,
+      "file": "078-the-2024-ginza-exclusive-grand-seiko-62gs-hi-bea.jpg",
+      "title": "The 2024 Ginza-Exclusive Grand Seiko 62GS Hi-Beat SBGH317",
+      "year": 2024,
+      "tags": [
+        "watch-dial",
+        "grand-seiko",
+        "texture"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=234600",
+      "source_url": "https://monochrome-watches.com/app/uploads/2024/01/Grand-Seiko-Ginza-Exclusive-2024-Hi-Beat-9S85-Purple-Dial-62GS-ref-SBGH317-1.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 79,
+      "file": "079-the-lush-green-dial-of-the-grand-seiko-hi-beat-s.jpg",
+      "title": "The Lush Green Dial of the Grand Seiko Hi-Beat SLGH021 Genbi Valley",
+      "year": 2024,
+      "tags": [
+        "watch-dial",
+        "grand-seiko",
+        "texture"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=241375",
+      "source_url": "https://monochrome-watches.com/app/uploads/2024/04/grand-seiko-hi-beat-slgh021-genbi-valley-green-dial-ever-brilliant-steel-calibre-9sa5-hands-on-1.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 80,
+      "file": "080-grand-seiko-6146-8000-1.jpg",
+      "title": "Grand Seiko 6146 8000 1",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "grand-seiko",
+        "texture"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=170046",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2021/04/Grand_Seiko_6146-8000-1-1.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 81,
+      "file": "081-introducing-the-grand-seiko-sbgx355-snowflake-qu.jpg",
+      "title": "Introducing: The Grand Seiko SBGX355 “Snowflake Quartz”",
+      "year": 2024,
+      "tags": [
+        "watch-dial",
+        "grand-seiko",
+        "texture"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=289273",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2024/02/Grand-Seiko-Quartz-Snowflake-SBGX355_dial.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 82,
+      "file": "082-seiko-presage-craftsmanship-series-enamel-dial-1.jpg",
+      "title": "Seiko Presage Craftsmanship Series Enamel Dial 145th Anniversary SPB538",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "seiko",
+        "japanese"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=295631",
+      "source_url": "https://monochrome-watches.com/app/uploads/2026/01/Seiko-Presage-Craftsmanship-Series-Enamel-Dial-145th-Anniversary-SPB538-review-1.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 83,
+      "file": "083-the-green-europe-only-seiko-prospex-1965-heritag.jpg",
+      "title": "The Green, Europe-Only Seiko Prospex 1965 Heritage Diver HBC010",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "seiko",
+        "japanese"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=314862",
+      "source_url": "https://monochrome-watches.com/app/uploads/2026/07/Seiko-Prospex-1965-Heritage-Diver-HBC010-Europe-Limited-Edition-Green-Dial-review-1.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 84,
+      "file": "084-seiko-sarb033-japan-made-black-dial-dress-watch.jpg",
+      "title": "Seiko sarb033 japan made black dial dress watch discontinued 1565315672 f25b3ecc progressive",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "seiko",
+        "japanese"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=192323",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2021/09/seiko_sarb033_japan_made_black_dial_dress_watch_discontinued_1565315672_f25b3ecc_progressive.jpeg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 85,
+      "file": "085-rowing-blazers-x-seiko-5-sports-watches-third-ca.jpg",
+      "title": "Rowing Blazers x Seiko 5 Sports Watches Third Capsue Collection Summer Dials purple",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "seiko",
+        "japanese"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=259697",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2023/05/Rowing-Blazers-x-Seiko-5-Sports-Watches-Third-Capsue-Collection-Summer-Dials-purple.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 86,
+      "file": "086-the-new-doxa-sub-200t-afterglow-brings-us-sunset.jpg",
+      "title": "The New Doxa SUB 200T Afterglow Brings Us Sunset in Naples",
+      "year": 2026,
+      "tags": [
+        "watch-dial",
+        "doxa",
+        "dive-watch"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=321742",
+      "source_url": "https://monochrome-watches.com/app/uploads/2026/10/Doxa-SUB-200T-After-Glow-Exclusive-Timepieces-5.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 87,
+      "file": "087-doxa-sub-300-ti5-press-images-29-jpg.jpg",
+      "title": "Doxa SUB 300 Ti5 press images 29.JPG",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "doxa",
+        "dive-watch"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=384043",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2026/08/Doxa-SUB-300-Ti5-press-images-29.JPG.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 88,
+      "file": "088-zenith-el-primero-36-000-vph-blue-dial.jpg",
+      "title": "Zenith El Primero 36’000 VpH Blue dial",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "zenith",
+        "chronograph"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=55666",
+      "source_url": "https://monochrome-watches.com/app/uploads/2016/11/Zenith-El-Primero-36’000-VpH-Blue-dial-2.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 89,
+      "file": "089-rolex-daytona-16520-steel-automatic-zenith-el-pr.jpg",
+      "title": "Rolex Daytona 16520 steel automatic zenith el primero movement patrizzi dial",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "zenith",
+        "chronograph"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=263285",
+      "source_url": "https://monochrome-watches.com/app/uploads/2024/12/Rolex-Daytona-16520-steel-automatic-zenith-el-primero-movement-patrizzi-dial-1.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 90,
+      "file": "090-watch-zenith-de-luca-el-primero-2-1800x1800.jpg",
+      "title": "Watch zenith de luca el primero 2 1800x1800",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "zenith",
+        "chronograph"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=195664",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2021/10/watch-zenith-de-luca-el-primero-2_1800x1800.jpeg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 91,
+      "file": "091-zenith-el-primero-a384-revival-dial.jpg",
+      "title": "Zenith El Primero A384 Revival dial",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "zenith",
+        "chronograph"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=280592",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2023/11/Zenith-El-Primero-A384-Revival-dial.jpeg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 92,
+      "file": "092-tudor-predictions-2026-tudor-watches-and-wonders.jpg",
+      "title": "Tudor Predictions 2026 Tudor Watches and Wonders 2026 Tudor Novelties 2026 Tudor Black Bay 58 Blue Dial Master Chronometer Metas 7939A",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "tudor",
+        "dive-watch"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=301414",
+      "source_url": "https://monochrome-watches.com/app/uploads/2026/03/Tudor-Predictions-2026-Tudor-Watches-and-Wonders-2026-Tudor-Novelties-2026-Tudor-Black-Bay-58-Blue-Dial-Master-Chronometer-Metas-7939A-14.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 93,
+      "file": "093-tbt-tudor-big-block-79180-chronograph.jpg",
+      "title": "#TBT Tudor Big Block 79180 Chronograph",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "tudor",
+        "dive-watch"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=25969",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/PB180007.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 94,
+      "file": "094-w-2186tudorsmallblockblackdialref79260-97-1x1-ea.jpg",
+      "title": "W 2186TudorSmallblockBlackdialref79260 97 1x1 eab46ada a23e 4773 9bc5 9e9f2d8eccfe 1800x1800",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "tudor",
+        "dive-watch"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=256583",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2023/04/W-2186TudorSmallblockBlackdialref79260_97_1x1_eab46ada-a23e-4773-9bc5-9e9f2d8eccfe_1800x1800.jpeg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 95,
+      "file": "095-iwc-drops-a-black-dial-in-the-pilot-s-watch-chro.jpg",
+      "title": "IWC Drops A Black Dial In The Pilot’s Watch Chronograph 41",
+      "year": 2023,
+      "tags": [
+        "watch-dial",
+        "iwc",
+        "pilot"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=208425",
+      "source_url": "https://monochrome-watches.com/app/uploads/2023/01/IWC-Schaffhausen-Pilots-Watch-Chronograph-41-Black-Dial-IW388111-1.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 96,
+      "file": "096-iwc-pilot-s-watch-36mm-blue-dial.jpg",
+      "title": "IWC Pilot's Watch 36mm, blue dial",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "iwc",
+        "pilot"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=308312",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2024/06/iwc-pilots-watch-36mm-blue-dial.jpg__1536x0_q75_crop-scale_subsampling-2_upscale-false-e1719795899212.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 97,
+      "file": "097-panerai-radiomir-1940-3-days-acciaio-47mm-pam007.jpg",
+      "title": "Panerai Radiomir 1940 3 Days Acciaio 47mm PAM00790 and PAM00791 – Art Deco Mood",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "panerai",
+        "dive-watch"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=101842",
+      "source_url": "https://monochrome-watches.com/app/uploads/2018/09/Panerai-Radiomir-1940-3-Days-Acciaio-PAM00790-Art-Deco-Dial-1.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 98,
+      "file": "098-the-new-online-exclusive-panerai-luminor-gmt-cer.jpg",
+      "title": "The New Online-Exclusive Panerai Luminor GMT Ceramica 40mm PAM01783",
+      "year": 2025,
+      "tags": [
+        "watch-dial",
+        "panerai",
+        "dive-watch"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=292927",
+      "source_url": "https://monochrome-watches.com/app/uploads/2025/11/Panerai-Luminor-GMT-Ceramica-40mm-PAM01783-Online-Exclusive-Limited-Edition-Blue-Dial-8.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 99,
+      "file": "099-hands-on-officine-panerai-radiomir-california-3.jpg",
+      "title": "Hands-On Officine Panerai Radiomir California 3 Days PAM00424 Review",
+      "year": 2018,
+      "tags": [
+        "watch-dial",
+        "panerai",
+        "dive-watch"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=75763",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2018/10/panerai-pam00424-9893.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 100,
+      "file": "100-three-new-dial-colours-for-the-longines-flagship.jpg",
+      "title": "Three New Dial Colours for the Longines Flagship Heritage Moonphase",
+      "year": 2024,
+      "tags": [
+        "watch-dial",
+        "longines",
+        "heritage"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=256919",
+      "source_url": "https://monochrome-watches.com/app/uploads/2024/10/2024-longines-flagship-heritage-moonphase-three-new-dial-colours-havana-grey-green-review-1.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 101,
+      "file": "101-the-longines-legend-diver-39mm-now-with-a-crisp.jpg",
+      "title": "The Longines Legend Diver 39mm, now with a Crisp White Dial",
+      "year": 2025,
+      "tags": [
+        "watch-dial",
+        "longines",
+        "heritage"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=276377",
+      "source_url": "https://monochrome-watches.com/app/uploads/2025/05/2025-Longines-Legend-Diver-39mm-White-Dial-review-1.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 102,
+      "file": "102-2026-longines-master-collection-34mm-steel-case.jpg",
+      "title": "2026 Longines Master Collection 34mm Steel case MoP dial Diamond markers",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "longines",
+        "heritage"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=310945",
+      "source_url": "https://monochrome-watches.com/app/uploads/2026/06/2026-Longines-Master-Collection-34mm-Steel-case-MoP-dial-Diamond-markers-3.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 103,
+      "file": "103-longines-conquest-classic-moonphase.jpg",
+      "title": "Longines Conquest Classic Moonphase",
+      "year": 2015,
+      "tags": [
+        "watch-dial",
+        "moonphase",
+        "complication"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=15800",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/LonginesConquestClassicMoonphase-dial.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 104,
+      "file": "104-longines-ultra-quartz-steel-white-dial.jpg",
+      "title": "Longines Ultra Quartz Steel White Dial",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "longines",
+        "heritage"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=179694",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2021/07/Longines-Ultra-Quartz-Steel-White-Dial-5.jpeg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 105,
+      "file": "105-universal-geneve-tri-compax-calendar-phillips-au.jpg",
+      "title": "Universal Geneve Tri Compax Calendar Phillips Auction",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "universal-geneve",
+        "chronograph"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=33798",
+      "source_url": "https://monochrome-watches.com/app/uploads/2015/10/Universal-Geneve-Tri-Compax-Calendar-Phillips-Auction.jpeg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 106,
+      "file": "106-universal-geneve-uni-compax-big-eye.jpg",
+      "title": "Universal Geneve Uni Compax big eye",
+      "year": 2020,
+      "tags": [
+        "watch-dial",
+        "universal-geneve",
+        "chronograph"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=147382",
+      "source_url": "https://monochrome-watches.com/app/uploads/2020/10/Universal-Geneve-Uni-Compax-big-eye.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 107,
+      "file": "107-03-universal-geneve-dioramic-couture-edition-ugc.jpg",
+      "title": "03 Universal Geneve Dioramic couture edition UGCC002 CMYK",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "universal-geneve",
+        "chronograph"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=369933",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2026/04/03_Universal-Geneve-Dioramic-couture-edition_UGCC002_CMYK.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 108,
+      "file": "108-hands-on-with-the-frederique-constant-classic-wo.jpg",
+      "title": "Hands On With The Frederique Constant Classic Worldtimer Manufacture Brown Dial",
+      "year": 2017,
+      "tags": [
+        "watch-dial",
+        "world-time",
+        "complication"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=64050",
+      "source_url": "https://monochrome-watches.com/app/uploads/2017/05/Frederique-Constant-Classic-Manufacture-Worldtimer-Brown-Dial-6.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 109,
+      "file": "109-the-patek-philippe-world-time-chronograph-5930p.jpg",
+      "title": "The Patek Philippe World-Time Chronograph 5930P, Platinum and Green Dial",
+      "year": 2021,
+      "tags": [
+        "watch-dial",
+        "world-time",
+        "complication"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=172849",
+      "source_url": "https://monochrome-watches.com/app/uploads/2021/10/Patek-Philippe-Self-winding-World-Time-flyback-chronograph-5930P-001-platinum-green-dial-7.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 110,
+      "file": "110-mido-ocean-star-worldtimer-1970s-re-edition-cheq.jpg",
+      "title": "Mido Ocean Star Worldtimer 1970s re edition chequered dial",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "world-time",
+        "complication"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=281451",
+      "source_url": "https://monochrome-watches.com/app/uploads/2025/07/Mido-Ocean-Star-Worldtimer-1970s-re-edition-chequered-dial-review-1.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 111,
+      "file": "111-the-longines-heritage-flagship-moonphase-year-of.jpg",
+      "title": "The Longines Heritage Flagship Moonphase Year of the Dragon",
+      "year": 2024,
+      "tags": [
+        "watch-dial",
+        "moonphase",
+        "complication"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=234397",
+      "source_url": "https://monochrome-watches.com/app/uploads/2024/01/Longines-Heritage-Flagship-Moonphase-Year-of-the-Dragon-Limited-Edition-red-dial-L4.815.4.09.2-7.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 112,
+      "file": "112-all-eyes-on-the-moonphase-with-these-five-mechan.jpg",
+      "title": "All Eyes On The Moonphase With These Five Mechanical Marvels",
+      "year": 2024,
+      "tags": [
+        "watch-dial",
+        "moonphase",
+        "complication"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=256851",
+      "source_url": "https://monochrome-watches.com/app/uploads/2024/10/Longines-Flagship-Heritage-Moonphase-new-dials-specs-price-10.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 113,
+      "file": "113-another-moonswatch-mission-to-the-moonphase-snoo.jpg",
+      "title": "Another MoonSwatch Mission To The Moonphase – Snoopy Goes New Moon",
+      "year": 2024,
+      "tags": [
+        "watch-dial",
+        "moonphase",
+        "complication"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=297708",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2024/04/sc01_24_BioceramicMoonSwatch_MissionToTheMoonphase_NewMoon_close-up-dial.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 114,
+      "file": "114-mbandf-legacy-machine-thunderdome-triple-axis-re.jpg",
+      "title": "MBandF Legacy Machine Thunderdome triple axis regulator",
+      "year": 2019,
+      "tags": [
+        "watch-dial",
+        "regulator",
+        "complication"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=126818",
+      "source_url": "https://monochrome-watches.com/app/uploads/2019/12/MBandF-Legacy-Machine-Thunderdome-triple-axis-regulator-2.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 115,
+      "file": "115-louis-erard-excellence-regulator-gradient-dials.jpg",
+      "title": "Louis Erard Excellence Regulator Gradient Dials",
+      "year": 2020,
+      "tags": [
+        "watch-dial",
+        "regulator",
+        "complication"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=129149",
+      "source_url": "https://monochrome-watches.com/app/uploads/2020/01/Louis-Erard-Excellence-Regulator-Gradient-Dials-1.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 116,
+      "file": "116-garrick-watches-regulator-mk2-engine-turned-dial.jpg",
+      "title": "Garrick Watches Regulator MK2 Engine Turned Dial",
+      "year": 2022,
+      "tags": [
+        "watch-dial",
+        "regulator",
+        "complication"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=204396",
+      "source_url": "https://monochrome-watches.com/app/uploads/2022/11/Garrick-Watches-Regulator-MK2-Engine-Turned-Dial-1.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 117,
+      "file": "117-introducing-the-garrick-regulator-mk-ii-a-bespok.jpg",
+      "title": "Introducing: The Garrick Regulator MK II — A Bespoke Take On Asymmetrical Style",
+      "year": 2023,
+      "tags": [
+        "watch-dial",
+        "regulator",
+        "complication"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=267665",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2023/07/Regulator-Plumb-Engine-Turned-Dial-2.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 118,
+      "file": "118-ciga-design-unveils-the-zodiac-year-of-the-goat.jpg",
+      "title": "CIGA Design Unveils The Zodiac Year Of The Goat Regulator Tourbillon",
+      "year": 2026,
+      "tags": [
+        "watch-dial",
+        "regulator",
+        "complication"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=392797",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2026/11/CIGA-Design-Zodiac-Year-of-the-Goat-Regulator-Tourbillon-dial-detail.jpeg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 119,
+      "file": "119-the-new-louis-erard-r-gulateur-grav-noir-with-re.jpg",
+      "title": "The New Louis Erard Régulateur Gravé Noir, with Reimagined Sector Dial",
+      "year": 2024,
+      "tags": [
+        "watch-dial",
+        "sector-dial",
+        "art-deco"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=259448",
+      "source_url": "https://monochrome-watches.com/app/uploads/2024/10/Louis-Erard-Regulateur-Grave-Noir-sector-dial-hands-on-10.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 120,
+      "file": "120-hands-on-with-the-jaeger-lecoultre-master-geogra.jpg",
+      "title": "Hands-On With The Jaeger-LeCoultre Master Geographic With Sector Dial",
+      "year": 2017,
+      "tags": [
+        "watch-dial",
+        "sector-dial",
+        "art-deco"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=62104",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2017/11/JLCMasterGeoSectorDial-9816.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 121,
+      "file": "121-longinesheritageclassicsectordial.jpg",
+      "title": "LonginesHeritageClassicSectorDial",
+      "year": 2020,
+      "tags": [
+        "watch-dial",
+        "sector-dial",
+        "art-deco"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=148500",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2020/11/LonginesHeritageClassicSectorDial-2.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 122,
+      "file": "122-bulova-accutron-history-american-watchmaking-png.jpg",
+      "title": "Bulova accutron history american watchmaking.png",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "bulova",
+        "american"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=318951",
+      "source_url": "https://monochrome-watches.com/app/uploads/2026/09/bulova-accutron-history-american-watchmaking.png.jpeg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 123,
+      "file": "123-ifl-watches-introduces-the-bulova-super-seville.jpg",
+      "title": "IFL Watches Introduces The Bulova Super Seville Starry Night",
+      "year": 2025,
+      "tags": [
+        "watch-dial",
+        "bulova",
+        "american"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=359549",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2025/11/iflw-Bulova-Super-Seville-Starry-Night-LTD-2.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 124,
+      "file": "124-a-new-frost-inspired-edition-of-the-hamilton-kha.jpg",
+      "title": "A new Frost-Inspired Edition of the Hamilton Khaki Field Mechanical 38mm",
+      "year": 2025,
+      "tags": [
+        "watch-dial",
+        "hamilton",
+        "american"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=279914",
+      "source_url": "https://monochrome-watches.com/app/uploads/2025/06/Hamilton-Khaki-Field-Mechanical-38mm-Zermatt-exclusive-frosted-dial-H89459940-7.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 125,
+      "file": "125-hamilton-khaki-pilot-pioneer-43mm-mechanical-bro.jpg",
+      "title": "HAMILTON KHAKI PILOT PIONEER 43MM MECHANICAL BRONZE WHITE DIAL",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "hamilton",
+        "american"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=284532",
+      "source_url": "https://monochrome-watches.com/app/uploads/2025/08/HAMILTON-KHAKI-PILOT-PIONEER-43MM-MECHANICAL-BRONZE-WHITE-DIAL-1.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 126,
+      "file": "126-new-and-vibrant-dial-colours-for-the-hamilton-ja.jpg",
+      "title": "New and Vibrant Dial Colours for the Hamilton Jazzmaster Open Heart Series",
+      "year": 2026,
+      "tags": [
+        "watch-dial",
+        "hamilton",
+        "american"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=300073",
+      "source_url": "https://monochrome-watches.com/app/uploads/2026/02/2026-new-vibrant-dial-colours-for-the-hamilton-jazzmaster-open-heart-series-review-1.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 127,
+      "file": "127-tbt-hamilton-chrono-diver-chronograph.jpg",
+      "title": "#TBT Hamilton Chrono-Diver Chronograph",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "hamilton",
+        "american"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=26249",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/PB260018.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 128,
+      "file": "128-hamilton-992from-1917-the-pocket-watch-guy.jpg",
+      "title": "Hamilton 992from 1917 The Pocket Watch Guy",
+      "year": 1917,
+      "tags": [
+        "watch-dial",
+        "hamilton",
+        "american"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=202266",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2022/01/Hamilton-992from-1917-The-Pocket-Watch-Guy.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 129,
+      "file": "129-the-furlan-marri-x-time-tide-outback-elegy.jpg",
+      "title": "The Furlan Marri x Time+Tide Outback Elegy",
+      "year": 2024,
+      "tags": [
+        "watch-dial",
+        "furlan-marri",
+        "chronograph"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=235285",
+      "source_url": "https://monochrome-watches.com/app/uploads/2024/01/Furlan-Marri-x-Time-and-Tide-Outback-Elegy-Limited-Edition-Collab-brown-Dial-8.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 130,
+      "file": "130-furlan-marri-disco-volante-onyx-dial-milanese-br.jpg",
+      "title": "Furlan Marri Disco Volante Onyx Dial Milanese bracelet",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "furlan-marri",
+        "chronograph"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=273273",
+      "source_url": "https://monochrome-watches.com/app/uploads/2025/04/Furlan-Marri-Disco-Volante-Onyx-Dial-Milanese-bracelet-2.jpeg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 131,
+      "file": "131-the-new-baltic-prismic-stone-dials-in-three-vibr.jpg",
+      "title": "The new Baltic Prismic Stone Dials in Three Vibrant Colours",
+      "year": 2024,
+      "tags": [
+        "watch-dial",
+        "baltic",
+        "french"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=255581",
+      "source_url": "https://monochrome-watches.com/app/uploads/2024/09/Baltic-Prismic-Stone-Dials-Showroom-edition-Green-Jade-Red-Agate-Lapis-Lazuli-hands-on-15.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 132,
+      "file": "132-baltic-prismic-stone-dials-permanent-collection.jpg",
+      "title": "Baltic Prismic Stone Dials permanent collection Bloodstone Dumortierite Pietersite Pink Albite",
+      "year": 2025,
+      "tags": [
+        "watch-dial",
+        "baltic",
+        "french"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=293536",
+      "source_url": "https://monochrome-watches.com/app/uploads/2025/12/Baltic-Prismic-Stone-Dials-permanent-collection-Bloodstone-Dumortierite-Pietersite-Pink-Albite-2.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 133,
+      "file": "133-rock-on-stone-dial-watches-for-every-budget-incl.jpg",
+      "title": "Rock On! Stone-Dial Watches For Every Budget — Including Dennison, Piaget, Baltic, And Rolex",
+      "year": 2025,
+      "tags": [
+        "watch-dial",
+        "baltic",
+        "french"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=353841",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2025/09/Baltic-Prismic-Stone-dials-4.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 134,
+      "file": "134-the-zelos-mirage-2-eight-day-skeleton-with-a-pow.jpg",
+      "title": "The Zelos Mirage 2 Eight-Day Skeleton with a Powerful Calibre by La Joux-Perret",
+      "year": 2021,
+      "tags": [
+        "watch-dial",
+        "skeleton",
+        "complication"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=162906",
+      "source_url": "https://monochrome-watches.com/app/uploads/2021/05/Zelos-Mirage-2-Eight-Day-Skeleton-Sapphire-Dial.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 135,
+      "file": "135-parmigiani-fleurier-dazzles-with-the-tonda-pf-sk.jpg",
+      "title": "Parmigiani Fleurier Dazzles With The Tonda PF Skeleton In Rose Gold",
+      "year": 2022,
+      "tags": [
+        "watch-dial",
+        "skeleton",
+        "complication"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=243549",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2022/12/Parmigiani-Tonda-PF-Skeleton-RG-Dial.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 136,
+      "file": "136-the-o-horapictor-smoked-ocean-volcano-grey-explo.jpg",
+      "title": "The O&HoraPictor Smoked Ocean Volcano Grey Explores Enamelling, at a Fair Price",
+      "year": 2026,
+      "tags": [
+        "watch-dial",
+        "enamel",
+        "craft"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=322472",
+      "source_url": "https://monochrome-watches.com/app/uploads/2026/10/HoraPictor-Smoked-Ocean-Volcano-Grey-Enamel-Dial-Accessible-10.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 137,
+      "file": "137-awake-son-mai-enamel-dials-x2.jpg",
+      "title": "Awake Son Mai Enamel Dials x2",
+      "year": 2024,
+      "tags": [
+        "watch-dial",
+        "enamel",
+        "craft"
+      ],
+      "page_url": "https://www.fratellowatches.com/?attachment_id=321278",
+      "source_url": "https://www.fratellowatches.com/cdn-cgi/image/anim=false/wp-content/uploads/2024/10/Awake-Son-Mai-Enamel-Dials-x2-4.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "www.fratellowatches.com",
+      "status": "pending"
+    },
+    {
+      "id": 138,
+      "file": "138-lindbergh-hour-angle-watch-l2-678-4-11-0-detaile.jpg",
+      "title": "Lindbergh hour angle watch l2 678 4 11 0 detailed view 5 018c5e.jpg",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "led",
+        "digital"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=294453",
+      "source_url": "https://monochrome-watches.com/app/uploads/2025/12/lindbergh-hour-angle-watch-l2-678-4-11-0-detailed-view-2286x2000-5-018c5e.jpg.jpeg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 139,
+      "file": "139-kienzle-the-deepest-oil-filled-dive-watch.jpg",
+      "title": "Kienzle The Deepest oil filled dive watch",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "led",
+        "digital"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=301576",
+      "source_url": "https://monochrome-watches.com/app/uploads/2026/03/Kienzle-The-Deepest-oil-filled-dive-watch.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 140,
+      "file": "140-the-squale-2001-marina-militare-developed-for-th.jpg",
+      "title": "The Squale 2001 Marina Militare, Developed for the Italian Navy, Available for the Public",
+      "year": 2026,
+      "tags": [
+        "watch-dial",
+        "squale",
+        "dive-watch"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=310065",
+      "source_url": "https://monochrome-watches.com/app/uploads/2026/06/Squale-2001-Marina-Militare-Blue-Dial-for-Italian-Navy-8.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 141,
+      "file": "141-frosted-silver-and-copper-dials-for-the-glashutt.jpg",
+      "title": "Frosted Silver and Copper Dials for the Glashutte Original Senator Excellence Panorama Date Moon Phase",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "glashutte-original",
+        "german"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=270425",
+      "source_url": "https://monochrome-watches.com/app/uploads/2025/03/Frosted-Silver-and-Copper-Dials-for-the-Glashutte-Original-Senator-Excellence-Panorama-Date-Moon-Phase-33.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    },
+    {
+      "id": 142,
+      "file": "142-glashutte-original-panomaticlunar-anniversary-ed.jpg",
+      "title": "Glashutte Original PanoMaticLunar Anniversary Edition Aventurine Dial Platinum",
+      "year": null,
+      "tags": [
+        "watch-dial",
+        "glashutte-original",
+        "german"
+      ],
+      "page_url": "https://monochrome-watches.com/?attachment_id=287229",
+      "source_url": "https://monochrome-watches.com/app/uploads/2025/09/Glashutte-Original-PanoMaticLunar-Anniversary-Edition-Aventurine-Dial-Platinum-review-10.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "monochrome-watches.com",
+      "status": "pending"
+    }
+  ]
+}

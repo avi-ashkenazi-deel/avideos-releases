@@ -1,0 +1,1937 @@
+{
+  "collection": "posters",
+  "batch": "2027-01-02-poster-classics",
+  "source": "archives",
+  "items": [
+    {
+      "id": 1,
+      "file": "001-concours-clara-haskil.jpg",
+      "title": "Concours Clara Haskil",
+      "year": 1965,
+      "tags": [
+        "poster",
+        "swiss",
+        "swiss-style"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O1315239/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2015HV0625/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "",
+      "query": "Swiss poster",
+      "status": "pending"
+    },
+    {
+      "id": 2,
+      "file": "002-typenm-bel.jpg",
+      "title": "Typenmöbel",
+      "year": 1929,
+      "tags": [
+        "poster",
+        "swiss",
+        "swiss-style"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O113311/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2006AB5702/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Ernst Mumenthaler",
+      "query": "Swiss poster",
+      "status": "pending"
+    },
+    {
+      "id": 3,
+      "file": "003-kunsthalle-basel-kunstkredit-76-77.jpg",
+      "title": "Kunsthalle Basel Kunstkredit 76-77",
+      "year": 1977,
+      "tags": [
+        "poster",
+        "swiss",
+        "swiss-style",
+        "wolfgang-weingart"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O1155283/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2010EB0013/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Wolfgang Weingart",
+      "query": "Weingart",
+      "status": "pending"
+    },
+    {
+      "id": 4,
+      "file": "004-symphony-concerts-camden-72.jpg",
+      "title": "Symphony Concerts, Camden 72",
+      "year": 1972,
+      "tags": [
+        "poster",
+        "norwich",
+        "psychedelic"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O1161697/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2015HL1386/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Michael Carney Associates",
+      "query": "Swiss poster",
+      "status": "pending"
+    },
+    {
+      "id": 5,
+      "file": "005-swissair-brazil.jpg",
+      "title": "Swissair Brazil",
+      "year": 1972,
+      "tags": [
+        "poster",
+        "swiss",
+        "swiss-style"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O115326/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2026PN4291/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Georg Gerster",
+      "query": "Swiss poster",
+      "status": "pending"
+    },
+    {
+      "id": 6,
+      "file": "006-swissair-canada.jpg",
+      "title": "Swissair Canada",
+      "year": 1972,
+      "tags": [
+        "poster",
+        "swiss",
+        "swiss-style"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O115323/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2026PN4288/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Georg Gerster",
+      "query": "Swiss poster",
+      "status": "pending"
+    },
+    {
+      "id": 7,
+      "file": "007-swissair-philippines.jpg",
+      "title": "Swissair Philippines",
+      "year": 1972,
+      "tags": [
+        "poster",
+        "swiss",
+        "swiss-style"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O115325/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2026PN4290/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Georg Gerster",
+      "query": "Swiss poster",
+      "status": "pending"
+    },
+    {
+      "id": 8,
+      "file": "008-swissair-california.jpg",
+      "title": "Swissair California",
+      "year": 1972,
+      "tags": [
+        "poster",
+        "swiss",
+        "swiss-style"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O115324/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2026PN4289/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Georg Gerster",
+      "query": "Swiss poster",
+      "status": "pending"
+    },
+    {
+      "id": 9,
+      "file": "009-poster-advertising-cirque-knie.jpg",
+      "title": "Poster advertising Cirque Knie",
+      "year": 1940,
+      "tags": [
+        "poster",
+        "swiss",
+        "swiss-style"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O1604224/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2021MX2188/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "",
+      "query": "Switzerland",
+      "status": "pending"
+    },
+    {
+      "id": 10,
+      "file": "010-sempre-all-altezza-con-vacanze-d-inverno.jpg",
+      "title": "Sempre All' Altezza Con Vacanze D'Inverno",
+      "year": 1970,
+      "tags": [
+        "poster",
+        "swiss",
+        "swiss-style"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O550923/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2006AU2278/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Peter Kunz",
+      "query": "Switzerland",
+      "status": "pending"
+    },
+    {
+      "id": 11,
+      "file": "011-week-of-world-solidarity-with-the-peoples-of-asi.jpg",
+      "title": "Week of World Solidarity with the peoples of Asia",
+      "year": 1970,
+      "tags": [
+        "poster",
+        "cuban",
+        "political"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O1663932/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2022NC8368/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Asia and Latin America) OSPAAAL (the Organization in Solidarity with the People of Africa",
+      "query": "Swiss poster",
+      "status": "pending"
+    },
+    {
+      "id": 12,
+      "file": "012-neptune-s-notion.jpg",
+      "title": "Neptune's Notion",
+      "year": 1967,
+      "tags": [
+        "poster",
+        "san-francisco",
+        "psychedelic"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O108964/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2006AY2215/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Victor Moscoso",
+      "query": "Swiss poster",
+      "status": "pending"
+    },
+    {
+      "id": 13,
+      "file": "013-olympische-spiele-m-nchen-1972.jpg",
+      "title": "Olympische Spiele München 1972",
+      "year": 1971,
+      "tags": [
+        "poster",
+        "swiss",
+        "swiss-style",
+        "german"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O138134/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2009CC0246/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Max Bill",
+      "query": "Swiss poster",
+      "status": "pending"
+    },
+    {
+      "id": 14,
+      "file": "014-montreux-jazz-festival-1971.jpg",
+      "title": "Montreux Jazz Festival, 1971",
+      "year": 1971,
+      "tags": [
+        "poster",
+        "swiss",
+        "swiss-style"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O558713/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2018KY0619/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Bruno Gaeng",
+      "query": "Swiss poster",
+      "status": "pending"
+    },
+    {
+      "id": 15,
+      "file": "015-pause-trink-coca-cola.jpg",
+      "title": "Pause. Trink Coca-Cola",
+      "year": 1954,
+      "tags": [
+        "poster",
+        "swiss",
+        "swiss-style"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O74462/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2006AP5768/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Herbert Leupin",
+      "query": "Herbert Leupin",
+      "status": "pending"
+    },
+    {
+      "id": 16,
+      "file": "016-juni-festwochen-z-rich-1950.jpg",
+      "title": "Juni-Festwochen Zürich 1950",
+      "year": 1950,
+      "tags": [
+        "poster",
+        "swiss",
+        "swiss-style",
+        "z-rich"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O696513/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2006BF3089/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Josef Müller Brockmann",
+      "query": "Swiss poster",
+      "status": "pending"
+    },
+    {
+      "id": 17,
+      "file": "017-internationales-puppenspiel-bonn.jpg",
+      "title": "Internationales Puppenspiel, Bonn",
+      "year": 1953,
+      "tags": [
+        "poster",
+        "german"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O1170502/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2014HC0550/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "",
+      "query": "Swiss poster",
+      "status": "pending"
+    },
+    {
+      "id": 18,
+      "file": "018-der-stuhl.jpg",
+      "title": "Der Stuhl",
+      "year": 1935,
+      "tags": [
+        "poster",
+        "swiss",
+        "swiss-style"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O110241/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2006AB5701/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Artur Bofinger",
+      "query": "Switzerland",
+      "status": "pending"
+    },
+    {
+      "id": 19,
+      "file": "019-interlaken-switzerland.jpg",
+      "title": "Interlaken, Switzerland",
+      "year": 1930,
+      "tags": [
+        "poster",
+        "swiss",
+        "swiss-style"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O1348471/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2013GV0516/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Herbert Matter",
+      "query": "Switzerland",
+      "status": "pending"
+    },
+    {
+      "id": 20,
+      "file": "020-ausstellung-deutsche-gebrauchsgraphik.jpg",
+      "title": "Ausstellung deutsche Gebrauchsgraphik",
+      "year": 1955,
+      "tags": [
+        "poster",
+        "swiss",
+        "swiss-style",
+        "armin-hofmann"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O120920/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2016JM9544/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Armin Hofmann",
+      "query": "Armin Hofmann",
+      "status": "pending"
+    },
+    {
+      "id": 21,
+      "file": "021-geschenk-abonnemente-bringen-freude.jpg",
+      "title": "Geschenk-Abonnemente bringen Freude",
+      "year": 1955,
+      "tags": [
+        "poster",
+        "swiss",
+        "swiss-style",
+        "armin-hofmann"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O120921/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2016JM9540/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Armin Hofmann",
+      "query": "Armin Hofmann",
+      "status": "pending"
+    },
+    {
+      "id": 22,
+      "file": "022-karl-geiser-exhibition.jpg",
+      "title": "Karl Geiser exhibition",
+      "year": 1955,
+      "tags": [
+        "poster",
+        "swiss",
+        "swiss-style",
+        "armin-hofmann"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O121677/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2016JR2039/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Armin Hofmann",
+      "query": "Armin Hofmann",
+      "status": "pending"
+    },
+    {
+      "id": 23,
+      "file": "023-temple-und-tee-haus-in-japan.jpg",
+      "title": "Temple und Tee-haus in Japan",
+      "year": 1955,
+      "tags": [
+        "poster",
+        "swiss",
+        "swiss-style"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O121676/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2016JR2040/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Armin Hofmann",
+      "query": "Japan",
+      "status": "pending"
+    },
+    {
+      "id": 24,
+      "file": "024-henry-moore-and-oskar-schlemmer-exhibition.jpg",
+      "title": "Henry Moore and Oskar Schlemmer exhibition",
+      "year": 1955,
+      "tags": [
+        "poster",
+        "swiss",
+        "swiss-style",
+        "armin-hofmann"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O121807/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2017KJ9335/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Armin Hofmann",
+      "query": "Armin Hofmann",
+      "status": "pending"
+    },
+    {
+      "id": 25,
+      "file": "025-der-besuch-der-alten-dame.jpg",
+      "title": "Der Besuch der alten Dame",
+      "year": 1970,
+      "tags": [
+        "poster",
+        "german",
+        "theatre"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O1315576/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2015HT1200/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Reinhard Matthäns",
+      "query": "Olympic Games Tokyo",
+      "status": "pending"
+    },
+    {
+      "id": 26,
+      "file": "026-diving-the-1972-olympic-games.jpg",
+      "title": "Diving: The 1972 Olympic Games",
+      "year": 1971,
+      "tags": [
+        "poster",
+        "olympics",
+        "german"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O76050/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2006AR9131/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "David Hockney",
+      "query": "Munich Olympic",
+      "status": "pending"
+    },
+    {
+      "id": 27,
+      "file": "027-olympische-spiele-m-nchen-1972.jpg",
+      "title": "Olympische Spiele München 1972",
+      "year": 1972,
+      "tags": [
+        "poster",
+        "olympics",
+        "german"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O138139/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2008BU4422/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Gerd Winner",
+      "query": "Munich Olympic",
+      "status": "pending"
+    },
+    {
+      "id": 28,
+      "file": "028-olympische-spiele-m-nchen-1972.jpg",
+      "title": "Olympische Spiele München 1972",
+      "year": 1970,
+      "tags": [
+        "poster",
+        "olympics",
+        "german"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O138132/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2008BU4387/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Josef Albers",
+      "query": "Munich Olympic",
+      "status": "pending"
+    },
+    {
+      "id": 29,
+      "file": "029-olympische-spiele-m-nchen-1972.jpg",
+      "title": "Olympische Spiele München 1972",
+      "year": 1972,
+      "tags": [
+        "poster",
+        "olympics",
+        "german"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O138135/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2007BL9154/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Jacob Lawrence",
+      "query": "Munich Olympic",
+      "status": "pending"
+    },
+    {
+      "id": 30,
+      "file": "030-libertad-de-expresion.jpg",
+      "title": "Libertad de Expresion",
+      "year": 1968,
+      "tags": [
+        "poster",
+        "olympics",
+        "mexican",
+        "protest"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O101389/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2006BB5425/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Adolfo Mexiac",
+      "query": "Olympic Games Mexico",
+      "status": "pending"
+    },
+    {
+      "id": 31,
+      "file": "031-mexico-1968.jpg",
+      "title": "Mexico 1968",
+      "year": 1968,
+      "tags": [
+        "poster",
+        "olympics",
+        "mexican"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O137690/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2019LJ5678/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Eduardo Terrazas",
+      "query": "Olympic Games Mexico",
+      "status": "pending"
+    },
+    {
+      "id": 32,
+      "file": "032-the-start-of-the-sprinters-dash.jpg",
+      "title": "The Start of the Sprinters' Dash",
+      "year": 1962,
+      "tags": [
+        "poster",
+        "olympics",
+        "japanese"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O137699/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2008BU4388/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Yusaku Kamekura",
+      "query": "Olympic Games Tokyo",
+      "status": "pending"
+    },
+    {
+      "id": 33,
+      "file": "033-word-image-word-image-word-image.jpg",
+      "title": "Word Image Word Image Word Image",
+      "year": 1968,
+      "tags": [
+        "poster",
+        "japanese",
+        "american"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O692955/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2019MJ6330/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Tadanori Yokoo",
+      "query": "Tadanori Yokoo",
+      "status": "pending"
+    },
+    {
+      "id": 34,
+      "file": "034-the-great-mirror-of-the-dance-as-an-immolative-s.jpg",
+      "title": "The Great Mirror of the Dance as an Immolative Sacrifice",
+      "year": 1968,
+      "tags": [
+        "poster",
+        "japanese",
+        "tokyo-city"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O1192908/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2011EW5721/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Tadanori Yokoo",
+      "query": "Tadanori Yokoo",
+      "status": "pending"
+    },
+    {
+      "id": 35,
+      "file": "035-la-maison-de-m-cive-awa.jpg",
+      "title": "À la Maison de M. Civeçawa",
+      "year": 1965,
+      "tags": [
+        "poster",
+        "japanese"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O1192906/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2011EW5724/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Tadanori Yokoo",
+      "query": "Tadanori Yokoo",
+      "status": "pending"
+    },
+    {
+      "id": 36,
+      "file": "036-garuda.jpg",
+      "title": "Garuda",
+      "year": 1990,
+      "tags": [
+        "poster",
+        "japanese"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O1190881/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2008BV3338/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Yokoo",
+      "query": "Tadanori Yokoo",
+      "status": "pending"
+    },
+    {
+      "id": 37,
+      "file": "037-eikoh-hosoe-photographic-exhibition.jpg",
+      "title": "Eikoh Hosoe photographic exhibition",
+      "year": 1968,
+      "tags": [
+        "poster",
+        "japanese"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O223121/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2019MJ6331/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Tadanori Yokoo",
+      "query": "Tadanori Yokoo",
+      "status": "pending"
+    },
+    {
+      "id": 38,
+      "file": "038-mozambique.jpg",
+      "title": "MOZAMBIQUE",
+      "year": 1970,
+      "tags": [
+        "poster",
+        "cuban"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O102214/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2015HJ5219/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Olivio Martínez",
+      "query": "Cuba OSPAAAL",
+      "status": "pending"
+    },
+    {
+      "id": 39,
+      "file": "039-solidarity-with-the-african-american-people.jpg",
+      "title": "Solidarity with the African American People",
+      "year": 1968,
+      "tags": [
+        "poster",
+        "cuban"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O102211/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2007BR3393/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Lazaro Abreu",
+      "query": "Cuba OSPAAAL",
+      "status": "pending"
+    },
+    {
+      "id": 40,
+      "file": "040-apartheid-ospaaal-poster.jpg",
+      "title": "Apartheid OSPAAAL poster",
+      "year": 1960,
+      "tags": [
+        "poster",
+        "cuban"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O1439077/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2022NF8991/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "",
+      "query": "Cuba OSPAAAL",
+      "status": "pending"
+    },
+    {
+      "id": 41,
+      "file": "041-africa-ospaaal-poster.jpg",
+      "title": "Africa OSPAAAL poster",
+      "year": 1968,
+      "tags": [
+        "poster",
+        "cuban"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O1439075/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2021NC1170/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Lazaro Abreu",
+      "query": "Cuba OSPAAAL",
+      "status": "pending"
+    },
+    {
+      "id": 42,
+      "file": "042-apartheid-ospaaal-poster.jpg",
+      "title": "Apartheid OSPAAAL poster",
+      "year": 1960,
+      "tags": [
+        "poster",
+        "cuban"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O1439078/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2022NF8992/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "",
+      "query": "Cuba OSPAAAL",
+      "status": "pending"
+    },
+    {
+      "id": 43,
+      "file": "043-congo-solidarity-ospaaal-poster.jpg",
+      "title": "Congo Solidarity OSPAAAL poster",
+      "year": 1972,
+      "tags": [
+        "poster",
+        "cuban"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O1439084/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2021NC1173/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Rostgaard",
+      "query": "Cuba OSPAAAL",
+      "status": "pending"
+    },
+    {
+      "id": 44,
+      "file": "044-international-week-of-solidarity-with-vietnam.jpg",
+      "title": "International week of solidarity with Vietnam",
+      "year": 1969,
+      "tags": [
+        "poster",
+        "cuban"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O102305/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2015HJ5215/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Jesus Forjans",
+      "query": "Cuba OSPAAAL",
+      "status": "pending"
+    },
+    {
+      "id": 45,
+      "file": "045-congo-solidarity-ospaaal-poster.jpg",
+      "title": "Congo Solidarity OSPAAAL poster",
+      "year": 1968,
+      "tags": [
+        "poster",
+        "cuban"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O1439086/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2022NC8370/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Rostgaard",
+      "query": "Cuba OSPAAAL",
+      "status": "pending"
+    },
+    {
+      "id": 46,
+      "file": "046-guinea-solidarity-ospaaal-poster.jpg",
+      "title": "Guinea Solidarity OSPAAAL poster",
+      "year": 1971,
+      "tags": [
+        "poster",
+        "cuban"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O1439080/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2022NF8993/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Rostgaard",
+      "query": "Cuba OSPAAAL",
+      "status": "pending"
+    },
+    {
+      "id": 47,
+      "file": "047-south-africa-solidarity-ospaaal-poster.jpg",
+      "title": "South Africa Solidarity OSPAAAL poster",
+      "year": 1970,
+      "tags": [
+        "poster",
+        "cuban"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O1439091/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2022NF8996/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Mederos",
+      "query": "Cuba OSPAAAL",
+      "status": "pending"
+    },
+    {
+      "id": 48,
+      "file": "048-south-africa-solidarity-ospaaal-poster.jpg",
+      "title": "South Africa Solidarity OSPAAAL poster",
+      "year": 1970,
+      "tags": [
+        "poster",
+        "cuban"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O1439092/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2022NF8997/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Enrique Martinez",
+      "query": "Cuba OSPAAAL",
+      "status": "pending"
+    },
+    {
+      "id": 49,
+      "file": "049-international-week-of-tricontinental-solidarity.jpg",
+      "title": "International week of tricontinental solidarity",
+      "year": 1968,
+      "tags": [
+        "poster",
+        "cuban"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O1663893/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2022NF5001/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Asia and Latin America) OSPAAAL (the Organization in Solidarity with the People of Africa",
+      "query": "Cuba OSPAAAL",
+      "status": "pending"
+    },
+    {
+      "id": 50,
+      "file": "050-guinea-bissau-solidarity-ospaaal-poster.jpg",
+      "title": "Guinea-Bissau Solidarity OSPAAAL poster",
+      "year": 1974,
+      "tags": [
+        "poster",
+        "cuban"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O1439081/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2022NF8994/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Heriberto Echevarria",
+      "query": "Cuba OSPAAAL",
+      "status": "pending"
+    },
+    {
+      "id": 51,
+      "file": "051-guinea-and-cape-verde-solidarity-ospaaal-poster.jpg",
+      "title": "Guinea and Cape Verde Solidarity OSPAAAL poster",
+      "year": 1970,
+      "tags": [
+        "poster",
+        "cuban"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O1439082/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2021NC1172/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Abreu",
+      "query": "Cuba OSPAAAL",
+      "status": "pending"
+    },
+    {
+      "id": 52,
+      "file": "052-6th-anniversary-of-the-tricontinental-conference.jpg",
+      "title": "6th anniversary of the Tricontinental Conference",
+      "year": 1972,
+      "tags": [
+        "poster",
+        "cuban"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O1663909/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2022NC8366/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Lazaro Abreu",
+      "query": "Cuba OSPAAAL",
+      "status": "pending"
+    },
+    {
+      "id": 53,
+      "file": "053-reconstructions-avant-garde-art-in-japan.jpg",
+      "title": "Reconstructions: Avant Garde Art in Japan",
+      "year": 1986,
+      "tags": [
+        "poster",
+        "japanese",
+        "british"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O1681632/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2024NW5357/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Richard Hollis",
+      "query": "Japan",
+      "status": "pending"
+    },
+    {
+      "id": 54,
+      "file": "054-japan-cancer-society.jpg",
+      "title": "Japan Cancer Society",
+      "year": 1971,
+      "tags": [
+        "poster",
+        "japanese"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O550894/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2013GU3341/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Yusaku Kamekura",
+      "query": "Japan",
+      "status": "pending"
+    },
+    {
+      "id": 55,
+      "file": "055-classical-performing-arts-friendship-mission-of.jpg",
+      "title": "Classical Performing Arts Friendship Mission of Japan",
+      "year": 1981,
+      "tags": [
+        "poster",
+        "japanese"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O1161232/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2015HV0592/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Yusaku Kamekura",
+      "query": "Japan",
+      "status": "pending"
+    },
+    {
+      "id": 56,
+      "file": "056-acid-rain.jpg",
+      "title": "ACID RAIN",
+      "year": 1989,
+      "tags": [
+        "poster",
+        "japanese"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O197200/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2026PP6532/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Takayuki Itoh",
+      "query": "Japan",
+      "status": "pending"
+    },
+    {
+      "id": 57,
+      "file": "057-the-designers-republic-tokyo-exhibition.jpg",
+      "title": "The Designers Republic, Tokyo exhibition",
+      "year": 2011,
+      "tags": [
+        "poster",
+        "british",
+        "typography"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O1681824/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2026PV8324/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "The Designers Republic",
+      "query": "Japan",
+      "status": "pending"
+    },
+    {
+      "id": 58,
+      "file": "058-kyoto-prize-commemorative-lectures.jpg",
+      "title": "Kyoto Prize Commemorative Lectures",
+      "year": 1991,
+      "tags": [
+        "poster",
+        "japanese",
+        "kyoto"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O1322401/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2016JH7965/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "",
+      "query": "Japan",
+      "status": "pending"
+    },
+    {
+      "id": 59,
+      "file": "059-tom-eckersley-5-decades-1935-1975.jpg",
+      "title": "Tom Eckersley: 5 Decades 1935-1975",
+      "year": 1975,
+      "tags": [
+        "poster",
+        "modernist",
+        "british"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O102427/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2014HG5467/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Tom Eckersley",
+      "query": "Tom Eckersley",
+      "status": "pending"
+    },
+    {
+      "id": 60,
+      "file": "060-tom-eckersley-graphic-work-1934-1983.jpg",
+      "title": "Tom Eckersley Graphic Work 1934-1983",
+      "year": 1983,
+      "tags": [
+        "poster",
+        "modernist",
+        "british"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O102471/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2014HG5472/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Tom Eckersley",
+      "query": "Tom Eckersley",
+      "status": "pending"
+    },
+    {
+      "id": 61,
+      "file": "061-harold-lloyd.jpg",
+      "title": "Harold Lloyd",
+      "year": 1990,
+      "tags": [
+        "poster",
+        "british",
+        "modernist"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O242753/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2008BV3340/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Tom Eckersley",
+      "query": "Cassandre",
+      "status": "pending"
+    },
+    {
+      "id": 62,
+      "file": "062-help-save-our-world.jpg",
+      "title": "Help Save Our World",
+      "year": 1981,
+      "tags": [
+        "poster",
+        "british",
+        "modernist"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O242159/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2017KJ6310/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Tom Eckersley",
+      "query": "Cassandre",
+      "status": "pending"
+    },
+    {
+      "id": 63,
+      "file": "063-world-wildlife-fund-presents-african-jigsaw.jpg",
+      "title": "World Wildlife Fund Presents African Jigsaw",
+      "year": 1986,
+      "tags": [
+        "poster",
+        "british",
+        "modernist"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O242754/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2008BV3339/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Tom Eckersley",
+      "query": "Cassandre",
+      "status": "pending"
+    },
+    {
+      "id": 64,
+      "file": "064-cut-travelling-time-victoria-line.jpg",
+      "title": "Cut Travelling Time Victoria Line",
+      "year": 1969,
+      "tags": [
+        "poster",
+        "modernist",
+        "london"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O44582/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2013GC9486/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Tom Eckersley",
+      "query": "Tom Eckersley",
+      "status": "pending"
+    },
+    {
+      "id": 65,
+      "file": "065-stow-tools-safely-think-of-the-man-below.jpg",
+      "title": "Stow tools safely - think of the man below",
+      "year": 1942,
+      "tags": [
+        "poster",
+        "modernist",
+        "london"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O123423/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2008BV2905/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Tom (OBE) Eckersley",
+      "query": "Tom Eckersley",
+      "status": "pending"
+    },
+    {
+      "id": 66,
+      "file": "066-man-needs-rainforests-too.jpg",
+      "title": "Man needs rainforests too",
+      "year": 1982,
+      "tags": [
+        "poster",
+        "modernist",
+        "british"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O102404/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2014HG5982/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Tom Eckersley",
+      "query": "Tom Eckersley",
+      "status": "pending"
+    },
+    {
+      "id": 67,
+      "file": "067-asking-for-trouble.jpg",
+      "title": "Asking for trouble",
+      "year": 1940,
+      "tags": [
+        "poster",
+        "modernist",
+        "london"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O123285/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2012FE8182/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Tom (OBE) Eckersley",
+      "query": "Tom Eckersley",
+      "status": "pending"
+    },
+    {
+      "id": 68,
+      "file": "068-think-of-others-prevent-accidents-tidy-up.jpg",
+      "title": "Think of others - prevent accidents tidy up",
+      "year": 1940,
+      "tags": [
+        "poster",
+        "modernist",
+        "british"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O123293/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2012FE8185/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Tom (OBE) Eckersley",
+      "query": "Tom Eckersley",
+      "status": "pending"
+    },
+    {
+      "id": 69,
+      "file": "069-these-men-use-shell.jpg",
+      "title": "These Men Use Shell",
+      "year": 1938,
+      "tags": [
+        "poster",
+        "modernist",
+        "british"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O143943/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2007BM0678/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Hans Schleger",
+      "query": "Hans Schleger",
+      "status": "pending"
+    },
+    {
+      "id": 70,
+      "file": "070-address-your-letters-plainly.jpg",
+      "title": "Address your letters plainly",
+      "year": 1940,
+      "tags": [
+        "poster",
+        "modernist",
+        "british"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O1023795/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2008BU0873/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Hans Schleger",
+      "query": "Hans Schleger",
+      "status": "pending"
+    },
+    {
+      "id": 71,
+      "file": "071-cyclists-stop-this.jpg",
+      "title": "Cyclists... Stop This",
+      "year": 1946,
+      "tags": [
+        "poster",
+        "modernist",
+        "british"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O1024040/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2008BU0649/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Hans Schleger",
+      "query": "Hans Schleger",
+      "status": "pending"
+    },
+    {
+      "id": 72,
+      "file": "072-visit-finmar.jpg",
+      "title": "Visit Finmar",
+      "year": 1950,
+      "tags": [
+        "poster",
+        "modernist",
+        "british"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O170858/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2018LA8576/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Hans Schleger",
+      "query": "Hans Schleger",
+      "status": "pending"
+    },
+    {
+      "id": 73,
+      "file": "073-lyric-theatre-hammersmith-aug-14.jpg",
+      "title": "Lyric Theatre Hammersmith, Aug. 14",
+      "year": 1979,
+      "tags": [
+        "poster",
+        "modernist",
+        "british"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O1169860/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2016JJ1053/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Hans Schleger and Associates",
+      "query": "Hans Schleger",
+      "status": "pending"
+    },
+    {
+      "id": 74,
+      "file": "074-country-life.jpg",
+      "title": "Country Life",
+      "year": 1980,
+      "tags": [
+        "poster",
+        "modernist",
+        "british"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O1166292/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2014HJ1279/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Hans Schleger and Associates",
+      "query": "Hans Schleger",
+      "status": "pending"
+    },
+    {
+      "id": 75,
+      "file": "075-e-mcknight-kauffer-poster-art-1915-40.jpg",
+      "title": "E. McKnight Kauffer. Poster Art 1915-40",
+      "year": 1973,
+      "tags": [
+        "poster",
+        "modernist",
+        "british"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O75599/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2014HG8777/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Peter Branfield",
+      "query": "McKnight Kauffer",
+      "status": "pending"
+    },
+    {
+      "id": 76,
+      "file": "076-bea-olympic-games.jpg",
+      "title": "BEA Olympic Games",
+      "year": 1947,
+      "tags": [
+        "poster",
+        "modernist"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O227468/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2007BL9145/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Abram Games",
+      "query": "Abram Games",
+      "status": "pending"
+    },
+    {
+      "id": 77,
+      "file": "077-festival-of-britain.jpg",
+      "title": "Festival of Britain",
+      "year": 1951,
+      "tags": [
+        "poster",
+        "modernist",
+        "british"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O1223476/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2011EV3169/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Abram Games",
+      "query": "Abram Games",
+      "status": "pending"
+    },
+    {
+      "id": 78,
+      "file": "078-orient-line-to-australia.jpg",
+      "title": "Orient Line to Australia",
+      "year": 1952,
+      "tags": [
+        "poster",
+        "modernist",
+        "british"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O74464/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2006AR9144/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Abram Games",
+      "query": "Abram Games",
+      "status": "pending"
+    },
+    {
+      "id": 79,
+      "file": "079-shakespeare-poster.jpg",
+      "title": "Shakespeare poster",
+      "year": 1975,
+      "tags": [
+        "poster",
+        "modernist",
+        "british"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O102475/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2014HG5474/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Abram Games",
+      "query": "Abram Games",
+      "status": "pending"
+    },
+    {
+      "id": 80,
+      "file": "080-keep-a-guard-on-what-you-say.jpg",
+      "title": "Keep a Guard on What You Say",
+      "year": 1941,
+      "tags": [
+        "poster",
+        "modernist",
+        "british"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O119630/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2014HH9964/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Abram Games",
+      "query": "Abram Games",
+      "status": "pending"
+    },
+    {
+      "id": 81,
+      "file": "081-your-talk-may-kill-your-comrades.jpg",
+      "title": "Your talk may kill your comrades",
+      "year": 1942,
+      "tags": [
+        "poster",
+        "modernist",
+        "british"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O549265/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2014HH9958/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Abram Games",
+      "query": "Abram Games",
+      "status": "pending"
+    },
+    {
+      "id": 82,
+      "file": "082-ats.jpg",
+      "title": "ATS",
+      "year": 1943,
+      "tags": [
+        "poster",
+        "modernist",
+        "nottingham"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O121585/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2009BW6677/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Abram Games",
+      "query": "Abram Games",
+      "status": "pending"
+    },
+    {
+      "id": 83,
+      "file": "083-grow-your-own-food.jpg",
+      "title": "Grow Your Own Food",
+      "year": 1942,
+      "tags": [
+        "poster",
+        "modernist",
+        "british"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O101087/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2006BB5466/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Abram Games",
+      "query": "Abram Games",
+      "status": "pending"
+    },
+    {
+      "id": 84,
+      "file": "084-festival-of-britain.jpg",
+      "title": "Festival of Britain",
+      "year": 1951,
+      "tags": [
+        "poster",
+        "modernist",
+        "british"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O1223477/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2011EV3166/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Games",
+      "query": "Abram Games",
+      "status": "pending"
+    },
+    {
+      "id": 85,
+      "file": "085-join-the-ats.jpg",
+      "title": "Join the ATS",
+      "year": 1941,
+      "tags": [
+        "poster",
+        "modernist",
+        "british"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O115388/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2014HH9955/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Abram Games",
+      "query": "Abram Games",
+      "status": "pending"
+    },
+    {
+      "id": 86,
+      "file": "086-pax-sovietica.jpg",
+      "title": "Pax Sovietica",
+      "year": 1982,
+      "tags": [
+        "poster",
+        "polish"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O76022/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2006AU7448/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "",
+      "query": "Poland",
+      "status": "pending"
+    },
+    {
+      "id": 87,
+      "file": "087-high-noon-4-june-1989.jpg",
+      "title": "High Noon. 4 June 1989",
+      "year": 1989,
+      "tags": [
+        "poster",
+        "polish"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O76024/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2006AU6635/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Tomasz Sarnecki",
+      "query": "Poland",
+      "status": "pending"
+    },
+    {
+      "id": 88,
+      "file": "088-may-poland-be-poland-2-2-must-always-equal-four.jpg",
+      "title": "May Poland be Poland. 2+2 must always equal four",
+      "year": 1989,
+      "tags": [
+        "poster",
+        "polish"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O193584/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2009CA2011/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Henryk Tomaszewski",
+      "query": "Poland",
+      "status": "pending"
+    },
+    {
+      "id": 89,
+      "file": "089-vote-for-your-poland.jpg",
+      "title": "Vote for your Poland",
+      "year": 1989,
+      "tags": [
+        "poster",
+        "polish"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O191150/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2009CA2221/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Maurycy Stryjecki",
+      "query": "Poland",
+      "status": "pending"
+    },
+    {
+      "id": 90,
+      "file": "090-warszawa.jpg",
+      "title": "Warszawa",
+      "year": 2018,
+      "tags": [
+        "poster",
+        "polish"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O1808174/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2026PN4349/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Ola Jasionowska",
+      "query": "Poland",
+      "status": "pending"
+    },
+    {
+      "id": 91,
+      "file": "091-5th-international-student-festival-of-the-open-t.jpg",
+      "title": "5th International Student Festival of the Open Theatre",
+      "year": 1975,
+      "tags": [
+        "poster",
+        "polish"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O1313938/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2015HR0588/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "J Czerniawski",
+      "query": "Poland",
+      "status": "pending"
+    },
+    {
+      "id": 92,
+      "file": "092-kalambur.jpg",
+      "title": "Kalambur",
+      "year": 1977,
+      "tags": [
+        "poster",
+        "polish"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O1314028/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2015HV0666/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "",
+      "query": "Poland",
+      "status": "pending"
+    },
+    {
+      "id": 93,
+      "file": "093-don-quixote.jpg",
+      "title": "Don Quixote",
+      "year": 1976,
+      "tags": [
+        "poster",
+        "polish"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O1313799/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2015HR0606/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Rafal Jasionowicz",
+      "query": "Poland",
+      "status": "pending"
+    },
+    {
+      "id": 94,
+      "file": "094-rzeczywisto.jpg",
+      "title": "Rzeczywistość",
+      "year": 1961,
+      "tags": [
+        "poster",
+        "polish"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O96892/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2006BB3111/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Waldemar Swierzy",
+      "query": "Poland",
+      "status": "pending"
+    },
+    {
+      "id": 95,
+      "file": "095-gaat-toneelgroep-centrum.jpg",
+      "title": "Gaat toneelgroep Centrum",
+      "year": 1970,
+      "tags": [
+        "poster",
+        "dutch"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O1313647/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2015HR0505/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "",
+      "query": "Netherlands",
+      "status": "pending"
+    },
+    {
+      "id": 96,
+      "file": "096-harwich-to-the-hook-of-holland.jpg",
+      "title": "Harwich to the Hook of Holland",
+      "year": 1955,
+      "tags": [
+        "poster",
+        "dutch",
+        "british"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O1808229/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2026PP7678/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Pieter Huveneers",
+      "query": "Netherlands",
+      "status": "pending"
+    },
+    {
+      "id": 97,
+      "file": "097-normandie.jpg",
+      "title": "Normandie",
+      "year": 1935,
+      "tags": [
+        "poster",
+        "art-deco",
+        "paris"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O1405126/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2017KC2259/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Cassandre",
+      "query": "Cassandre",
+      "status": "pending"
+    },
+    {
+      "id": 98,
+      "file": "098-yoplait.jpg",
+      "title": "Yoplait",
+      "year": 1967,
+      "tags": [
+        "poster",
+        "french"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O75870/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2006AN4885/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Raymond Savignac",
+      "query": "Cassandre",
+      "status": "pending"
+    },
+    {
+      "id": 99,
+      "file": "099-exposition-internationale-des-arts-d-coratifs-pa.jpg",
+      "title": "Exposition Internationale des Arts Décoratifs, Paris, 1925",
+      "year": 1925,
+      "tags": [
+        "poster",
+        "art-deco",
+        "french"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O1103502/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2006AL4799/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Charles Loupot",
+      "query": "Cassandre",
+      "status": "pending"
+    },
+    {
+      "id": 100,
+      "file": "100-welcome-cosmic-visitors.jpg",
+      "title": "Welcome Cosmic Visitors",
+      "year": 1967,
+      "tags": [
+        "poster",
+        "psychedelic",
+        "british"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O129191/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2006AM5335/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Michael English",
+      "query": "psychedelic",
+      "status": "pending"
+    },
+    {
+      "id": 101,
+      "file": "101-them-psychedelic-poster-no-66.jpg",
+      "title": "THEM psychedelic poster no.66",
+      "year": 1966,
+      "tags": [
+        "poster",
+        "psychedelic",
+        "american"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O108975/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2006AY2892/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Wes Wilson",
+      "query": "psychedelic",
+      "status": "pending"
+    },
+    {
+      "id": 102,
+      "file": "102-psychedelic-poster-for-two-shows-at-the-roundhou.jpg",
+      "title": "Psychedelic poster for two shows at the Roundhouse UFO",
+      "year": 1967,
+      "tags": [
+        "poster",
+        "psychedelic",
+        "british"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O195207/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2006BC7334/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Martin Sharp",
+      "query": "psychedelic",
+      "status": "pending"
+    },
+    {
+      "id": 103,
+      "file": "103-jefferson-airplane-psychedelic-poster-no-41.jpg",
+      "title": "Jefferson Airplane psychedelic poster no.41",
+      "year": 1966,
+      "tags": [
+        "poster",
+        "psychedelic",
+        "american"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O108974/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2006AY2287/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Wes Wilson",
+      "query": "psychedelic",
+      "status": "pending"
+    },
+    {
+      "id": 104,
+      "file": "104-5th-dimension-leicester-sept-1967.jpg",
+      "title": "5th Dimension, Leicester. Sept 1967",
+      "year": 1967,
+      "tags": [
+        "poster",
+        "psychedelic",
+        "british"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O129223/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2006AY3432/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Michael English",
+      "query": "psychedelic",
+      "status": "pending"
+    },
+    {
+      "id": 105,
+      "file": "105-hung-on-you.jpg",
+      "title": "Hung on You",
+      "year": 1967,
+      "tags": [
+        "poster",
+        "psychedelic",
+        "british"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O129221/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2006AY2195/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Michael English",
+      "query": "psychedelic",
+      "status": "pending"
+    },
+    {
+      "id": 106,
+      "file": "106-the-move-at-the-marquee.jpg",
+      "title": "The Move at the Marquee",
+      "year": 1967,
+      "tags": [
+        "poster",
+        "psychedelic",
+        "british"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O129219/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2011EY3439/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Michael English",
+      "query": "psychedelic",
+      "status": "pending"
+    },
+    {
+      "id": 107,
+      "file": "107-ufo-dusk-to-dawn.jpg",
+      "title": "UFO Dusk to Dawn",
+      "year": 1967,
+      "tags": [
+        "poster",
+        "psychedelic",
+        "british"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O129220/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2011EP0076/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Michael McInnerney",
+      "query": "psychedelic",
+      "status": "pending"
+    },
+    {
+      "id": 108,
+      "file": "108-the-blues-project.jpg",
+      "title": "The Blues Project",
+      "year": 1966,
+      "tags": [
+        "poster",
+        "psychedelic",
+        "american"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O108983/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2006AY2893/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Wes Wilson",
+      "query": "psychedelic",
+      "status": "pending"
+    },
+    {
+      "id": 109,
+      "file": "109-chambers-brothers.jpg",
+      "title": "Chambers Brothers",
+      "year": 1967,
+      "tags": [
+        "poster",
+        "psychedelic",
+        "american"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O108994/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2006AY2272/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Wes Wilson",
+      "query": "psychedelic",
+      "status": "pending"
+    },
+    {
+      "id": 110,
+      "file": "110-om-p-breezes-brighton.jpg",
+      "title": "OM.P. Breezes, Brighton",
+      "year": 1960,
+      "tags": [
+        "poster",
+        "psychedelic",
+        "british"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O129272/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2006AY2196/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Michael English",
+      "query": "psychedelic",
+      "status": "pending"
+    },
+    {
+      "id": 111,
+      "file": "111-from-poppy-with-love.jpg",
+      "title": "From Poppy with Love",
+      "year": 1967,
+      "tags": [
+        "poster",
+        "modernist",
+        "american"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O75936/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2006AU2280/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Milton Glaser",
+      "query": "Milton Glaser",
+      "status": "pending"
+    },
+    {
+      "id": 112,
+      "file": "112-don-t-eat-grapes.jpg",
+      "title": "Don't Eat Grapes",
+      "year": 1969,
+      "tags": [
+        "poster",
+        "modernist",
+        "american"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O115156/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2012FE8088/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Milton Glaser",
+      "query": "Milton Glaser",
+      "status": "pending"
+    },
+    {
+      "id": 113,
+      "file": "113-dylan.jpg",
+      "title": "Dylan",
+      "year": 1967,
+      "tags": [
+        "poster",
+        "modernist",
+        "american"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O117565/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2012FE8084/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Milton Glaser",
+      "query": "Milton Glaser",
+      "status": "pending"
+    },
+    {
+      "id": 114,
+      "file": "114-savajevo-1984.jpg",
+      "title": "Savajevo 1984",
+      "year": 1984,
+      "tags": [
+        "poster",
+        "modernist",
+        "american"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O1743495/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2023NL1629/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Milton Glaser",
+      "query": "Milton Glaser",
+      "status": "pending"
+    },
+    {
+      "id": 115,
+      "file": "115-lissitzky.jpg",
+      "title": "Lissitzky",
+      "year": 1977,
+      "tags": [
+        "poster",
+        "constructivist",
+        "british",
+        "typography"
+      ],
+      "page_url": "https://collections.vam.ac.uk/item/O553536/",
+      "source_url": "https://framemark.vam.ac.uk/collections/2011EP0064/full/!1400,1400/0/default.jpg",
+      "license": "© Victoria and Albert Museum, London (personal reference)",
+      "artist": "Richard Hollis",
+      "query": "Lissitzky",
+      "status": "pending"
+    }
+  ]
+}

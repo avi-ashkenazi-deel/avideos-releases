@@ -1,0 +1,1483 @@
+{
+  "collection": "tv-interfaces",
+  "batch": "2027-01-02-living-room-screens",
+  "source": "archives",
+  "items": [
+    {
+      "id": 1,
+      "file": "001-aeon-nox-silvo-for-kodi-screen-2.jpg",
+      "title": "Aeon Nox Silvo for Kodi, screen 2",
+      "year": 2026,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "aeon-nox-silvo"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/piers/skin.aeon.nox.silvo/resources/screenshots/screenshot-02.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/piers/skin.aeon.nox.silvo/resources/screenshots/screenshot-02.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 2,
+      "file": "002-aeon-nox-silvo-for-kodi-screen-3.jpg",
+      "title": "Aeon Nox Silvo for Kodi, screen 3",
+      "year": 2026,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "aeon-nox-silvo"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/piers/skin.aeon.nox.silvo/resources/screenshots/screenshot-03.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/piers/skin.aeon.nox.silvo/resources/screenshots/screenshot-03.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 3,
+      "file": "003-aeon-nox-silvo-for-kodi-screen-5.jpg",
+      "title": "Aeon Nox Silvo for Kodi, screen 5",
+      "year": 2026,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "aeon-nox-silvo"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/piers/skin.aeon.nox.silvo/resources/screenshots/screenshot-05.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/piers/skin.aeon.nox.silvo/resources/screenshots/screenshot-05.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 4,
+      "file": "004-aeon-tajo-for-kodi-screen-1.jpg",
+      "title": "Aeon Tajo for Kodi, screen 1",
+      "year": 2026,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "aeon-tajo"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/piers/skin.aeon.tajo/resources/screenshot-01.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/piers/skin.aeon.tajo/resources/screenshot-01.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 5,
+      "file": "005-aeon-tajo-for-kodi-screen-2.jpg",
+      "title": "Aeon Tajo for Kodi, screen 2",
+      "year": 2026,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "aeon-tajo"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/piers/skin.aeon.tajo/resources/screenshot-02.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/piers/skin.aeon.tajo/resources/screenshot-02.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 6,
+      "file": "006-aeon-tajo-for-kodi-screen-4.jpg",
+      "title": "Aeon Tajo for Kodi, screen 4",
+      "year": 2026,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "aeon-tajo"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/piers/skin.aeon.tajo/resources/screenshot-04.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/piers/skin.aeon.tajo/resources/screenshot-04.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 7,
+      "file": "007-aeon-tajo-for-kodi-screen-5.jpg",
+      "title": "Aeon Tajo for Kodi, screen 5",
+      "year": 2026,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "aeon-tajo"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/piers/skin.aeon.tajo/resources/screenshot-05.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/piers/skin.aeon.tajo/resources/screenshot-05.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 8,
+      "file": "008-amber-for-kodi-screen-1.jpg",
+      "title": "Amber for Kodi, screen 1",
+      "year": 2026,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "amber"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/piers/skin.amber/resources/screenshot01.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/piers/skin.amber/resources/screenshot01.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 9,
+      "file": "009-amber-for-kodi-screen-3.jpg",
+      "title": "Amber for Kodi, screen 3",
+      "year": 2026,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "amber"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/piers/skin.amber/resources/screenshot03.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/piers/skin.amber/resources/screenshot03.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 10,
+      "file": "010-arctic-zephyr-martian-for-kodi-screen-1.jpg",
+      "title": "Arctic Zephyr Martian for Kodi, screen 1",
+      "year": 2026,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "arctic-zephyr-martian"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/piers/skin.arctic.zephyr.martian/resources/screenshot-01.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/piers/skin.arctic.zephyr.martian/resources/screenshot-01.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 11,
+      "file": "011-arctic-zephyr-martian-for-kodi-screen-5.jpg",
+      "title": "Arctic Zephyr Martian for Kodi, screen 5",
+      "year": 2026,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "arctic-zephyr-martian"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/piers/skin.arctic.zephyr.martian/resources/screenshot-05.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/piers/skin.arctic.zephyr.martian/resources/screenshot-05.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 12,
+      "file": "012-arctic-zephyr-mod-for-kodi-screen-4.jpg",
+      "title": "Arctic Zephyr Mod for Kodi, screen 4",
+      "year": 2026,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "arctic-zephyr-mod"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/piers/skin.arctic.zephyr.mod/resources/screenshot-04.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/piers/skin.arctic.zephyr.mod/resources/screenshot-04.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 13,
+      "file": "013-bello-10-for-kodi-screen-2.jpg",
+      "title": "Bello 10 for Kodi, screen 2",
+      "year": 2026,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "bello-10"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/piers/skin.bello.10/resources/screenshot-02.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/piers/skin.bello.10/resources/screenshot-02.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 14,
+      "file": "014-bello-10-for-kodi-screen-5.jpg",
+      "title": "Bello 10 for Kodi, screen 5",
+      "year": 2026,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "bello-10"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/piers/skin.bello.10/resources/screenshot-05.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/piers/skin.bello.10/resources/screenshot-05.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 15,
+      "file": "015-confluence-for-kodi-screen-1.jpg",
+      "title": "Confluence for Kodi, screen 1",
+      "year": 2026,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "confluence"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/piers/skin.confluence/resources/screenshot-01.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/piers/skin.confluence/resources/screenshot-01.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 16,
+      "file": "016-confluence-for-kodi-screen-6.jpg",
+      "title": "Confluence for Kodi, screen 6",
+      "year": 2026,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "confluence"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/piers/skin.confluence/resources/screenshot-06.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/piers/skin.confluence/resources/screenshot-06.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 17,
+      "file": "017-copacetic-for-kodi-screen-2.jpg",
+      "title": "Copacetic for Kodi, screen 2",
+      "year": 2026,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "copacetic"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/piers/skin.copacetic/resources/screenshot-02.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/piers/skin.copacetic/resources/screenshot-02.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 18,
+      "file": "018-copacetic-for-kodi-screen-3.jpg",
+      "title": "Copacetic for Kodi, screen 3",
+      "year": 2026,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "copacetic"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/piers/skin.copacetic/resources/screenshot-03.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/piers/skin.copacetic/resources/screenshot-03.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 19,
+      "file": "019-copacetic-for-kodi-screen-4.jpg",
+      "title": "Copacetic for Kodi, screen 4",
+      "year": 2026,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "copacetic"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/piers/skin.copacetic/resources/screenshot-04.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/piers/skin.copacetic/resources/screenshot-04.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 20,
+      "file": "020-copacetic-for-kodi-screen-5.jpg",
+      "title": "Copacetic for Kodi, screen 5",
+      "year": 2026,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "copacetic"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/piers/skin.copacetic/resources/screenshot-05.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/piers/skin.copacetic/resources/screenshot-05.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 21,
+      "file": "021-copacetic-for-kodi-screen-6.jpg",
+      "title": "Copacetic for Kodi, screen 6",
+      "year": 2026,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "copacetic"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/piers/skin.copacetic/resources/screenshot-06.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/piers/skin.copacetic/resources/screenshot-06.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 22,
+      "file": "022-ftv-for-kodi-screen-1.jpg",
+      "title": "Ftv for Kodi, screen 1",
+      "year": 2026,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "ftv"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/piers/skin.ftv/resources/screenshot-01.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/piers/skin.ftv/resources/screenshot-01.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 23,
+      "file": "023-ftv-for-kodi-screen-2.jpg",
+      "title": "Ftv for Kodi, screen 2",
+      "year": 2026,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "ftv"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/piers/skin.ftv/resources/screenshot-02.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/piers/skin.ftv/resources/screenshot-02.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 24,
+      "file": "024-ftv-for-kodi-screen-4.jpg",
+      "title": "Ftv for Kodi, screen 4",
+      "year": 2026,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "ftv"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/piers/skin.ftv/resources/screenshot-04.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/piers/skin.ftv/resources/screenshot-04.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 25,
+      "file": "025-metropolis-for-kodi-screen-1.jpg",
+      "title": "Metropolis for Kodi, screen 1",
+      "year": 2026,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "metropolis"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/piers/skin.metropolis/resources/screenshot01.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/piers/skin.metropolis/resources/screenshot01.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 26,
+      "file": "026-metropolis-for-kodi-screen-2.jpg",
+      "title": "Metropolis for Kodi, screen 2",
+      "year": 2026,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "metropolis"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/piers/skin.metropolis/resources/screenshot02.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/piers/skin.metropolis/resources/screenshot02.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 27,
+      "file": "027-metropolis-for-kodi-screen-4.jpg",
+      "title": "Metropolis for Kodi, screen 4",
+      "year": 2026,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "metropolis"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/piers/skin.metropolis/resources/screenshot04.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/piers/skin.metropolis/resources/screenshot04.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 28,
+      "file": "028-mimic-lr-for-kodi-screen-1.png",
+      "title": "Mimic Lr for Kodi, screen 1",
+      "year": 2026,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "mimic-lr"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/piers/skin.mimic.lr/resources/screenshot-01.png",
+      "source_url": "https://mirrors.kodi.tv/addons/piers/skin.mimic.lr/resources/screenshot-01.png",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 29,
+      "file": "029-mimic-lr-for-kodi-screen-2.png",
+      "title": "Mimic Lr for Kodi, screen 2",
+      "year": 2026,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "mimic-lr"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/piers/skin.mimic.lr/resources/screenshot-02.png",
+      "source_url": "https://mirrors.kodi.tv/addons/piers/skin.mimic.lr/resources/screenshot-02.png",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 30,
+      "file": "030-mimic-lr-for-kodi-screen-5.png",
+      "title": "Mimic Lr for Kodi, screen 5",
+      "year": 2026,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "mimic-lr"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/piers/skin.mimic.lr/resources/screenshot-05.png",
+      "source_url": "https://mirrors.kodi.tv/addons/piers/skin.mimic.lr/resources/screenshot-05.png",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 31,
+      "file": "031-reboxed-for-kodi-screen-1.jpg",
+      "title": "Reboxed for Kodi, screen 1",
+      "year": 2026,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "reboxed"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/piers/skin.reboxed/resources/screenshot01.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/piers/skin.reboxed/resources/screenshot01.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 32,
+      "file": "032-reboxed-for-kodi-screen-2.jpg",
+      "title": "Reboxed for Kodi, screen 2",
+      "year": 2026,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "reboxed"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/piers/skin.reboxed/resources/screenshot02.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/piers/skin.reboxed/resources/screenshot02.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 33,
+      "file": "033-reboxed-for-kodi-screen-4.jpg",
+      "title": "Reboxed for Kodi, screen 4",
+      "year": 2026,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "reboxed"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/piers/skin.reboxed/resources/screenshot04.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/piers/skin.reboxed/resources/screenshot04.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 34,
+      "file": "034-tempevo-limasky-for-kodi-screen-3.jpg",
+      "title": "Tempevo Limasky for Kodi, screen 3",
+      "year": 2026,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "tempevo-limasky"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/piers/skin.tempevo.limasky/resources/screenshot-03.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/piers/skin.tempevo.limasky/resources/screenshot-03.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 35,
+      "file": "035-tempevo-limasky-for-kodi-screen-4.jpg",
+      "title": "Tempevo Limasky for Kodi, screen 4",
+      "year": 2026,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "tempevo-limasky"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/piers/skin.tempevo.limasky/resources/screenshot-04.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/piers/skin.tempevo.limasky/resources/screenshot-04.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 36,
+      "file": "036-tempevo-limasky-for-kodi-screen-5.jpg",
+      "title": "Tempevo Limasky for Kodi, screen 5",
+      "year": 2026,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "tempevo-limasky"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/piers/skin.tempevo.limasky/resources/screenshot-05.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/piers/skin.tempevo.limasky/resources/screenshot-05.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 37,
+      "file": "037-transparency-for-kodi-screen-4.jpg",
+      "title": "Transparency for Kodi, screen 4",
+      "year": 2026,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "transparency"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/piers/skin.transparency/resources/screenshot-04.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/piers/skin.transparency/resources/screenshot-04.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 38,
+      "file": "038-unity-for-kodi-screen-1.jpg",
+      "title": "Unity for Kodi, screen 1",
+      "year": 2026,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "unity"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/piers/skin.unity/resources/screenshot01.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/piers/skin.unity/resources/screenshot01.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 39,
+      "file": "039-unity-for-kodi-screen-3.jpg",
+      "title": "Unity for Kodi, screen 3",
+      "year": 2026,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "unity"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/piers/skin.unity/resources/screenshot03.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/piers/skin.unity/resources/screenshot03.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 40,
+      "file": "040-unity-for-kodi-screen-6.jpg",
+      "title": "Unity for Kodi, screen 6",
+      "year": 2026,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "unity"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/piers/skin.unity/resources/screenshot06.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/piers/skin.unity/resources/screenshot06.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 41,
+      "file": "041-xperience1080-for-kodi-screen-1.png",
+      "title": "Xperience1080 for Kodi, screen 1",
+      "year": 2026,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "xperience1080"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/piers/skin.xperience1080/resources/screenshots/screenshot00.png",
+      "source_url": "https://mirrors.kodi.tv/addons/piers/skin.xperience1080/resources/screenshots/screenshot00.png",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 42,
+      "file": "042-xperience1080-for-kodi-screen-3.png",
+      "title": "Xperience1080 for Kodi, screen 3",
+      "year": 2026,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "xperience1080"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/piers/skin.xperience1080/resources/screenshots/screenshot02.png",
+      "source_url": "https://mirrors.kodi.tv/addons/piers/skin.xperience1080/resources/screenshots/screenshot02.png",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 43,
+      "file": "043-apptv-for-kodi-screen-1.jpg",
+      "title": "Apptv for Kodi, screen 1",
+      "year": 2023,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "apptv"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/nexus/skin.apptv/resources/screenshot001.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/nexus/skin.apptv/resources/screenshot001.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 44,
+      "file": "044-bello-8-for-kodi-screen-2.jpg",
+      "title": "Bello 8 for Kodi, screen 2",
+      "year": 2023,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "bello-8"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/nexus/skin.bello.8/resources/screenshot-02.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/nexus/skin.bello.8/resources/screenshot-02.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 45,
+      "file": "045-ellipsisui-for-kodi-screen-1.jpg",
+      "title": "Ellipsisui for Kodi, screen 1",
+      "year": 2023,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "ellipsisui"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/nexus/skin.ellipsisui/resources/screenshot-01.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/nexus/skin.ellipsisui/resources/screenshot-01.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 46,
+      "file": "046-ellipsisui-for-kodi-screen-3.jpg",
+      "title": "Ellipsisui for Kodi, screen 3",
+      "year": 2023,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "ellipsisui"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/nexus/skin.ellipsisui/resources/screenshot-03.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/nexus/skin.ellipsisui/resources/screenshot-03.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 47,
+      "file": "047-ellipsisui-for-kodi-screen-5.jpg",
+      "title": "Ellipsisui for Kodi, screen 5",
+      "year": 2023,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "ellipsisui"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/nexus/skin.ellipsisui/resources/screenshot-05.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/nexus/skin.ellipsisui/resources/screenshot-05.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 48,
+      "file": "048-embuary-matrix-for-kodi-screen-1.jpg",
+      "title": "Embuary-Matrix for Kodi, screen 1",
+      "year": 2023,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "embuary-matrix"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/nexus/skin.embuary-matrix/resources/screenshot-01.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/nexus/skin.embuary-matrix/resources/screenshot-01.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 49,
+      "file": "049-embuary-matrix-for-kodi-screen-3.jpg",
+      "title": "Embuary-Matrix for Kodi, screen 3",
+      "year": 2023,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "embuary-matrix"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/nexus/skin.embuary-matrix/resources/screenshot-03.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/nexus/skin.embuary-matrix/resources/screenshot-03.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 50,
+      "file": "050-embuary-matrix-for-kodi-screen-5.jpg",
+      "title": "Embuary-Matrix for Kodi, screen 5",
+      "year": 2023,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "embuary-matrix"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/nexus/skin.embuary-matrix/resources/screenshot-05.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/nexus/skin.embuary-matrix/resources/screenshot-05.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 51,
+      "file": "051-pellucid-for-kodi-screen-1.jpg",
+      "title": "Pellucid for Kodi, screen 1",
+      "year": 2023,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "pellucid"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/nexus/skin.pellucid/resources/screenshot-01.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/nexus/skin.pellucid/resources/screenshot-01.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 52,
+      "file": "052-pellucid-for-kodi-screen-2.jpg",
+      "title": "Pellucid for Kodi, screen 2",
+      "year": 2023,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "pellucid"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/nexus/skin.pellucid/resources/screenshot-02.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/nexus/skin.pellucid/resources/screenshot-02.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 53,
+      "file": "053-pellucid-for-kodi-screen-4.jpg",
+      "title": "Pellucid for Kodi, screen 4",
+      "year": 2023,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "pellucid"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/nexus/skin.pellucid/resources/screenshot-04.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/nexus/skin.pellucid/resources/screenshot-04.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 54,
+      "file": "054-pellucid-for-kodi-screen-5.jpg",
+      "title": "Pellucid for Kodi, screen 5",
+      "year": 2023,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "pellucid"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/nexus/skin.pellucid/resources/screenshot-05.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/nexus/skin.pellucid/resources/screenshot-05.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 55,
+      "file": "055-rapier-for-kodi-screen-3.jpg",
+      "title": "Rapier for Kodi, screen 3",
+      "year": 2023,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "rapier"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/nexus/skin.rapier/resources/screenshot-03.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/nexus/skin.rapier/resources/screenshot-03.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 56,
+      "file": "056-rapier-for-kodi-screen-5.jpg",
+      "title": "Rapier for Kodi, screen 5",
+      "year": 2023,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "rapier"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/nexus/skin.rapier/resources/screenshot-05.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/nexus/skin.rapier/resources/screenshot-05.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 57,
+      "file": "057-tetradui-for-kodi-screen-1.png",
+      "title": "Tetradui for Kodi, screen 1",
+      "year": 2023,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "tetradui"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/nexus/skin.tetradui/resources/screenshot-01.png",
+      "source_url": "https://mirrors.kodi.tv/addons/nexus/skin.tetradui/resources/screenshot-01.png",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 58,
+      "file": "058-tetradui-for-kodi-screen-3.png",
+      "title": "Tetradui for Kodi, screen 3",
+      "year": 2023,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "tetradui"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/nexus/skin.tetradui/resources/screenshot-03.png",
+      "source_url": "https://mirrors.kodi.tv/addons/nexus/skin.tetradui/resources/screenshot-03.png",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 59,
+      "file": "059-ace2-for-kodi-screen-2.jpg",
+      "title": "Ace2 for Kodi, screen 2",
+      "year": 2019,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "ace2"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/leia/skin.ace2/resources/screenshot-02.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/leia/skin.ace2/resources/screenshot-02.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 60,
+      "file": "060-ace2-for-kodi-screen-4.jpg",
+      "title": "Ace2 for Kodi, screen 4",
+      "year": 2019,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "ace2"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/leia/skin.ace2/resources/screenshot-04.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/leia/skin.ace2/resources/screenshot-04.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 61,
+      "file": "061-aeonmq8-for-kodi-screen-3.jpg",
+      "title": "Aeonmq8 for Kodi, screen 3",
+      "year": 2019,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "aeonmq8"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/leia/skin.aeonmq8/resources/screenshot-03.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/leia/skin.aeonmq8/resources/screenshot-03.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 62,
+      "file": "062-aura-for-kodi-screen-1.jpg",
+      "title": "Aura for Kodi, screen 1",
+      "year": 2019,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "aura"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/leia/skin.aura/resources/screenshot-01.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/leia/skin.aura/resources/screenshot-01.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 63,
+      "file": "063-aura-for-kodi-screen-2.jpg",
+      "title": "Aura for Kodi, screen 2",
+      "year": 2019,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "aura"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/leia/skin.aura/resources/screenshot-02.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/leia/skin.aura/resources/screenshot-02.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 64,
+      "file": "064-aura-for-kodi-screen-5.jpg",
+      "title": "Aura for Kodi, screen 5",
+      "year": 2019,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "aura"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/leia/skin.aura/resources/screenshot-05.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/leia/skin.aura/resources/screenshot-05.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 65,
+      "file": "065-bello-7-for-kodi-screen-5.jpg",
+      "title": "Bello 7 for Kodi, screen 5",
+      "year": 2019,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "bello-7"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/leia/skin.bello.7/resources/screenshot-05.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/leia/skin.bello.7/resources/screenshot-05.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 66,
+      "file": "066-box-for-kodi-screen-1.jpg",
+      "title": "Box for Kodi, screen 1",
+      "year": 2019,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "box"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/leia/skin.box/resources/screenshot01.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/leia/skin.box/resources/screenshot01.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 67,
+      "file": "067-box-for-kodi-screen-2.jpg",
+      "title": "Box for Kodi, screen 2",
+      "year": 2019,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "box"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/leia/skin.box/resources/screenshot02.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/leia/skin.box/resources/screenshot02.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 68,
+      "file": "068-box-for-kodi-screen-6.jpg",
+      "title": "Box for Kodi, screen 6",
+      "year": 2019,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "box"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/leia/skin.box/resources/screenshot06.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/leia/skin.box/resources/screenshot06.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 69,
+      "file": "069-madnox-for-kodi-screen-2.jpg",
+      "title": "Madnox for Kodi, screen 2",
+      "year": 2019,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "madnox"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/leia/skin.madnox/resources/screenshots/screenshot-02.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/leia/skin.madnox/resources/screenshots/screenshot-02.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 70,
+      "file": "070-revolve-for-kodi-screen-2.jpg",
+      "title": "Revolve for Kodi, screen 2",
+      "year": 2019,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "revolve"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/leia/skin.revolve/resources/screenshot2.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/leia/skin.revolve/resources/screenshot2.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 71,
+      "file": "071-revolve-for-kodi-screen-4.jpg",
+      "title": "Revolve for Kodi, screen 4",
+      "year": 2019,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "revolve"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/leia/skin.revolve/resources/screenshot4.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/leia/skin.revolve/resources/screenshot4.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 72,
+      "file": "072-aeon-nox-5-for-kodi-screen-6.jpg",
+      "title": "Aeon Nox 5 for Kodi, screen 6",
+      "year": 2017,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "aeon-nox-5"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/krypton/skin.aeon.nox.5/resources/screenshot-06.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/krypton/skin.aeon.nox.5/resources/screenshot-06.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 73,
+      "file": "073-arctic-zephyr-for-kodi-screen-6.jpg",
+      "title": "Arctic Zephyr for Kodi, screen 6",
+      "year": 2017,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "arctic-zephyr"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/krypton/skin.arctic.zephyr/resources/screenshot-06.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/krypton/skin.arctic.zephyr/resources/screenshot-06.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 74,
+      "file": "074-fuse-neue-for-kodi-screen-1.jpg",
+      "title": "Fuse Neue for Kodi, screen 1",
+      "year": 2017,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "fuse-neue"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/krypton/skin.fuse.neue/resources/screenshot-01.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/krypton/skin.fuse.neue/resources/screenshot-01.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 75,
+      "file": "075-fuse-neue-for-kodi-screen-4.jpg",
+      "title": "Fuse Neue for Kodi, screen 4",
+      "year": 2017,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "fuse-neue"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/krypton/skin.fuse.neue/resources/screenshot-04.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/krypton/skin.fuse.neue/resources/screenshot-04.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 76,
+      "file": "076-fuse-neue-for-kodi-screen-6.jpg",
+      "title": "Fuse Neue for Kodi, screen 6",
+      "year": 2017,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "fuse-neue"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/krypton/skin.fuse.neue/resources/screenshot-06.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/krypton/skin.fuse.neue/resources/screenshot-06.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 77,
+      "file": "077-horizon-for-kodi-screen-2.jpg",
+      "title": "Horizon for Kodi, screen 2",
+      "year": 2017,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "horizon"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/krypton/skin.horizon/resources/screenshot-02.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/krypton/skin.horizon/resources/screenshot-02.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 78,
+      "file": "078-mimic-for-kodi-screen-2.jpg",
+      "title": "Mimic for Kodi, screen 2",
+      "year": 2017,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "mimic"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/krypton/skin.mimic/resources/screenshot-02.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/krypton/skin.mimic/resources/screenshot-02.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 79,
+      "file": "079-sio2-for-kodi-screen-1.jpg",
+      "title": "Sio2 for Kodi, screen 1",
+      "year": 2017,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "sio2"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/krypton/skin.sio2/resources/screenshots/screenshot01.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/krypton/skin.sio2/resources/screenshots/screenshot01.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 80,
+      "file": "080-sio2-for-kodi-screen-4.jpg",
+      "title": "Sio2 for Kodi, screen 4",
+      "year": 2017,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "sio2"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/krypton/skin.sio2/resources/screenshots/screenshot04.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/krypton/skin.sio2/resources/screenshots/screenshot04.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 81,
+      "file": "081-sio2-for-kodi-screen-5.jpg",
+      "title": "Sio2 for Kodi, screen 5",
+      "year": 2017,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "sio2"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/krypton/skin.sio2/resources/screenshots/screenshot05.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/krypton/skin.sio2/resources/screenshots/screenshot05.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    },
+    {
+      "id": 82,
+      "file": "082-sio2-for-kodi-screen-6.jpg",
+      "title": "Sio2 for Kodi, screen 6",
+      "year": 2017,
+      "tags": [
+        "tv-ui",
+        "media-center",
+        "kodi",
+        "sio2"
+      ],
+      "page_url": "https://mirrors.kodi.tv/addons/krypton/skin.sio2/resources/screenshots/screenshot06.jpg",
+      "source_url": "https://mirrors.kodi.tv/addons/krypton/skin.sio2/resources/screenshots/screenshot06.jpg",
+      "license": "unknown (personal reference)",
+      "artist": "",
+      "query": "piers omega nexus matrix leia krypton jarvis",
+      "status": "pending"
+    }
+  ]
+}

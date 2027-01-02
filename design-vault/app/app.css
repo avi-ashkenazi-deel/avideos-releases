@@ -75,3 +75,8 @@ dialog h2 { margin:0 0 .3rem; font-size:1.1rem; } dialog p { color:var(--dim); m
   #lb .wrap { grid-template-columns:1fr; grid-template-rows:52vh auto; overflow:auto; } .stage img, .stage video { max-height:52vh; } .step { top:26vh; } .step.next { right:10px; } .panel { overflow:visible; }
 }
 @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+/* Inbox: the whole picture, then what it is, then the decision */
+.inbox figure { cursor:default; display:flex; flex-direction:column; } .inbox .gridl { gap:12px; } .inbox .ph img, .inbox .ph video { object-position:center; }
+.inbox .cap { position:static; opacity:1; background:none; pointer-events:auto; padding:.6rem .7rem .5rem; } .inbox .cap b { white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; } .inbox .cap span { display:block; }
+.inbox .acts { position:static; order:3; margin-top:auto; padding:0 .6rem .6rem; gap:6px; } .inbox .acts button { flex:1; height:30px; line-height:30px; background:var(--bg); } .inbox .acts button:hover { color:var(--gold); } .inbox figure.keep [data-d="keep"] { background:var(--gold); color:#16171a; font-weight:600; }
+.inbox.wide .gridl figure .ph { aspect-ratio:3/2 !important; }
