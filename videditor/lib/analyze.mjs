@@ -46,8 +46,13 @@ export function detectScenes(file, { threshold = 0.3, maxSeconds = 600, cap = 60
   return times;
 }
 
+// A picture taken from a video goes through RGB first. A video says which of two sets of numbers its colours are
+// written with (BT.709 for nearly all HD video), and a JPEG is always written with the other. Turned into a JPEG in
+// one step, the numbers are copied as they are and the colours move: a red #e03030 became (208,28,49), a green
+// #20c040 (45,216,67). Through RGB they stay.
+export const AS_SEEN = 'format=rgb24';
 export function extractFrame(file, t, out, { width = 480 } = {}) {
-  const r = spawnSync('ffmpeg', ['-y', '-v', 'error', '-ss', String(Math.max(0, t)), '-i', file, '-frames:v', '1', '-vf', `scale=${width}:-2`, out]);
+  const r = spawnSync('ffmpeg', ['-y', '-v', 'error', '-ss', String(Math.max(0, t)), '-i', file, '-frames:v', '1', '-vf', `${AS_SEEN},scale=${width}:-2`, out]);
   return r.status === 0 && fs.existsSync(out);
 }
 

@@ -1402,6 +1402,19 @@ const makeReference = (out, { cards = [['0x101020', 1.5], ['0xffd400', 1.5], ['0
   return total;
 };
 
+// A video written the way nearly all HD video is: with the BT.709 numbers, and saying so. cards: [[colour, seconds], ...].
+const BT709 = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709'];
+const make709 = (out, cards, size = '320x180') => {
+  const args = ['-y', '-v', 'error']; for (const [c, d] of cards) args.push('-f', 'lavfi', '-i', `color=c=${c}:s=${size}:r=30:d=${d},format=rgb24`);
+  args.push('-filter_complex', `${cards.map((_, i) => `[${i}:v]`).join('')}concat=n=${cards.length}:v=1:a=0,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p[v]`, '-map', '[v]', '-c:v', 'libx264', '-crf', '10', ...BT709, out);
+  const r = spawnSync('ffmpeg', args, { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr);
+};
+// The colour in the middle of a picture, or of a video at second t, as the numbers a screen is given.
+const rgbOf = (file, t = 0) => [...spawnSync('ffmpeg', ['-v', 'error', '-ss', String(t), '-i', file, '-frames:v', '1', '-vf', 'format=rgb24,crop=8:8', '-f', 'rawvideo', '-'], { encoding: 'buffer' }).stdout.subarray(0, 3)];
+const sameColour = (a, b, by = 6) => a.length === 3 && b.length === 3 && a.every((v, i) => Math.abs(v - b[i]) <= by);
+// What a video file says about how its numbers are to be read: a player follows this.
+const labels = (file) => spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=codec_name,pix_fmt,color_range,color_space,color_transfer,color_primaries', '-of', 'default=nw=1', file], { encoding: 'utf8' }).stdout.trim();
+
 test('studying a reference video: its shots, frames and colours, written out for the agents, and the files a remake starts from', { skip: hasFfmpegTest(), timeout: 60000 }, async () => {
   const { analyzeReference, activity, frameColours, writeReference, loadReference, writeRemake, shotIsBuilt, referenceProblem, compositionFor, REF_DIR } = await import('../lib/reference.mjs');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-ref-'));
@@ -1428,6 +1441,17 @@ test('studying a reference video: its shots, frames and colours, written out for
     // Read to the digit where the film is plain: white is #ffffff, not nearly white.
     const white = path.join(dir, 'white.mp4'); makeReference(white, { cards: [['white', 1], ['black', 1]] });
     assert.deepEqual(frameColours(white, [0.5]).map((c) => c.hex), ['#ffffff']); assert.deepEqual(frameColours(white, [0.5, 1.5]).map((c) => c.hex).sort(), ['#000000', '#ffffff']);
+    // The pictures the agents are given have the colours of the video. Most HD video is written with other numbers
+    // (BT.709) than a JPEG is: copied over as they are, this red came out as (208,28,49) and the green as (45,216,67).
+    const { extractFrame } = await import('../lib/analyze.mjs');
+    const strong = path.join(dir, 'strong.mp4'); make709(strong, [['0xe03030', 1], ['0x20c040', 1]]);
+    assert.ok(sameColour(rgbOf(strong, 0.5), [224, 48, 48]) && sameColour(rgbOf(strong, 1.5), [32, 192, 64]), 'the video itself');
+    const seen = analyzeReference(strong, path.join(dir, 'strong'), {});
+    assert.deepEqual(seen.shots.map((s) => [s.start, s.end]), [[0, 1], [1, 2]]);
+    const [red, green] = seen.shots.map((s) => rgbOf(path.join(dir, 'strong', path.basename(s.frames[0].file))));
+    assert.ok(sameColour(red, [224, 48, 48]), `red in the picture: ${red}`); assert.ok(sameColour(green, [32, 192, 64]), `green in the picture: ${green}`);
+    // So have the pictures of footage in any project.
+    const thumb = path.join(dir, 'thumb.jpg'); assert.ok(extractFrame(strong, 1.5, thumb)); assert.ok(sameColour(rgbOf(thumb), [32, 192, 64]), `green in a picture of footage: ${rgbOf(thumb)}`);
     // One frame of each shot on one sheet, and the moments they were taken at (the remake is pictured at the same ones).
     assert.equal(ref.sheet.file, '.analysis/reference/sheet.jpg'); assert.ok(fs.existsSync(path.join(dir, ref.sheet.file))); assert.deepEqual(ref.sheet.times, [0.75, 2.5, 6, 11]);
     assert.match(logs[0], /finding the shots/); assert.match(logs.at(-1), /shot 4 of 4/);
@@ -1484,14 +1508,14 @@ test('what the agents are asked in a remake: the look, each shot on its own, and
   assert.match(one, /^Remake: build shot 1 of 3\.\n/); assert.match(one, /and other agents are building the other shots right now\. Yours is `shots\/s01\.html`: change that file and nothing else \(files you make for it go in `assets\/`, with names that start with `s01-`\)\./);
   assert.match(one, /- The file is there with an empty stage, 1920×1080 and 2\.5 s long\. Time in it starts at 0, and the film has 30 frames a second: frame k of the shot is at k\/30 s\. In the film the shot runs from 0:00\.00 to 0:02\.50 \(second 0 to 2\.5\)/);
   assert.match(one, /- It starts the film\.\n- It ends with a cut\.\n/); assert.match(one, /open each one with the Read tool, in order\): `\.analysis\/reference\/shot-01-1\.jpg` \(0\.12 s\), `\.analysis\/reference\/shot-01-2\.jpg` \(1\.25 s\), /);
-  assert.match(one, /- Every frame of the shot, numbered the way the shot counts them \(file 012 is frame 12, at 12\/30 s\): `ffmpeg -v error -y -ss 0 -t 2\.5 -i assets\/reference\.mp4 -vf fps=30 -q:v 2 -start_number 0 \.analysis\/reference\/s01-f%03d\.jpg`\./);
+  assert.match(one, /- Every frame of the shot, numbered the way the shot counts them \(file 012 is frame 12, at 12\/30 s\): `ffmpeg -v error -y -ss 0 -t 2\.5 -i assets\/reference\.mp4 -vf fps=30,format=rgb24 -q:v 2 -start_number 0 \.analysis\/reference\/s01-f%03d\.jpg` \(`format=rgb24` keeps the colours right\)\./);
   assert.match(one, /- One moment at full size, or a part of it: `ffmpeg -v error -y -ss <second in the film> -i assets\/reference\.mp4 -frames:v 1 \.analysis\/reference\/s01-look\.png` \(second in the film = 0 \+ time in the shot;/);
   assert.match(one, /- Colours in it, the most first \(close, not exact\): #101020 96%, #ffd400 under 1%/); assert.match(one, /- The look: the file loads `shots\/look\.css`/);
   assert.doesNotMatch(one, /has clips in it already|wants different|curl/);
   const two = shotPrompt(ref, 2, { notes: 'Our product is Acme', kind: 'codex', again: true });
   assert.match(two, /second 2\.5 to 6\)/); assert.match(two, /- It starts with a cut\.\n- It ends without a cut: at 3\.5 s shot 3 takes over with the picture in `\.analysis\/reference\/shot-03-1\.jpg`, built by another agent from that same frame\. Arrive at exactly that picture: every piece at the place and size it has there/);
   assert.match(two, /they are attached to this message, in order\): `\.analysis\/reference\/shot-02-1\.jpg` \(0\.12 s\), `\.analysis\/reference\/shot-02-2\.jpg` \(1\.75 s\), `\.analysis\/reference\/shot-03-1\.jpg` \(3\.5 s\)/);
-  assert.match(two, /Colours in it, the most first \(close, not exact\): not read/); assert.match(two, /second in the film = 2\.5 \+ time in the shot/); assert.match(two, /-ss 2\.5 -t 3\.5 -i assets\/reference\.mp4 -vf fps=30 -q:v 2 -start_number 0 \.analysis\/reference\/s02-f%03d\.jpg/);
+  assert.match(two, /Colours in it, the most first \(close, not exact\): not read/); assert.match(two, /second in the film = 2\.5 \+ time in the shot/); assert.match(two, /-ss 2\.5 -t 3\.5 -i assets\/reference\.mp4 -vf fps=30,format=rgb24 -q:v 2 -start_number 0 \.analysis\/reference\/s02-f%03d\.jpg/);
   assert.match(two, /- `shots\/s02\.html` has clips in it already, from a run that was cut short\. Check them against the frames: finish or replace them\./);
   assert.match(two, /\n\nWhat the person wants different from the reference \(apply it where this shot shows it\): Our product is Acme\n\nReply in one line/);
   // A long take is several shots that join without a cut: both sides are told which frame is the picture of the join.
@@ -1540,7 +1564,8 @@ test('a remake from start to end: the look, the shots side by side, the last che
   try {
     await start();
     // A .mov (the browser does not play it as it is), and its last card is a long take: two shots that join without a cut.
-    const file = path.join(home, 'launch film.mov'); makeReference(file, { cards: [['0x101020', 1.5], ['0xffd400', 1.5], ['0x2060ff', 1.5], ['0xf0f0f0', 9]] });
+    // It says BT.709 about its colours, as most videos do.
+    const file = path.join(home, 'launch film.mov'); makeReference(file, { cards: [['0x101020', 1.5], ['0xffd400', 1.5], ['0x2060ff', 1.5], ['0xf0f0f0', 9]], codec: ['-c:v', 'libx264', '-pix_fmt', 'yuv420p', ...BT709] });
     const sound = path.join(home, 'only sound.m4a'); assert.equal(spawnSync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=2', '-c:a', 'aac', sound]).status, 0);
     // Nothing is made before the person has said the video is theirs to remake, or from a file with no picture.
     const unsigned = await upload(file, 'launch film.mov'); assert.equal(unsigned.status, 400); assert.match(unsigned.body.error, /^Confirm that this is your video, or that you have the right to use it\.$/);
@@ -1553,6 +1578,13 @@ test('a remake from start to end: the look, the shots side by side, the last che
     assert.deepEqual({ ...prj.remake, versionId: null, createdAt: null }, { reference: 'assets/reference.mov', name: 'launch_film.mov', shots: 5, look: false, built: [], building: [], checked: false, done: 0, state: 'ready', why: null, versionId: null, notes: 'Our product is Acme', createdAt: null });
     // The reference is the first thing in Review, before v1, as a file the browser plays.
     assert.deepEqual(prj.versions.map((v) => [v.number, v.label, v.source, v.playable, path.extname(v.fileName), v.id === prj.remake.versionId]), [[0, 'Reference', 'reference', true, '.mp4', true]]); assert.equal(prj.nextVersion, 1);
+    // It is shown written the way a render is, not the way it came: a player reads the two files alike (a Mac shows a
+    // file that says BT.709 lighter than one that does not). The picture, the length and the sound are the same.
+    const shown = path.join(home, 'data', 'media', prj.versions[0].fileName);
+    assert.match(labels(file), /color_space=bt709\ncolor_transfer=bt709\ncolor_primaries=bt709/); assert.doesNotMatch(labels(shown), /bt709/);
+    for (const t of [0.75, 2.25, 3.75, 8]) assert.ok(sameColour(rgbOf(shown, t), rgbOf(file, t), 4), `at ${t} s: ${rgbOf(shown, t)} for ${rgbOf(file, t)}`);
+    assert.ok(Math.abs(prj.versions[0].duration - 13.5) < 0.05, `${prj.versions[0].duration} s`); assert.equal(prj.versions[0].hasAudio, true); assert.equal(prj.versions[0].width, 320); assert.equal(prj.versions[0].height, 180);
+    assert.match(labels(inProject('assets/reference.mov')), /color_transfer=bt709/, 'the project keeps the file as it came');
     // The film plays one file per shot, in the shots' places; nothing is drawn yet.
     const film = () => parseProject(prj.dir); const top = () => film().clips.filter((c) => c.depth === 0).map((c) => [c.id, c.start, c.duration, c.src]);
     const filmAsMade = [['ref-sound', 0, 13.5, 'assets/reference-sound.m4a'], ['s01', 0, 1.5, 'shots/s01.html'], ['s02', 1.5, 1.5, 'shots/s02.html'], ['s03', 3, 1.5, 'shots/s03.html'], ['s04', 4.5, 4.5, 'shots/s04.html'], ['s05', 9, 4.5, 'shots/s05.html']];
@@ -1636,7 +1668,11 @@ test('a remake from start to end: the look, the shots side by side, the last che
     const said = await api('POST', `/api/projects/${id}/agent`, { message: 'a small change [touch shots/s02.html]' }); assert.equal(said.status, 202);
     st = await until((c) => !c.running && c.chat.some((m) => m.role === 'agent' && m.text === 'touched shots/s02.html'), 'the reply'); assert.equal(calls().at(-1).message.split('\n').at(-1), 'a small change [touch shots/s02.html]'); assert.equal(st.remake.state, 'done');
     assert.match(fs.readFileSync(inProject('shots/s02.html'), 'utf8'), /<!-- touched -->/);
-    if (sees) { for (let i = 0; i < 600 && (await versions()).length < 2; i++) await new Promise((r) => setTimeout(r, 100)); assert.deepEqual(await versions(), ['Reference', 'v1']); }
+    if (sees) {
+      for (let i = 0; i < 600 && (await versions()).length < 2; i++) await new Promise((r) => setTimeout(r, 100)); assert.deepEqual(await versions(), ['Reference', 'v1']);
+      // The render and the reference beside it say the same about their colours.
+      const v1 = (await api('GET', `/api/projects/${id}`)).body.versions[1]; assert.equal(labels(path.join(home, 'data', 'media', v1.fileName)), labels(shown));
+    }
     assert.ok(fs.readdirSync(inProject('.history')).some((f) => /__shots~s02\.html__agent__/.test(f) && !/shot 2\.html$/.test(f)), 'and it is in the history of that file');
     // A project that is not a remake has nothing to start.
     const plain = (await api('POST', '/api/projects', { create: true, name: 'Plain' })).body;

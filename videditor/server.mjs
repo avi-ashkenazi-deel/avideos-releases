@@ -24,7 +24,7 @@ import { revealFile } from './lib/reveal.mjs';
 import { ensureSfxKit, sfxCatalog, sfxNames, sfxRel } from './lib/sfx.mjs';
 import { runAgent, AGENTS, isAgent, pickAgent, systemPrompt, diagnose, connectors } from './lib/agent.mjs';
 import { trackBuild } from './lib/build.mjs';
-import { writeReference, loadReference, writeRemake, lookPrompt, shotPrompt, finishPrompt, shotFile, shotIsBuilt, clock, referenceProblem, REF_DIR, LOOK_FILE } from './lib/reference.mjs';
+import { writeReference, loadReference, writeRemake, lookPrompt, shotPrompt, finishPrompt, shotFile, shotIsBuilt, clock, referenceProblem, referenceCopy, REF_DIR, LOOK_FILE } from './lib/reference.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 // A failed background job must never take the whole app down: log it and keep serving.
@@ -1038,14 +1038,18 @@ const chatImagesNote = (images, kind = 'claude') => `Images attached to this mes
 // next shot. prj.remake = { reference, name, shots, done, state: ready | running | stopped | done, why, versionId, notes }.
 const runFfmpeg = (args) => new Promise((resolve) => { try { const c = spawn('ffmpeg', args, { stdio: 'ignore' }); c.on('error', () => resolve(false)); c.on('close', (code) => resolve(code === 0)); } catch { resolve(false); } });
 async function createRemake({ src, fileName, name = '', notes = '' }) {
-  const no = referenceProblem(probeMedia(src)); if (no) throw new Error(no);
+  const info = probeMedia(src); const no = referenceProblem(info); if (no) throw new Error(no);
   const title = String(name || '').trim().slice(0, 120) || fileName.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim() || 'Remake';
   notes = String(notes || '').trim().slice(0, 2000);
   const dir = createProject(title, { base: PROJECTS, template: 'blank' });
   const refRel = `assets/reference${(path.extname(fileName) || '.mp4').toLowerCase()}`; const refAbs = path.join(dir, refRel);
-  let prj = null;
+  let prj = null; let copy = null; let shown = Promise.resolve(false);
   try {
     try { fs.renameSync(src, refAbs); } catch { fs.copyFileSync(src, refAbs); fs.unlinkSync(src); } // the upload becomes the project's file
+    // Review plays the reference next to the renders, so it is shown written the way a render is (referenceCopy says
+    // why): made while the video is studied. The project keeps the file as it came.
+    copy = path.join(DATA, `reference-${Date.now()}.mp4`);
+    shown = referenceCopy(refAbs, copy, { fps: info.fps, acodec: info.acodec, onLog: (t) => console.log(`[remake] ${title}: ${t}`) });
     const ref = await studyInWorker(refAbs, path.join(dir, REF_DIR), (t) => console.log(`[remake] ${title}: ${t}`));
     // The reference's sound becomes a file of its own: one clip in the composition, easy to swap for another.
     const soundRel = 'assets/reference-sound.m4a';
@@ -1055,12 +1059,12 @@ async function createRemake({ src, fileName, name = '', notes = '' }) {
     writeRemake(dir, ref, { title, id: path.basename(dir) }); // index.html, an empty file per shot, an empty look
     fs.writeFileSync(path.join(dir, 'BRIEF.md'), `# ${title}\n\nA remake of the video ${fileName}: the same film, rebuilt as a composition that can be edited. REFERENCE.md lists its shots.\n${notes ? `\nWhat should be different from the reference: ${notes}\n` : ''}`);
     prj = store.addProject({ name: title, dir, assetsDir: null, tags: [], chat: [] });
-    // Review plays the reference in the browser, next to the renders. A file the browser cannot read (a .mov, ProRes,
-    // HEVC) is shown there as an H.264 copy; the project keeps the file as it came.
-    let show = refAbs; let showName = fileName;
-    if (!['.mp4', '.webm'].includes(path.extname(refAbs).toLowerCase()) || proxyReason(refAbs)) {
-      const copy = path.join(DATA, `reference-${Date.now()}.mp4`);
-      if (await runFfmpeg(['-y', '-v', 'error', '-i', refAbs, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', copy])) { show = copy; showName = fileName.replace(/\.[^.]+$/, '') + '.mp4'; }
+    // Should that copy fail, the file itself is shown; one the browser cannot read (a .mov, ProRes, HEVC) as a plain
+    // H.264 copy.
+    let show = refAbs; let showName = fileName; const asMp4 = fileName.replace(/\.[^.]+$/, '') + '.mp4';
+    if (await shown) { show = copy; showName = asMp4; }
+    else if (!['.mp4', '.webm'].includes(path.extname(refAbs).toLowerCase()) || proxyReason(refAbs)) {
+      if (await runFfmpeg(['-y', '-v', 'error', '-i', refAbs, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', copy])) { show = copy; showName = asMp4; }
       else fs.rmSync(copy, { force: true });
     }
     const v = registerVersion(prj, show, { notes: 'The video this project remakes.', source: 'reference', originalName: showName, label: 'Reference', number: 0, move: show !== refAbs });
@@ -1068,7 +1072,7 @@ async function createRemake({ src, fileName, name = '', notes = '' }) {
     store.save();
     watchAssets(prj); startAnalyze(prj);
     return prj;
-  } catch (e) { if (prj) store.removeProject(prj.id); fs.rmSync(dir, { recursive: true, force: true }); throw e; }
+  } catch (e) { shown.stop?.(); if (copy) fs.rmSync(copy, { force: true }); if (prj) store.removeProject(prj.id); fs.rmSync(dir, { recursive: true, force: true }); throw e; }
 }
 // How far a remake is, as one number: the look, every shot that is built, and the last check.
 const remakeCount = (rm) => { rm.done = (rm.look ? 1 : 0) + (rm.built || []).length + (rm.checked ? 1 : 0); rm.updatedAt = new Date().toISOString(); };

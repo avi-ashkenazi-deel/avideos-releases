@@ -263,7 +263,13 @@ it as a composition, so that it can be edited.
    remake next to the same sheet of the reference, then every place where one shot carries on from
    another without a cut. Then ChopChop renders v1.
 6. The reference is in Review as the first entry, **Reference**. **Compare** puts v1 next to it, and on
-   later versions the **Reference** button does the same.
+   later versions the **Reference** button does the same. What plays there is a copy of the reference,
+   written the way a render is. A video file says how its colours are to be read, and players follow
+   that in their own ways: a Mac shows a file labelled BT.709 (most videos are) lighter than the same
+   colours in a render, which carries no such label. Side by side, a remake with exactly the colours
+   of its reference looked darker than it. The copy and the render say the same, so they are read
+   alike. The project keeps the file as it came, in `assets/`; in another player on a Mac that file
+   can still look a little lighter than the render.
 
 The bar above the message box says where the remake is ("building shots 5, 6, 7 and 8 · 4 of 12
 built"), and the chat gets each shot with its frames when it is done. **Stop** ends it at once: the

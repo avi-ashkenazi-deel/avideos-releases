@@ -6,8 +6,9 @@
 // build shots at the same time without touching each other's work. What ChopChop says to them is built here too.
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
-import { probeMedia, detectScenes, contactSheet, analyzeAudio } from './analyze.mjs';
+import { spawn, spawnSync } from 'node:child_process';
+import { probeMedia, detectScenes, contactSheet, analyzeAudio, AS_SEEN } from './analyze.mjs';
+import { encoderArgs } from './formats.mjs';
 import { videoInfo } from './proxy.mjs';
 
 export const REF_MAX_SECONDS = 5 * 60; // every shot is one run of an agent: a longer film is hours of it
@@ -161,7 +162,7 @@ export function frameColours(file, times) {
   }
   return parts.length ? mainColours(Buffer.concat(parts)) : [];
 }
-const grab = (file, t, out) => spawnSync('ffmpeg', ['-y', '-v', 'error', '-ss', String(Math.max(0, t)), '-i', file, '-frames:v', '1', '-vf', "scale='min(960,iw)':-2", '-q:v', '3', out]).status === 0 && fs.existsSync(out);
+const grab = (file, t, out) => spawnSync('ffmpeg', ['-y', '-v', 'error', '-ss', String(Math.max(0, t)), '-i', file, '-frames:v', '1', '-vf', `${AS_SEEN},scale='min(960,iw)':-2`, '-q:v', '3', out]).status === 0 && fs.existsSync(out);
 // A few of a list, evenly picked: the first, the last and what lies between.
 const spread = (list, n) => (list.length <= n ? list : Array.from({ length: n }, (_, i) => list[Math.round((i * (list.length - 1)) / (n - 1))]));
 
@@ -212,6 +213,45 @@ const colourLine = (s) => (s.colours?.length ? s.colours.map((c) => `${c.hex} ${
 const frameLine = (s) => s.frames.map((f) => `\`${f.file}\` (${clock(f.t)})`).join(', ');
 const goesOn = (ref, n) => n > 1 && !ref.shots[n - 1].cut; // shot n starts without a cut
 const list = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a.at(-1)}`);
+
+/**
+ * The reference as Review plays it, next to the renders: its frames, put through the encoder a render goes through.
+ *
+ * A video file says how its numbers are to be read: with which matrix, in which range, on which curve. A player
+ * follows that, and not every player the same way. A Mac shows a file labelled BT.709 (most videos are) lighter
+ * than the same numbers in a file that does not say, which is what a render is. So a remake with exactly the colours
+ * of its reference looked darker than the reference beside it: #152233 against #14263e on the same screen. Written
+ * the way a render is written, from the same kind of frames by the same encoder, the two files say the same and are
+ * read alike, whatever the computer and whatever ffmpeg is installed. The reference then shows the numbers the agents
+ * were given, which are the ones the remake is built from.
+ *
+ * The frames are JPEGs, as a render's are, at a steady rate (a phone's video is not), and the sound is the file's
+ * own: as it is where an MP4 can hold it (acodec 'aac'), else as AAC. fps: the rate of the reference. Resolves to
+ * true when `out` is written; .stop() gives it up.
+ */
+export function referenceCopy(file, out, { fps = 30, acodec = null, onLog } = {}) {
+  const rate = String(fps > 0 && fps <= 60 ? fps : 30);
+  const enc = encoderArgs('mp4-h264', { quality: 'looks', preset: 'veryfast', crf: 16 });
+  let stop = () => {};
+  const done = new Promise((resolve) => {
+    let from; let to; let ended = false; let errText = '';
+    const end = (ok, quiet = false) => { if (ended) return; ended = true; if (!ok) { for (const p of [from, to]) { try { p?.kill('SIGKILL'); } catch {} } fs.rmSync(out, { force: true }); if (!quiet) onLog?.(`the copy of the reference for Review was not made${errText.trim() ? `: ${errText.trim().split('\n').at(-1)}` : ''}`); } resolve(ok); };
+    stop = () => end(false, true);
+    try {
+      from = spawn('ffmpeg', ['-v', 'error', '-i', file, '-map', '0:v:0', '-an', '-vf', `fps=${rate}:start_time=0,crop=trunc(iw/2)*2:trunc(ih/2)*2:0:0,${AS_SEEN},format=yuvj420p`, '-f', 'image2pipe', '-c:v', 'mjpeg', '-q:v', '2', 'pipe:1'], { stdio: ['ignore', 'pipe', 'pipe'] });
+      to = spawn('ffmpeg', ['-y', '-v', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', rate, '-i', 'pipe:0', '-i', file, '-map', '0:v:0', '-map', '1:a:0?', ...enc.args, ...(acodec === 'aac' ? ['-c:a', 'copy'] : enc.audioArgs), out], { stdio: ['pipe', 'ignore', 'pipe'] });
+    } catch (e) { errText = e.message; return end(false); }
+    // One of the two stopping early breaks the pipe between them: that must end this copy, not the server.
+    from.stdout.on('error', () => {}); to.stdin.on('error', () => {});
+    for (const p of [from, to]) { p.stderr.on('data', (d) => { errText = (errText + d).slice(-2000); }); p.on('error', (e) => { errText = e.message; end(false); }); }
+    from.stdout.pipe(to.stdin);
+    // Both have to end well: the one that reads the reference can fail halfway, and the other would still write a file.
+    const codes = {}; const closed = (who) => (code) => { codes[who] = code; if (code !== 0) return end(false); if (codes.from === 0 && codes.to === 0) end(fs.existsSync(out) && fs.statSync(out).size > 0); };
+    from.on('close', closed('from')); to.on('close', closed('to'));
+  });
+  done.stop = stop;
+  return done;
+}
 
 /** REFERENCE.md: the study, for the agents and for the person. */
 export function referenceText(ref) {
@@ -353,7 +393,7 @@ export function shotPrompt(ref, n, { notes = '', kind = 'claude', again = false,
     !next ? '- It ends the film.' : next.cut ? '- It ends with a cut.'
       : `- It ends without a cut: at ${len} s shot ${n + 1} takes over${lastFrame ? ` with the picture in \`${lastFrame.file}\`` : ''}, built by another agent from that same frame. Arrive at exactly that picture: every piece at the place and size it has there, so that nothing jumps when the next shot takes over.`,
     `- Frames of it, with their time in the shot (${see(kind, false)}): ${s.frames.map((f) => `\`${f.file}\` (${local(f.t)} s)`).join(', ')}`,
-    `- Every frame of the shot, numbered the way the shot counts them (file 012 is frame 12, at 12/${c.fps} s): \`ffmpeg -v error -y -ss ${s.start} -t ${len} -i ${ref.file} -vf fps=${c.fps} -q:v 2 -start_number 0 ${REF_DIR}/${shotId(n)}-f%03d.jpg\`. Use it wherever the frames above leave you guessing how something moved, and time what you build by these numbers.`,
+    `- Every frame of the shot, numbered the way the shot counts them (file 012 is frame 12, at 12/${c.fps} s): \`ffmpeg -v error -y -ss ${s.start} -t ${len} -i ${ref.file} -vf fps=${c.fps},${AS_SEEN} -q:v 2 -start_number 0 ${REF_DIR}/${shotId(n)}-f%03d.jpg\` (\`${AS_SEEN}\` keeps the colours right). Use it wherever the frames above leave you guessing how something moved, and time what you build by these numbers.`,
     `- One moment at full size, or a part of it: \`ffmpeg -v error -y -ss <second in the film> -i ${ref.file} -frames:v 1 ${REF_DIR}/${shotId(n)}-look.png\` (second in the film = ${s.start} + time in the shot; \`-vf crop=w:h:x:y\` cuts out a part).`,
     `- Colours in it, the most first (close, not exact): ${colourLine(s)}`,
     `- The look: the file loads \`${LOOK_FILE}\`, which holds the film's colours, fonts and shared classes. Read it first and use what it has; what only this shot needs goes in the shot's own \`<style>\`. Do not change look.css.`,
