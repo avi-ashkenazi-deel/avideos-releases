@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import struct
 import subprocess
 import sys
@@ -12,6 +13,7 @@ import threading
 import time
 import unittest
 import urllib.error
+import urllib.parse
 import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -105,6 +107,7 @@ class AgainstMock(unittest.TestCase):
         self.rcv.action("record", on="on")
         self.assertTrue(wait_for(lambda: self.rcv.summary()["recording"]))
         self.assertEqual(self.sent("/device/input"), [[3]])
+        self.assertTrue(wait_for(lambda: self.rcv.state.get("/show/pgmcurrent") == ["media", 1]))
         self.assertEqual(self.sent("/device/media"), [[1]])
         self.assertEqual(self.sent("/device/toggleOverlay"), [[1]])
         self.assertEqual(self.rcv.summary()["overlay_on"], 1)
@@ -167,7 +170,7 @@ class Panel(unittest.TestCase):
         threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
         self.base = "http://127.0.0.1:%d" % self.port
         page = urllib.request.urlopen(self.base + "/").read().decode()
-        self.token = page.split('const TOKEN="')[1].split('"')[0]
+        self.token = re.search(r'const TOKEN = "([^"]+)"', page).group(1)
 
     def tearDown(self):
         self.httpd.shutdown()
@@ -208,6 +211,29 @@ class Panel(unittest.TestCase):
         self.assertEqual(self.call("/api/send", {"address": "no-slash"})[0], 400)
         self.assertEqual([a for a, _ in self.dev.received if a == "/device/scene"], [])
 
+    def test_unchanged_state_is_not_resent(self):
+        state = self.call("/api/state")[1]
+        self.assertFalse(state["studio"])
+        self.assertEqual(state["inputs"][3]["signal"], "DISCONNECTED")
+        self.assertEqual(self.call("/api/state?ver=" + urllib.parse.quote(state["ver"]))[1], {"unchanged": True})
+        self.call("/api/action", {"action": "input", "slot": 2})
+        self.assertTrue(wait_for(lambda: self.call("/api/state?ver=" + urllib.parse.quote(state["ver"]))[1]
+                                 .get("program") == ["videoIn", 2]))
+
+    def test_mute_shows_up_at_once(self):
+        self.assertTrue(wait_for(lambda: self.call("/api/state")[1]["audio"]))
+        self.call("/api/action", {"action": "mute", "channel": 1, "on": 1})
+        self.call("/api/action", {"action": "fader", "channel": 1, "level": 0.4})
+        host = [c for c in self.call("/api/state")[1]["audio"] if c["n"] == 1][0]
+        self.assertEqual((host["muted"], round(host["level"], 2)), (True, 0.4))
+
+    def test_delete_macro(self):
+        self.call("/api/macros", {"name": "One", "address": "/device/scene", "args": ["1"]})
+        self.call("/api/macros", {"name": "Two", "address": "/device/scene", "args": ["2"]})
+        self.assertEqual(self.call("/api/macros/delete", {"name": "One"})[0], 200)
+        self.assertEqual(list(self.call("/api/macros")[1]), ["Two"])
+        self.assertEqual(self.call("/api/macros/delete", {"name": "One"})[0], 400)
+
     def test_save_and_run_macro(self):
         self.assertEqual(self.call("/api/macros", {"name": "Go guest", "address": "/device/scene", "args": ["3"]})[0], 200)
         self.assertEqual(self.call("/api/macros")[1], {"Go guest": [["/device/scene", 3]]})
@@ -226,7 +252,8 @@ class CommandLine(unittest.TestCase):
 
     def run_cli(self, *words):
         env = dict(os.environ, HOME=self.home.name, RCV_DISCOVERY_PORT=str(self.dev.discovery_port),
-                   RCV_MACROS=os.path.join(self.home.name, "macros.json"))
+                   RCV_MACROS=os.path.join(self.home.name, "macros.json"),
+                   RCV_BACKUPS=os.path.join(self.home.name, "backups"))
         return subprocess.run([sys.executable, os.path.join(HERE, "rcv.py"), "--host", "127.0.0.1",
                                "--port", str(self.dev.port)] + list(words),
                               capture_output=True, text=True, env=env, timeout=30)
@@ -243,6 +270,32 @@ class CommandLine(unittest.TestCase):
         self.assertIn(("/show/transition", ["wipe"]), self.dev.received)
         dump = json.loads(self.run_cli("dump", "pgmcurrent").stdout)
         self.assertEqual(dump, {"/show/pgmcurrent": ["scene", 3]})
+
+    def test_backup_then_compare(self):
+        r = self.run_cli("compare")
+        self.assertIn("No backups yet", r.stderr)
+        r = self.run_cli("backup", "--note", "before the show")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("plus the show file", r.stdout)
+        r = self.run_cli("compare")
+        self.assertIn("No differences", r.stdout)
+        self.run_cli("send", "/show/transition", "wipe")
+        self.run_cli("mute", "Host Mic", "on")
+        with self.dev.lock:      # pretend someone renamed a mic on the console
+            self.dev.show_xml = self.dev.show_xml.replace("Guest Mic", "Avi")
+        r = self.run_cli("compare")
+        self.assertIn("Settings: 2 differences", r.stdout)
+        self.assertRegex(r.stdout, r"~ /audioSource/1/scene_mute\s+0  ->  1")
+        self.assertRegex(r.stdout, r"~ /show/transition\s+fade  ->  wipe")
+        self.assertIn("Show file: 1 difference", r.stdout)
+        self.assertRegex(r.stdout, r"audiosources/value1/name\s+Guest Mic  ->  Avi")
+        self.assertNotIn("activeTimes", r.stdout)
+        # two saved backups against each other
+        self.assertEqual(self.run_cli("backup", os.path.join(self.home.name, "second.json")).returncode, 0)
+        r = self.run_cli("compare", "latest", os.path.join(self.home.name, "second.json"), "--json")
+        result = json.loads(r.stdout.split("\n", 2)[2])
+        self.assertEqual([row[1] for row in result["settings"]], ["/audioSource/1/scene_mute", "/show/transition"])
+        self.assertIn("before the show", self.run_cli("backups").stdout)
 
     def test_errors_are_plain(self):
         r = self.run_cli("scene", "nowhere")

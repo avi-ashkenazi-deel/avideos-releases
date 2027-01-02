@@ -40,14 +40,18 @@ class MockDevice:
         self.state = {
             "/show/name": ["Mock Show"], "/show/pgmcurrent": ["scene", 1], "/show/record": [0], "/show/live": [0],
             "/show/recordEnabled": [1], "/show/liveEnabled": [1], "/auto_switching/enabled": [0],
-            "/show/transition": ["fade"], "/show/PgmOverlay": [0],
+            "/show/transition": ["fade"], "/show/PgmOverlay": [0], "/show/switchingMode": ["instant"],
+            "/show/activeTimes": ["00:00:00", "00:00:00"],
         }
+        self._started = {}
+        self.show_xml = SHOW_XML
         for i, name in enumerate(["Wide", "Host", "Guest", "Split", "Slides"], 1):
             self.state["/show/scene/%d/name" % i] = [name]
             self.state["/show/MediaFiles/%d/name" % i] = ["intro.mp4" if i == 1 else ""]
             self.state["/show/OverlayFiles/%d/name" % i] = ["lower-third.png" if i == 1 else ""]
         for i, name in enumerate(["Cam 1", "Cam 2", "Laptop", "iPad"], 1):
             self.state["/videoIn/%d/name" % i] = [name]
+            self.state["/videoIn/%d/standard" % i] = ["DISCONNECTED" if i == 4 else "1080p60"]
         for n in (1, 2, 6, 7, 21):
             self.state["/audioSource/%d/scene_mute" % n] = [0]
         self._stop = threading.Event()
@@ -65,6 +69,7 @@ class MockDevice:
         self._udp.bind((self.host, self.discovery_port))
         self.discovery_port = self._udp.getsockname()[1]
         threading.Thread(target=self._discovery, daemon=True).start()
+        threading.Thread(target=self._clock, daemon=True).start()
         return self
 
     def stop(self):
@@ -74,6 +79,17 @@ class MockDevice:
                 s.close()
             except OSError:
                 pass
+
+    def _clock(self):
+        def fmt(t0):
+            if not t0:
+                return "00:00:00"
+            d = int(time.time() - t0)
+            return "%02d:%02d:%02d" % (d // 3600, d // 60 % 60, d % 60)
+        while not self._stop.wait(1.0):
+            times = [fmt(self._started.get("/show/live")), fmt(self._started.get("/show/record"))]
+            if times != self.state["/show/activeTimes"]:
+                self._set("/show/activeTimes", times)
 
     def _discovery(self):
         while not self._stop.is_set():
@@ -147,17 +163,23 @@ class MockDevice:
     def _on_message(self, conn, address, args):
         self.received.append((address, args))
         if address == "/show":
-            self._push("/show", [SHOW_XML.encode()], only=conn)
-        elif address == "/device/scene":
-            self._set("/show/pgmcurrent", ["scene", args[0]])
-        elif address == "/device/input":
-            self._set("/show/pgmcurrent", ["input", args[0]])
-        elif address == "/device/media":
-            self._set("/show/pgmcurrent", ["media", args[0]])
+            self._push("/show", [self.show_xml.encode()], only=conn)
+        elif address in ("/device/scene", "/device/input", "/device/media"):
+            kind = {"/device/scene": "scene", "/device/input": "videoIn", "/device/media": "media"}[address]
+            studio = str(self.state["/show/switchingMode"][0]).startswith("studio")
+            self._set("/show/pvwcurrent" if studio else "/show/pgmcurrent", [kind, args[0]])
+        elif address in ("/actionCut", "/actionAuto"):
+            pgm, pvw = self.state["/show/pgmcurrent"], self.state.get("/show/pvwcurrent")
+            if pvw:
+                self._set("/show/pgmcurrent", pvw)
+                self._set("/show/pvwcurrent", pgm)
         elif address == "/device/toggleOverlay":
             current = self.state["/show/PgmOverlay"][0]
             self._set("/show/PgmOverlay", [0 if current == args[0] else args[0]])
-        elif address in ("/show/record", "/show/live", "/auto_switching/enabled", "/show/transition"):
+        elif address in ("/show/record", "/show/live"):
+            self._started[address] = time.time() if args[0] else None
+            self._set(address, args)
+        elif address in ("/auto_switching/enabled", "/show/transition", "/show/switchingMode", "/show/transition_time"):
             self._set(address, args)
         elif address.startswith("/submix/"):
             # faders reach other clients but are not echoed to the sender, like the real thing

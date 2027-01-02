@@ -10,6 +10,8 @@ standard library - nothing to install.
     python3 rcv.py scene B             switch to scene B
     python3 rcv.py serve               open a control panel in the browser
     python3 rcv.py watch               print every change the console reports
+    python3 rcv.py backup              save the console's whole setup to a file
+    python3 rcv.py compare             what changed since the last backup
 
 Unofficial. Not affiliated with RØDE. Protocol notes: see README.md.
 """
@@ -27,6 +29,7 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.parse
 import xml.etree.ElementTree as ET
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -37,6 +40,12 @@ CONFIG_PATH = os.path.expanduser("~/.rcv-control.json")
 HERE = os.path.dirname(os.path.abspath(__file__))
 MACROS_PATH = os.environ.get("RCV_MACROS", os.path.join(HERE, "macros.json"))
 MAX_FRAME = 32 * 1024 * 1024
+BACKUP_DIR = os.environ.get("RCV_BACKUPS", os.path.join(HERE, "backups"))
+# Values that change by themselves; left out of comparisons unless --all is given.
+VOLATILE = ("/meters/", "/show/activeTimes", "/device/fan/", "/device/buttons/", "/device/leds/", "/diskStatus",
+            "/device/time", "/menuSelected", "/show/sceneTransitionStatus", "/show/LastRecording", "/device/wifi/status",
+            "/device/wired/status", "/device/usbtether/status", "/device/bt/status")
+VOLATILE_ENDINGS = ("/signal_quality", "/battery_level", "/charging", "/standard", "/signal")
 
 MODELS = {0: "RØDECaster Video", 1: "RØDECaster Video S", 2: "RØDECaster Video Core"}
 # How many scene / input / media / overlay slots each model has.
@@ -516,7 +525,16 @@ class RCV:
                      "name": names.get(first + i, "")} for i in range(count)]
         with self._lock:
             pgm, pvw = self.state.get("/show/pgmcurrent"), self.state.get("/show/pvwcurrent")
+            times = self.state.get("/show/activeTimes") or []
+        inputs = slots(r"/videoIn/(\d+)/name", inputs_n, False)
+        for slot in inputs:
+            slot["signal"] = self.get("/videoIn/%d/standard" % slot["n"], "")
+        mode = str(self.get("/show/switchingMode", ""))
         return {
+            "ver": "%d:%s:%s" % (self.seq, self.connected, self.error),
+            "switching_mode": mode, "studio": mode.lower().startswith("studio"),
+            "stream_time": str(times[0]) if len(times) > 0 else "",
+            "record_time": str(times[1]) if len(times) > 1 else "",
             "connected": self.connected, "host": self.host, "error": self.error,
             "device": self.info, "model_name": self.info.get("model_name", "RØDECaster Video"),
             "show_name": self.get("/show/name", ""),
@@ -528,7 +546,7 @@ class RCV:
             "auto_switching": bool(self.get("/auto_switching/enabled", 0)),
             "transition": self.get("/show/transition", ""),
             "scenes": slots(r"/show/scene/(\d+)/name", scenes_n, True),
-            "inputs": slots(r"/videoIn/(\d+)/name", inputs_n, False),
+            "inputs": inputs,
             "media": slots(r"/show/MediaFiles/(\d+)/name", scenes_n, True),
             "overlays": slots(r"/show/OverlayFiles/(\d+)/name", scenes_n, True),
             "overlay_on": self.get("/show/PgmOverlay"),
@@ -594,21 +612,21 @@ class RCV:
             if p.get("mix"):
                 self.send("/submix/%s/%d/mute" % (p["mix"], n), value)
             else:
-                self.send("/audioSource/%d/scene_mute" % n, value)
                 with self._lock:     # the console does not echo this back to the sender
                     self.state["/audioSource/%d/scene_mute" % n] = [value]
+                self.send("/audioSource/%d/scene_mute" % n, value)
         elif kind == "fader":
             n, level = self.channel(p["channel"]), max(0.0, min(1.0, float(p["level"])))
             mix = p.get("mix") or "stream"
-            self.send("/submix/%s/%d/level" % (mix, n), level)
             with self._lock:
                 self.state["/submix/%s/%d/level" % (mix, n)] = [level]
+            self.send("/submix/%s/%d/level" % (mix, n), level)
         elif kind == "transition":
             self.send("/show/transition", p["type"])
             if p.get("data"):
                 self.send("/show/transition_data", p["data"])
             if p.get("time") is not None:
-                self.send("/show/transition_time", float(p["time"]))
+                self.send("/show/transition_time", "%g" % float(p["time"]))
         elif kind == "send":
             self.send(p["address"], *p.get("args", []))
         elif kind == "macro":
@@ -647,101 +665,34 @@ def save_macro(name, steps):
         json.dump(macros, f, indent=2)
 
 
+def delete_macro(name):
+    macros = load_macros()
+    if name not in macros:
+        raise ValueError("no macro called %r" % name)
+    del macros[name]
+    with open(MACROS_PATH, "w") as f:
+        json.dump(macros, f, indent=2)
+
+
 # --------------------------------------------------------------------------
 # Control panel (local web page)
 # --------------------------------------------------------------------------
 
-PAGE = r"""<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>RCV Control</title>
-<style>
-:root{--bg:#14161a;--panel:#1d2026;--line:#2c313a;--text:#e8eaee;--dim:#8d95a3;--accent:#ffc400;--red:#ff3b5c;--green:#2fd480}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 -apple-system,system-ui,sans-serif}
-header{display:flex;gap:12px;align-items:center;padding:14px 20px;border-bottom:1px solid var(--line)}
-header h1{font-size:16px;margin:0;font-weight:600}.dot{width:9px;height:9px;border-radius:50%;background:var(--red)}
-.dot.ok{background:var(--green)}.dim{color:var(--dim)}main{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px;padding:16px 20px}
-@media(max-width:900px){main{grid-template-columns:1fr}}
-section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:16px}
-h2{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin:0 0 10px;font-weight:600}
-.row{display:flex;flex-wrap:wrap;gap:8px}
-button{background:#272b33;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:inherit;cursor:pointer;min-width:74px;text-align:left}
-button:hover{border-color:#4a5160}button:active{transform:translateY(1px)}
-button b{display:block;font-size:15px}button small{color:var(--dim);display:block;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-button.on{background:var(--accent);color:#111;border-color:var(--accent)}button.on small{color:#333}
-button.rec.on{background:var(--red);border-color:var(--red);color:#fff}button.plain{min-width:0;text-align:center}
-.ch{display:grid;grid-template-columns:150px 64px 1fr 44px;gap:10px;align-items:center;padding:5px 0}
-.ch span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ch button{min-width:0;padding:5px 8px;text-align:center}
-input[type=range]{width:100%;accent-color:var(--accent)}
-input[type=text]{background:#111318;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px 10px;font:13px ui-monospace,Menlo,monospace;width:100%}
-#log{font:12px/1.5 ui-monospace,Menlo,monospace;height:340px;overflow:auto;background:#111318;border-radius:8px;padding:8px;border:1px solid var(--line)}
-#log div{white-space:nowrap;cursor:pointer}#log div:hover{background:#1f232b}#log .tx{color:var(--accent)}
-.flex{display:flex;gap:8px;align-items:center}.flex input{flex:1}#msg{color:var(--red);min-height:18px;margin-top:6px}
-label.dim{display:flex;gap:6px;align-items:center}
-</style></head><body>
-<header><span id="dot" class="dot"></span><h1 id="title">RCV Control</h1><span id="sub" class="dim"></span></header>
-<main><div>
-<section><h2>Scenes</h2><div class="row" id="scenes"></div></section>
-<section><h2>Inputs</h2><div class="row" id="inputs"></div></section>
-<section><h2>Media</h2><div class="row" id="media"></div></section>
-<section><h2>Overlays</h2><div class="row" id="overlays"></div></section>
-<section><h2>Switching and output</h2><div class="row">
-<button class="plain" onclick="act('cut')">Cut</button><button class="plain" onclick="act('auto')">Auto</button>
-<button class="plain" id="autosw" onclick="toggle('autoswitch','auto_switching')">Auto switching</button>
-<button class="plain rec" id="rec" onclick="toggle('record','recording')">Record</button>
-<button class="plain rec" id="live" onclick="toggle('stream','streaming',true)">Stream</button></div></section>
-<section><h2>Audio mixer</h2><div id="audio" class="dim">Waiting for the console…</div>
-<label class="dim" style="margin-top:8px"><input type="checkbox" id="allch" onchange="last='';refresh()"> Show unused channels</label></section>
-</div><div>
-<section><h2>Macros</h2><div class="row" id="macros"><span class="dim">None yet. Send a message below, then “Save as macro”.</span></div></section>
-<section><h2>Send any message</h2>
-<div class="flex"><input type="text" id="raw" placeholder="/device/scene 2" onkeydown="if(event.key=='Enter')sendRaw()">
-<button class="plain" onclick="sendRaw()">Send</button><button class="plain" onclick="saveMacro()">Save as macro</button></div>
-<div id="msg"></div></section>
-<section><h2>Live messages <span class="dim" style="text-transform:none;letter-spacing:0">— change something on the console to see its address; click a line to reuse it</span></h2>
-<div id="log"></div></section>
-</div></main>
-<script>
-const TOKEN="__TOKEN__";let S={},last="",since=0;
-async function api(path,body){const r=await fetch(path,{method:body?"POST":"GET",headers:{"X-RCV-Token":TOKEN,"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});
- const j=await r.json();if(!r.ok)throw new Error(j.error||r.statusText);return j}
-function err(e){document.getElementById("msg").textContent=e?String(e.message||e):""}
-async function act(name,params){try{err();await api("/api/action",Object.assign({action:name},params||{}));setTimeout(refresh,150)}catch(e){err(e)}}
-function toggle(name,key,confirmOn){if(confirmOn&&!S[key]&&!confirm("Start streaming now?"))return;act(name,{on:S[key]?0:1})}
-function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
-function slots(id,list,action,active){document.getElementById(id).innerHTML=list.map(s=>
- `<button class="${active&&active(s)?"on":""}" onclick="act('${action}',{slot:${s.n}})"><b>${esc(s.label)}</b><small>${esc(s.name||"—")}</small></button>`).join("")}
-function isPgm(kind,s){const p=S.program;if(!p)return false;const t=String(p[0]).toLowerCase();
- return p.length>1?(t.indexOf(kind)==0&&p[1]==s.n):false}
-function render(){document.getElementById("dot").className="dot"+(S.connected?" ok":"");
- document.getElementById("title").textContent=S.model_name+(S.show_name?" · "+S.show_name:"");
- document.getElementById("sub").textContent=S.connected?S.host+(S.program?"  ·  live: "+S.program.join(" "):""):"not connected"+(S.error?" — "+S.error:"");
- slots("scenes",S.scenes,"scene",s=>isPgm("scene",s));slots("inputs",S.inputs,"input",s=>isPgm("input",s)||isPgm("video",s));
- slots("media",S.media,"media",s=>isPgm("media",s));slots("overlays",S.overlays,"overlay",s=>S.overlay_on==s.n);
- document.getElementById("rec").className="plain rec"+(S.recording?" on":"");document.getElementById("live").className="plain rec"+(S.streaming?" on":"");
- document.getElementById("autosw").className="plain"+(S.auto_switching?" on":"");
- const all=document.getElementById("allch").checked,chs=S.audio.filter(c=>all||c.enabled);
- document.getElementById("audio").innerHTML=chs.length?chs.map(c=>`<div class="ch"><span title="channel ${c.n}">${esc(c.name)}</span>
- <button class="${c.muted?"on":""}" onclick="act('mute',{channel:${c.n},on:${c.muted?0:1}})">${c.muted?"Muted":"Mute"}</button>
- <input type="range" min="0" max="1" step="0.01" value="${c.level==null?0.75:c.level}" oninput="fade(${c.n},this.value)"><span class="dim">${c.level==null?"?":Math.round(c.level*100)}</span></div>`).join(""):"No channels reported yet."}
-let ft=null;function fade(n,v){clearTimeout(ft);ft=setTimeout(()=>api("/api/action",{action:"fader",channel:n,level:parseFloat(v)}).catch(err),40)}
-async function refresh(){try{const s=await api("/api/state");const key=JSON.stringify([s.connected,s.error,s.program,s.scenes,s.inputs,s.media,s.overlays,s.overlay_on,s.recording,s.streaming,s.auto_switching,s.audio.map(c=>[c.n,c.name,c.muted,c.enabled]),s.show_name]);
- S=s;if(key!==last&&!document.querySelector("input[type=range]:active")){last=key;render()}}catch(e){document.getElementById("dot").className="dot";document.getElementById("sub").textContent="control panel stopped — run rcv.py serve again"}}
-async function poll(){try{const r=await api("/api/log?since="+since);const el=document.getElementById("log"),stick=el.scrollTop+el.clientHeight>=el.scrollHeight-20;
- for(const m of r.entries){since=m.seq;const d=document.createElement("div");d.className=m.dir;d.textContent=(m.dir=="tx"?"→ ":"← ")+m.cmd.replace(/^send /,"");d.onclick=()=>{document.getElementById("raw").value=m.cmd.replace(/^send /,"")};el.appendChild(d)}
- while(el.children.length>600)el.removeChild(el.firstChild);if(stick&&r.entries.length)el.scrollTop=el.scrollHeight}catch(e){}}
-function words(t){const out=[];t.replace(/"([^"]*)"|(\S+)/g,(m,q,w)=>{out.push(q!==undefined?q:w)});return out}
-async function sendRaw(){const w=words(document.getElementById("raw").value.trim());if(!w.length)return;try{err();await api("/api/send",{address:w[0],args:w.slice(1)})}catch(e){err(e)}}
-async function saveMacro(){const w=words(document.getElementById("raw").value.trim());if(!w.length)return err("Type a message first.");const name=prompt("Name for this macro:");if(!name)return;
- try{err();await api("/api/macros",{name:name,address:w[0],args:w.slice(1)});macros()}catch(e){err(e)}}
-async function macros(){try{const m=await api("/api/macros");const names=Object.keys(m);if(names.length)document.getElementById("macros").innerHTML=names.map(n=>`<button class="plain" data-n="${esc(n)}">${esc(n)}</button>`).join("");
- document.querySelectorAll("#macros button").forEach(b=>b.onclick=()=>act("macro",{name:b.dataset.n}))}catch(e){}}
-refresh();macros();setInterval(refresh,700);setInterval(poll,500);
-</script></body></html>"""
+PANEL_PATH = os.path.join(HERE, "panel.html")
+
+
+def load_page(token):
+    try:
+        with open(PANEL_PATH, encoding="utf-8") as f:
+            return f.read().replace("__TOKEN__", token).encode("utf-8")
+    except FileNotFoundError:
+        sys.exit("panel.html is missing. It must sit in the same folder as rcv.py (%s)." % HERE)
 
 
 def make_panel(rcv, bind="127.0.0.1", port=8765):
     """Build the control panel's web server (not yet serving)."""
     token = secrets.token_urlsafe(18)
-    page = PAGE.replace("__TOKEN__", token).encode("utf-8")
+    page = load_page(token)
     allowed_hosts = set()
 
     class Handler(BaseHTTPRequestHandler):
@@ -779,7 +730,11 @@ def make_panel(rcv, bind="127.0.0.1", port=8765):
             if not self._guard():
                 return
             if path == "/api/state":
-                self._json(200, rcv.summary())
+                summary = rcv.summary()
+                m = re.search(r"ver=([^&]*)", query)
+                if m and m.group(1) and urllib.parse.unquote(m.group(1)) == summary["ver"]:
+                    return self._json(200, {"unchanged": True})
+                self._json(200, summary)
             elif path == "/api/log":
                 m = re.search(r"since=(\d+)", query)
                 since = int(m.group(1)) if m else 0
@@ -806,6 +761,8 @@ def make_panel(rcv, bind="127.0.0.1", port=8765):
                     if not address.startswith("/"):
                         raise ValueError("an address starts with /  e.g. /device/scene 2")
                     rcv.send(address, *[parse_arg(str(a)) for a in body.get("args", [])])
+                elif self.path == "/api/macros/delete":
+                    delete_macro(str(body["name"]))
                 elif self.path == "/api/macros":
                     name = str(body["name"]).strip()
                     if not name or not str(body["address"]).startswith("/"):
@@ -1003,6 +960,168 @@ def cmd_serve(args):
     return 0
 
 
+# --------------------------------------------------------------------------
+# Backup and compare
+# --------------------------------------------------------------------------
+
+def take_snapshot(rcv):
+    """Everything the console reports about itself, as one JSON-friendly dict."""
+    deadline = time.time() + 4
+    while rcv.show_xml is None and rcv.connected and time.time() < deadline:
+        time.sleep(0.05)
+    with rcv._lock:
+        state = {a: [jsonable(x) for x in v] for a, v in sorted(rcv.state.items())}
+        xml = rcv.show_xml
+    return {"format": "rcv-backup/1", "taken_at": time.strftime("%Y-%m-%dT%H:%M:%S"), "host": rcv.host,
+            "device": rcv.info, "state": state, "show_xml": xml}
+
+
+def flatten_show(xml):
+    """The show file as {path: value}, so two versions can be compared setting by setting."""
+    out = {}
+    if not xml:
+        return out
+    try:
+        root = ET.fromstring(xml)
+    except ET.ParseError:
+        return {"(show file)": "could not be read as XML"}
+
+    def walk(el, path):
+        for k, v in el.attrib.items():
+            out["%s@%s" % (path, k)] = v
+        text = (el.text or "").strip()
+        if text:
+            out[path] = text
+        counts = collections.Counter(child.tag for child in el)
+        seen = collections.Counter()
+        for child in el:
+            seen[child.tag] += 1
+            name = child.tag if counts[child.tag] == 1 else "%s[%d]" % (child.tag, seen[child.tag])
+            walk(child, "%s/%s" % (path, name) if path else name)
+    walk(root, "")
+    return out
+
+
+def is_volatile(address):
+    return address.startswith(VOLATILE) or address.endswith(VOLATILE_ENDINGS)
+
+
+def diff_snapshots(a, b, include_volatile=False):
+    """Differences from snapshot a to snapshot b: {"settings": [...], "show": [...]}, each (mark, key, old, new)."""
+    def diff(x, y, skip=None):
+        rows = []
+        for key in sorted(set(x) | set(y)):
+            if skip and skip(key):
+                continue
+            if key not in y:
+                rows.append(("-", key, x[key], None))
+            elif key not in x:
+                rows.append(("+", key, None, y[key]))
+            elif x[key] != y[key]:
+                rows.append(("~", key, x[key], y[key]))
+        return rows
+    return {"settings": diff(a.get("state", {}), b.get("state", {}), None if include_volatile else is_volatile),
+            "show": diff(flatten_show(a.get("show_xml")), flatten_show(b.get("show_xml")))}
+
+
+def list_backups():
+    try:
+        names = sorted(n for n in os.listdir(BACKUP_DIR) if n.endswith(".json"))
+    except FileNotFoundError:
+        names = []
+    return [os.path.join(BACKUP_DIR, n) for n in names]
+
+
+def find_backup(name):
+    """A backup by path, by file name inside the backups folder, or the word 'latest'."""
+    if name == "latest":
+        backups = list_backups()
+        if not backups:
+            sys.exit("No backups yet. Make one with:  rcv.py backup")
+        return backups[-1]
+    for candidate in (name, os.path.join(BACKUP_DIR, name), os.path.join(BACKUP_DIR, name + ".json")):
+        if os.path.isfile(candidate):
+            return candidate
+    sys.exit("No backup called %r. See them with:  rcv.py backups" % name)
+
+
+def read_backup(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError) as e:
+        sys.exit("Could not read %s: %s" % (path, e))
+    if not isinstance(data, dict) or "state" not in data:
+        sys.exit("%s is not an rcv.py backup." % path)
+    return data
+
+
+def cmd_backup(args):
+    rcv = connect(args)
+    snap = take_snapshot(rcv)
+    rcv.close()
+    if args.note:
+        snap["note"] = args.note
+    path = args.file
+    if not path:
+        os.makedirs(BACKUP_DIR, exist_ok=True)
+        path = os.path.join(BACKUP_DIR, "rcv-%s.json" % time.strftime("%Y-%m-%d-%H%M%S"))
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(snap, f, indent=1, ensure_ascii=False)
+    print("Saved %s" % path)
+    print("%d settings%s" % (len(snap["state"]), ", plus the show file (%d bytes)" % len(snap["show_xml"])
+                             if snap["show_xml"] else ". The console did not send its show file."))
+    return 0
+
+
+def cmd_backups(args):
+    backups = list_backups()
+    if not backups:
+        print("No backups yet in %s. Make one with:  rcv.py backup" % BACKUP_DIR)
+    for path in backups:
+        data = read_backup(path)
+        print("%s   %s   %d settings%s" % (os.path.basename(path), data.get("taken_at", "?").replace("T", " "),
+                                           len(data["state"]), "   " + data["note"] if data.get("note") else ""))
+    return 0
+
+
+def cmd_compare(args):
+    first = find_backup(args.a or "latest")
+    a = read_backup(first)
+    if args.b:
+        second = find_backup(args.b)
+        b, second_label = read_backup(second), os.path.basename(second)
+    else:
+        rcv = connect(args)
+        b = take_snapshot(rcv)
+        rcv.close()
+        second_label = "the console right now"
+    print("From  %s  (%s)" % (os.path.basename(first), a.get("taken_at", "?").replace("T", " ")))
+    print("To    %s" % second_label)
+    result = diff_snapshots(a, b, include_volatile=args.all)
+    if args.json:
+        print(json.dumps(result, indent=1, ensure_ascii=False))
+        return 0
+
+    def show(v):
+        text = ", ".join(str(x) for x in v) if isinstance(v, list) else str(v)
+        return text if len(text) <= 60 else text[:57] + "..."
+    total = 0
+    for title, rows in (("Settings", result["settings"]), ("Show file", result["show"])):
+        if not rows:
+            continue
+        total += len(rows)
+        print("\n%s: %d difference%s" % (title, len(rows), "" if len(rows) == 1 else "s"))
+        width = min(56, max(len(r[1]) for r in rows))
+        for mark, key, old, new in rows:
+            detail = "%s  ->  %s" % (show(old), show(new)) if mark == "~" else \
+                     "added: %s" % show(new) if mark == "+" else "removed (was %s)" % show(old)
+            print("  %s %-*s  %s" % (mark, width, key, detail))
+    if not total:
+        print("\nNo differences%s." % ("" if args.all else " (self-changing values like timers and meters are ignored; --all includes them)"))
+    return 0
+
+
 def cmd_macros(args):
     macros = load_macros()
     if not macros:
@@ -1055,6 +1174,15 @@ def main(argv=None):
     s.set_defaults(fn=cmd_dump)
     s = sub.add_parser("macro", help="run a saved macro by name"); s.add_argument("name"); s.set_defaults(fn=cmd_action("macro", ["name"]))
     sub.add_parser("macros", help="list saved macros").set_defaults(fn=cmd_macros)
+    s = sub.add_parser("backup", help="save everything the console reports (settings + show file) to a file")
+    s.add_argument("file", nargs="?", help="where to save (default: backups/rcv-<date>-<time>.json)")
+    s.add_argument("--note", help="a reminder of what this backup is"); s.set_defaults(fn=cmd_backup)
+    sub.add_parser("backups", help="list saved backups").set_defaults(fn=cmd_backups)
+    s = sub.add_parser("compare", help="what changed: latest backup vs the console now, or between two backups")
+    s.add_argument("a", nargs="?", help="backup to start from (default: latest)")
+    s.add_argument("b", nargs="?", help="backup to compare with (default: the console right now)")
+    s.add_argument("--all", action="store_true", help="include values that change by themselves (timers, battery...)")
+    s.add_argument("--json", action="store_true"); s.set_defaults(fn=cmd_compare)
     s = sub.add_parser("serve", help="open the control panel in your browser")
     s.add_argument("--http-port", type=int, default=8765); s.add_argument("--bind", default="127.0.0.1", help=argparse.SUPPRESS)
     s.add_argument("--no-browser", action="store_true"); s.set_defaults(fn=cmd_serve)

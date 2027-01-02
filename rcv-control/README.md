@@ -3,7 +3,8 @@
 Control a **RØDECaster Video S** (also the Video and Video Core) from a Mac
 without installing any RØDE software.
 
-One Python file, standard library only. Nothing to install, nothing phones home.
+Plain Python, standard library only: `rcv.py` plus `panel.html` (the control
+panel's page) in the same folder. Nothing to install, nothing phones home.
 
 ![Control panel](docs-panel.png)
 
@@ -52,23 +53,70 @@ python3 rcv.py --host 127.0.0.1 serve
 | Send any message at all | `rcv.py send /show/transition wipe` |
 | Run a saved macro | `rcv.py macro "Intro"` |
 
-The control panel (`serve`) has the same things as buttons, plus a mixer, a
-"send any message" box and a live message log. It only listens on your own
-machine (`127.0.0.1`).
+| Save the console's whole setup | `rcv.py backup --note "before the show"` |
+| See what changed since then | `rcv.py compare` |
+
+## The control panel
+
+`rcv.py serve` opens it in your browser. It only listens on your own machine
+(`127.0.0.1`).
+
+- **Pads** for scenes, inputs, media and overlays, in matching columns. Red means
+  on air, green means preview (studio mode), the same tally colours as a video desk.
+- **Mixer** with a fader and mute per channel. The console never reports fader
+  positions, so a fader shows as unset until you move it.
+- **Record and stream** sit in the top bar with a running timer. Going live,
+  ending a stream and stopping a recording each take two clicks.
+- **Macros** are pads too. Delete one with the × that appears on hover.
+- **Console** (top right, or the `` ` `` key) holds the live message log and the
+  "send any message" box.
+
+### Keyboard shortcuts
+
+| Keys | Does |
+| --- | --- |
+| `1` to `7` | Scenes A to G |
+| `Q W E R T Y` | Inputs 1 to 6 |
+| `A S D F G H J` | Media A to G |
+| `Z X C V B N M` | Overlays A to G |
+| `Shift` + `1` to `9` | Macros, in order |
+| `Space` / `Enter` | Cut / Auto transition |
+| `↑ ↓` on a selected fader, `M` | Move it / mute it |
+| `` ` `` / `?` | Console / this list |
+
+Each pad shows its key. Recording and streaming have no shortcut on purpose.
+The Shortcuts button in the top bar turns them all off.
+
+## Backup and compare
+
+```bash
+python3 rcv.py backup --note "before the show"   # saves backups/rcv-<date>-<time>.json
+python3 rcv.py backups                            # list them
+python3 rcv.py compare                            # latest backup vs the console right now
+python3 rcv.py compare latest other.json          # or two backups against each other
+```
+
+A backup holds every setting the console reports plus its show file (scenes,
+mixer, media slots). `compare` lists what was changed, added or removed, and
+skips values that move by themselves (timers, meters, battery levels) unless you
+add `--all`. It is also the way to spot settings the console changes silently.
+
+Restoring a backup to the console is not implemented: backups are for reference
+and comparison.
 
 ## Mic effects and anything else not listed
 
 The console reports roughly 300 settings, and announces every change, including
 ones made on its own touchscreen. That is how you teach this tool something new:
 
-1. Run `rcv.py watch` (or look at "Live messages" in the control panel).
+1. Run `rcv.py watch` (or open the Console in the control panel).
 2. On the console, turn the effect on, then off.
 3. Two lines appear, e.g. `send /audioSource/1/<something> 1` and `... 0`.
 4. Replay it: `rcv.py send /audioSource/1/<something> 1`.
-5. In the control panel, click the line and "Save as macro" to get a button.
+5. In the control panel's Console, click the line, name it and "Save as macro" to get a pad.
 
 Some settings (mute, auto switching) are applied without being announced. For
-those, compare `rcv.py dump > before.json` and `after.json`.
+those, run `rcv.py backup`, change the setting, then `rcv.py compare`.
 
 Macros live in `macros.json` next to the script. A macro is a list of steps:
 
@@ -94,8 +142,7 @@ What works today without it:
 - **Getting media on**: copy files to that same card or drive. Assigning a file
   to a media or overlay button from here is unverified; the addresses to try are
   `/show/MediaFiles/<slot>/name` and `/show/OverlayFiles/<slot>/file_path`.
-- **Backing up your show setup**: `rcv.py dump --show my-show.xml` saves the
-  console's full configuration as XML (read-only; restoring is not implemented).
+- **Backing up your show setup**: `rcv.py backup` (see above).
 
 ## Good to know
 
